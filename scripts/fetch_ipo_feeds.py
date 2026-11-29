@@ -769,6 +769,10 @@ def main() -> int:
                 stats = market["stats"][market["basis"]]
                 print(f"  · market.json 갱신 — {market['temperature']} "
                       f"({market['basis']}, {stats['n']}건)")
+            else:
+                stats = market["stats"][market["basis"]]
+                print(f"  · market.json 변화 없음 — {market['temperature']} "
+                      f"({market['basis']}, {stats['n']}건 · 지수 {market['indexOk']})")
         except Exception as exc:  # 시장 온도계 실패가 피드·일정 갱신을 막지 않게
             print(f"시장 온도계 갱신 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
 
