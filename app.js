@@ -2068,14 +2068,22 @@
   /* LIVE 2시간 이상 영상은 서버(insights.json)에서도 빼지만, 캐시된 예전 데이터가 남아 있어도
      화면에 올라오지 않도록 같은 규칙을 한 번 더 적용한다. */
   var LIVE_TITLE = /live|라이브|실시간/i;
+  var LIVE_DESC = /prismlivestudio|실시간 라이브|라이브로 제공|라이브 방송/i;
 
   function isLiveVideo(video) {
     return !!(video && (video.live || video.liveBroadcastContent === 'live' || video.liveBroadcastContent === 'upcoming'
-      || LIVE_TITLE.test(String(video.title || ''))));
+      || LIVE_TITLE.test(String(video.title || '')) || LIVE_DESC.test(String(video.description || ''))));
   }
 
   function videoSeconds(video) {
     return Number((video && (video.lengthSeconds || video.duration)) || 0);
+  }
+
+  /* 라이브는 RSS로 길이가 잡히지 않는 경우가 많아, 길이를 모르는 라이브도 다시보기로 보고 뺍다. */
+  function hiddenLive(video) {
+    if (!isLiveVideo(video)) return false;
+    var seconds = videoSeconds(video);
+    return seconds === 0 || seconds >= 2 * 3600;
   }
 
   function renderInsights(data) {
@@ -2083,8 +2091,7 @@
     var videos = (data && data.videos) || {};
     var visible = Object.keys(videos).filter(function (id) {
       var age = now - Date.parse(videos[id].published);
-      return /^[A-Za-z0-9_-]{11}$/.test(id) && age >= 0 && age <= 7 * day &&
-        !(isLiveVideo(videos[id]) && videoSeconds(videos[id]) >= 2 * 3600);
+      return /^[A-Za-z0-9_-]{11}$/.test(id) && age >= 0 && age <= 7 * day && !hiddenLive(videos[id]);
     }).sort(function (a, b) {
       return Date.parse(videos[b].published) - Date.parse(videos[a].published);
     });

@@ -23,6 +23,8 @@ DESCRIPTION_MAX_LEN = 1200  # insights.json 에 남기는 설명란 길이 상�
 VIDEO_WINDOW = {"startOffset": "0s", "endOffset": "600s"}  # LIVE·장편은 앞 10분만
 LIVE_KEYS = ("live", "라이브", "실시간")
 LIVE_DURATION_LIMIT = 2 * 3600  # LIVE 2시간 이상은 인사이트에서 제외
+# 설명란으로만 라이브 다시보기임이 드러나는 영상(제목에 LIVE 가 없는 종일 라이브)
+LIVE_DESCRIPTION_KEYS = ("prismlivestudio", "실시간 라이브", "라이브로 제공", "라이브 방송")
 # 채널 소개·멤버십 안내처럼 요약 근거가 되지 않는 설명란 문장
 DESCRIPTION_NOISE = ("멤버십", "구독", "블로그", "채널 가입", "참고해주세요", "좋아요", "알림 설정", "http")
 
@@ -203,8 +205,10 @@ def is_live_video(video):
     """LIVE·실시간 방송(또는 방송 예정)인지 판단합니다."""
     if video.get("live") or video.get("liveBroadcastContent") in ("live", "upcoming"):
         return True
-    title = str(video.get("title") or "").casefold()
-    return any(key in title for key in LIVE_KEYS)
+    if any(key in str(video.get("title") or "").casefold() for key in LIVE_KEYS):
+        return True
+    description = str(video.get("description") or "").casefold()
+    return any(key in description for key in LIVE_DESCRIPTION_KEYS)
 
 
 def exclude_from_insights(video):
@@ -212,8 +216,13 @@ def exclude_from_insights(video):
 
     상장일 주가 흐름을 종일 켜 두는 라이브 다시보기처럼 요약할 내용이 거의 없는
     장시간 LIVE 는 인사이트 탭에서 아예 빼고, 일반 녹화 영상은 기존처럼 7시간까지 둡니다.
+    라이브는 RSS·YouTube API 어느 쪽으로도 길이가 잡히지 않는 경우가 많고(길이가 잡히는
+    일반 영상은 그대로 2시간 기준을 적용), 길이를 모르는 라이브는 다시보기 형식으로 봅니다.
     """
-    return is_live_video(video) and duration_seconds(video) >= LIVE_DURATION_LIMIT
+    if not is_live_video(video):
+        return False
+    seconds = duration_seconds(video)
+    return seconds == 0 or seconds >= LIVE_DURATION_LIMIT
 
 
 def prune_live_videos(data):

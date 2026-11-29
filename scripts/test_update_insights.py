@@ -282,6 +282,7 @@ class InsightTest(unittest.TestCase):
     def test_live_videos_two_hours_or_longer_are_left_out_of_the_feed(self):
         now = dt.datetime(2026, 11, 29, 3, tzinfo=dt.timezone.utc)
         titled_live, flagged_live, short_live, long_normal = "L" * 11, "F" * 11, "S" * 11, "N" * 11
+        replay_live = "R" * 11
         at = (now - dt.timedelta(hours=1)).isoformat()
         channels = [{"channelId": "channel", "channelTitle": "채널", "videos": [
             {"videoId": titled_live, "title": "[공모주 상장일 LIVE] 삼성바이오로직스",
@@ -293,6 +294,9 @@ class InsightTest(unittest.TestCase):
             # 제목에 LIVE 가 없어도 API 가 라이브 다시보기로 확인한 영상
             {"videoId": flagged_live, "title": "[공모주] 신영스팩, 예상 비례 배정 수량은?",
              "published": at},
+            # 길이가 잡히지 않고 설명란으로만 라이브 다시보기임이 드러나는 영상
+            {"videoId": replay_live, "title": "[공모주] 배정 수량 계산 다시보기", "published": at,
+             "description": "#공모주 This stream is created with #PRISMLiveStudio"},
         ]}]
         looked_up = []
 
@@ -305,7 +309,7 @@ class InsightTest(unittest.TestCase):
             path = Path(folder) / "insights.json"
             update_insights.update_insights(channels, now, path, lookup, {flagged_live})
             saved = json.loads(path.read_text(encoding="utf-8"))["videos"]
-            self.assertEqual(looked_up, [flagged_live])
+            self.assertEqual(looked_up, [])
             self.assertEqual(set(saved), {short_live, long_normal})
             self.assertEqual(saved[long_normal]["lengthSeconds"], 8 * 3600)
 
