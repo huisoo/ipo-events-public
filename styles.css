@@ -1007,3 +1007,24 @@ html[data-theme="dark"] .toast.ok{background:rgba(62,207,142,.96); color:#0d1117
 .insight-category{color:var(--blue-ink); font-weight:700}
 .insight-summary{margin:9px 0 0; padding-left:19px; font-size:14px; color:var(--ink2)}
 .insight-summary li + li{margin-top:3px}
+
+/* ── 시장 온도계 (market.json) ─────────────
+   상승=빨강·하락=파랑이라는 사이트 관례(.chg)를 배지에도 그대로 쓴다. */
+.market-card{margin-bottom:12px}
+.market-card .mk-badge{
+  font-size:11px; font-weight:700; letter-spacing:-.01em; border-radius:6px; padding:2px 8px;
+}
+.mk-badge.is-warm{background:var(--red-soft); color:var(--red)}
+.mk-badge.is-mid{background:var(--bg2); color:var(--ink2)}
+.mk-badge.is-cold{background:var(--blue-soft); color:var(--blue-ink)}
+.mk-idx{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px}
+.mk-chip{
+  font-size:12px; font-weight:600; color:var(--ink2); background:var(--bg2);
+  border-radius:6px; padding:3px 7px; font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.mk-chip b{font-weight:700; color:var(--ink)}
+.mk-chip .up{color:var(--red)} .mk-chip .dn{color:var(--blue)}
+.mk-chip-n{font-size:11px; font-weight:500; color:var(--ink3)}
+.market-card .mk-line{margin:8px 0 0; font-size:13px; line-height:1.5; color:var(--ink)}
+.market-card .mk-sub{margin:4px 0 0; font-size:12px; line-height:1.5; color:var(--ink2)}
+.market-card .mk-foot{margin:6px 0 0; font-size:11px; line-height:1.45; color:var(--ink3)}

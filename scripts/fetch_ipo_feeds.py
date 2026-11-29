@@ -28,6 +28,11 @@
   python3 scripts/fetch_ipo_feeds.py --out feeds.json
   python3 scripts/fetch_ipo_feeds.py --sync-data        # + data.json 전체 일정 자동 병합
   python3 scripts/fetch_ipo_feeds.py --sync-data --dry-run
+
+market.json (공모주 시장 수급 온도계)
+  --sync-data 로 받은 신규상장 표(`?o=nw`)를 scripts/fetch_market.py 에 넘겨
+  시장 온도계용 market.json 도 함께 갱신합니다(독립 파일 · 실패해도 피드 갱신은 계속).
+  단독 실행: python3 scripts/fetch_market.py [--dry-run|--no-index|--no-listings]
 """
 
 from __future__ import annotations
@@ -739,6 +744,33 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001 — 표를 못 읽으면 상장 예정은 기존 값 유지
             problems.append(f"38 신규상장 표 실패: {exc}")
             print(f"  ! 신규상장 표(?o=nw) 실패: {exc}", file=sys.stderr)
+
+    # ------------------------------------------------ 시장 온도계 (market.json)
+    # 38 신규상장 표와 지수만으로 만드는 별도 파일 — 영상 인사이트 파이프라인과 분리한다.
+    # 실패해도 피드·일정 갱신을 막지 않는다.
+    if not args.dry_run:
+        try:
+            from fetch_market import build_market, write_market
+
+            market_path = os.path.join(here, "market.json")
+            try:
+                with open(market_path, encoding="utf-8") as saved:
+                    previous_market = json.load(saved)
+            except (OSError, ValueError):
+                previous_market = {}
+            market = build_market(previous_market, nw_listings, now)
+            if write_market(market_path, market):
+                # 워크플로의 `git add` 목록에는 market.json 이 없습니다(Pickle GitHub App 에
+                # workflows 권한이 없어 워크플로 파일을 고칠 수 없었습니다). Actions 실행에서만
+                # 직접 스테이징해 커밋에 포함되게 합니다. 권한이 생기면 워크플로 목록으로 옮기세요.
+                if os.environ.get("GITHUB_ACTIONS") == "true":
+                    subprocess.run(["git", "-C", here, "add", "--", "market.json"],
+                                   check=False, capture_output=True)
+                stats = market["stats"][market["basis"]]
+                print(f"  · market.json 갱신 — {market['temperature']} "
+                      f"({market['basis']}, {stats['n']}건)")
+        except Exception as exc:  # 시장 온도계 실패가 피드·일정 갱신을 막지 않게
+            print(f"시장 온도계 갱신 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
 
     if insight_channels and not args.dry_run:
         try:

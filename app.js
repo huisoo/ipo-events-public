@@ -2086,6 +2086,58 @@
     return seconds === 0 || seconds >= 2 * 3600;
   }
 
+  /* ── 시장 온도계 (market.json) ─────────────
+     영상 파이프라인과 독립. 못 받거나 8일 넘게 낡았으면 카드를 띄우지 않는다. */
+  var TEMP_LABEL = { warm: '따뜻함', mid: '중립', cold: '차가움' };
+  var TEMP_CLASS = { warm: 'is-warm', mid: 'is-mid', cold: 'is-cold' };
+
+  function pctText(v) {                       /* 9.81 → '+9.8%' */
+    if (v == null || isNaN(v)) return '';
+    var n = Math.round(v * 10) / 10;
+    return (n > 0 ? '+' : '') + n.toFixed(1) + '%';
+  }
+
+  function renderMarket(data) {
+    var card = $('market-card'), body = $('market-body'), badge = $('mk-badge');
+    if (!card || !body || !badge) return;
+    var asOf = data && data.asOf;
+    var age = asOf ? (todayDay() - parseDay(asOf)) / 86400000 : 1e9;
+    if (!data || !data.stats || !(age <= 8)) { card.hidden = true; return; }   /* 휴장 8일 초과 = 낡음 */
+
+    var st = (data.stats && (data.stats[data.basis] || data.stats.d14)) || {};
+    var chips = (data.indices || []).map(function (ix) {
+      if (ix.fiveDay == null) return '';
+      var d = dirOf(pctText(ix.fiveDay));
+      return '<span class="mk-chip">' + esc(ix.name) + ' ' +
+        '<b class="' + d + '">' + esc(pctText(ix.fiveDay)) + '</b></span>';
+    }).join('');
+    var main = st.n
+      ? '최근 ' + st.days + '일 상장 ' + st.n + '곳 중 ' + st.wins + '곳이 시초가에서 공모가를 웃돌았어요' +
+        (st.medianOpen == null ? '' : ' · 중앙 ' + esc(pctText(st.medianOpen)))
+      : '최근 상장 종목의 시초가를 아직 확인하지 못했어요.';
+    var sub = st.closeN
+      ? '시초 매도 ' + st.wins + '/' + st.n + ' · 첫날 종가 ' + st.closeWins + '/' + st.closeN
+      : '';
+    var foot = '기준 ' + esc(shortDay(asOf)) + ' 종가' +
+      (st.spacExcluded ? ' · 스팩 ' + st.spacExcluded + '곳 제외' : '') +
+      (data.basis !== 'd14' ? ' · 표본 적어 ' + (st.days || 30) + '일 기준' : '') +
+      (data.indexOk === false ? ' · 지수 미확인' : '') +
+      (data.pending && data.pending.length ? ' · ' + esc(data.pending[0].name) + ' 시초가 확인 전' : '') +
+      (data.stale ? ' · 지난 수집값' : '');
+
+    badge.textContent = TEMP_LABEL[data.temperature] || '';
+    badge.className = 'mk-badge ' + (TEMP_CLASS[data.temperature] || 'is-mid');
+    badge.hidden = !TEMP_LABEL[data.temperature];
+    body.innerHTML =
+      (chips ? '<div class="mk-idx">' + chips +
+        '<span class="mk-chip-n">5거래일</span></div>' : '') +
+      '<p class="mk-line">' + esc(main) + '</p>' +
+      (sub ? '<p class="mk-sub">' + esc(sub) + '</p>' : '') +
+      (data.line ? '<p class="mk-line">' + esc(data.line) + '</p>' : '') +
+      '<p class="mk-foot">' + foot + '</p>';
+    card.hidden = false;
+  }
+
   function renderInsights(data) {
     var now = Date.now(), day = 86400000;
     var videos = (data && data.videos) || {};
@@ -2157,6 +2209,12 @@
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(renderInsights)
     .catch(function () { renderInsights(null); });
+
+  /* 시장 온도계 — 독립 fetch. 실패하면 카드를 숨긴 채로 둔다(빈 카드가 남지 않게). */
+  fetch('market.json' + stamp)
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(renderMarket)
+    .catch(function () { renderMarket(null); });
 
   Promise.all([pData, pFeeds])
     .then(function (res) {

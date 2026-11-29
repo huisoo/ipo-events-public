@@ -1,0 +1,342 @@
+{
+  "asOf": "2026-11-27",
+  "updatedAt": "2026-11-30T00:20:54+09:00",
+  "windowDays": 14,
+  "indices": [
+    {
+      "code": "KOSDAQ",
+      "name": "코스닥",
+      "asOf": "2026-11-27",
+      "close": 708.99,
+      "dayChange": 8.13,
+      "fiveDay": 9.81,
+      "history": [
+        {
+          "date": "2026-11-27",
+          "close": 708.99
+        },
+        {
+          "date": "2026-11-26",
+          "close": 655.71
+        },
+        {
+          "date": "2026-11-25",
+          "close": 650.64
+        },
+        {
+          "date": "2026-11-24",
+          "close": 665.88
+        },
+        {
+          "date": "2026-11-23",
+          "close": 635.45
+        },
+        {
+          "date": "2026-11-20",
+          "close": 645.68
+        },
+        {
+          "date": "2026-11-19",
+          "close": 684.81
+        },
+        {
+          "date": "2026-11-18",
+          "close": 662.81
+        },
+        {
+          "date": "2026-11-17",
+          "close": 650.06
+        },
+        {
+          "date": "2026-11-16",
+          "close": 665.65
+        }
+      ]
+    },
+    {
+      "code": "KOSPI",
+      "name": "코스피",
+      "asOf": "2026-11-27",
+      "close": 4915.68,
+      "dayChange": 4.34,
+      "fiveDay": 0.94,
+      "history": [
+        {
+          "date": "2026-11-27",
+          "close": 4915.68
+        },
+        {
+          "date": "2026-11-26",
+          "close": 4711.21
+        },
+        {
+          "date": "2026-11-25",
+          "close": 4697.51
+        },
+        {
+          "date": "2026-11-24",
+          "close": 5006.03
+        },
+        {
+          "date": "2026-11-23",
+          "close": 4708.54
+        },
+        {
+          "date": "2026-11-20",
+          "close": 4869.96
+        },
+        {
+          "date": "2026-11-19",
+          "close": 5137.89
+        },
+        {
+          "date": "2026-11-18",
+          "close": 5067.44
+        },
+        {
+          "date": "2026-11-17",
+          "close": 4968.48
+        },
+        {
+          "date": "2026-11-16",
+          "close": 5100.5
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "d14": {
+      "days": 14,
+      "n": 5,
+      "wins": 3,
+      "flat": 0,
+      "winRate": 60.0,
+      "medianOpen": 47.0,
+      "avgOpen": 50.71,
+      "closeN": 5,
+      "closeWins": 2,
+      "closeMedian": -16.36,
+      "spacExcluded": 0
+    },
+    "d30": {
+      "days": 30,
+      "n": 11,
+      "wins": 6,
+      "flat": 1,
+      "winRate": 54.5,
+      "medianOpen": 25.59,
+      "avgOpen": 35.72,
+      "closeN": 11,
+      "closeWins": 4,
+      "closeMedian": -19.84,
+      "spacExcluded": 1
+    }
+  },
+  "basis": "d14",
+  "indexOk": true,
+  "temperature": "warm",
+  "line": "공모가를 웃도는 상장이 더 많았던 구간이에요.",
+  "listings": [
+    {
+      "name": "유캐스트",
+      "date": "2026-11-30",
+      "ipoPrice": 19000,
+      "open": null,
+      "openChange": null,
+      "close": null,
+      "closeChange": null,
+      "spac": false
+    },
+    {
+      "name": "엠비디",
+      "date": "2026-11-24",
+      "ipoPrice": 7000,
+      "open": 5930,
+      "openChange": -15.29,
+      "close": 4230,
+      "closeChange": -39.57,
+      "spac": false
+    },
+    {
+      "name": "하나에어로다이내믹스",
+      "date": "2026-11-20",
+      "ipoPrice": 5700,
+      "open": 10130,
+      "openChange": 77.72,
+      "close": 6050,
+      "closeChange": 6.14,
+      "spac": false
+    },
+    {
+      "name": "에이엘로봇",
+      "date": "2026-11-18",
+      "ipoPrice": 17600,
+      "open": 15100,
+      "openChange": -14.2,
+      "close": 13320,
+      "closeChange": -24.32,
+      "spac": false
+    },
+    {
+      "name": "옵토닉스",
+      "date": "2026-11-17",
+      "ipoPrice": 12000,
+      "open": 31000,
+      "openChange": 158.33,
+      "close": 18170,
+      "closeChange": 51.42,
+      "spac": false
+    },
+    {
+      "name": "영광와이케이엠씨",
+      "date": "2026-11-16",
+      "ipoPrice": 11000,
+      "open": 16170,
+      "openChange": 47.0,
+      "close": 9200,
+      "closeChange": -16.36,
+      "spac": false
+    },
+    {
+      "name": "넥스아이",
+      "date": "2026-11-12",
+      "ipoPrice": 8000,
+      "open": 7620,
+      "openChange": -4.75,
+      "close": 4810,
+      "closeChange": -39.88,
+      "spac": false
+    },
+    {
+      "name": "바로팜",
+      "date": "2026-11-11",
+      "ipoPrice": 16400,
+      "open": 16000,
+      "openChange": -2.44,
+      "close": 11780,
+      "closeChange": -28.17,
+      "spac": false
+    },
+    {
+      "name": "동원파츠",
+      "date": "2026-11-10",
+      "ipoPrice": 26500,
+      "open": 51100,
+      "openChange": 92.83,
+      "close": 29400,
+      "closeChange": 10.94,
+      "spac": false
+    },
+    {
+      "name": "이에스티",
+      "date": "2026-11-04",
+      "ipoPrice": 12400,
+      "open": 15890,
+      "openChange": 28.15,
+      "close": 9940,
+      "closeChange": -19.84,
+      "spac": false
+    },
+    {
+      "name": "아이엠스팩1호",
+      "date": "2026-11-04",
+      "ipoPrice": 2000,
+      "open": 2580,
+      "openChange": 29.0,
+      "close": 1861,
+      "closeChange": -6.95,
+      "spac": true
+    },
+    {
+      "name": "래블업",
+      "date": "2026-11-03",
+      "ipoPrice": 19000,
+      "open": 19000,
+      "openChange": 0.0,
+      "close": 14170,
+      "closeChange": -25.42,
+      "spac": false
+    },
+    {
+      "name": "영광(구.영광공작소)",
+      "date": "2026-11-02",
+      "ipoPrice": 17000,
+      "open": 21350,
+      "openChange": 25.59,
+      "close": 21500,
+      "closeChange": 26.47,
+      "spac": false
+    },
+    {
+      "name": "한화플러스스팩6호",
+      "date": "2026-10-30",
+      "ipoPrice": 2000,
+      "open": 2810,
+      "openChange": 40.5,
+      "close": 1866,
+      "closeChange": -6.7,
+      "spac": true
+    },
+    {
+      "name": "크리에이츠",
+      "date": "2026-10-30",
+      "ipoPrice": 15000,
+      "open": 12000,
+      "openChange": -20.0,
+      "close": 9470,
+      "closeChange": -36.87,
+      "spac": false
+    },
+    {
+      "name": "인텔리빅스",
+      "date": "2026-10-30",
+      "ipoPrice": 9000,
+      "open": 19290,
+      "openChange": 114.33,
+      "close": 31750,
+      "closeChange": 252.78,
+      "spac": false
+    },
+    {
+      "name": "티앤이코리아",
+      "date": "2026-10-29",
+      "ipoPrice": 15300,
+      "open": 30350,
+      "openChange": 98.37,
+      "close": 21250,
+      "closeChange": 38.89,
+      "spac": false
+    },
+    {
+      "name": "SK증권스팩14호",
+      "date": "2026-10-27",
+      "ipoPrice": 2000,
+      "open": 4065,
+      "openChange": 103.25,
+      "close": 1905,
+      "closeChange": -4.75,
+      "spac": true
+    },
+    {
+      "name": "디티에스(구.동양티에스)",
+      "date": "2026-10-23",
+      "ipoPrice": 18500,
+      "open": 32350,
+      "openChange": 74.86,
+      "close": 25050,
+      "closeChange": 35.41,
+      "spac": false
+    }
+  ],
+  "pending": [
+    {
+      "name": "유캐스트",
+      "date": "2026-11-30"
+    }
+  ],
+  "stale": false,
+  "source": {
+    "indices": "네이버 금융 모바일 지수 시세 (m.stock.naver.com)",
+    "listings": "38커뮤니케이션 신규상장 일정 (38.co.kr/html/fund/index.htm?o=nw)"
+  }
+}

@@ -571,6 +571,26 @@ python3 scripts/fetch_ipo_feeds.py --sync-data --dry-run
 - 영상 ID별 처리 결과를 저장하며, 실행당 미처리 영상 최대 4개를 요약합니다. 최근 7일 종합은 범위 안에서 요약된 영상 구성이 바뀔 때 갱신하고, 오늘 종합과 영상 구성이 같으면 결과를 재사용합니다. 키가 없거나 자막·영상에서 요약 근거를 확보하지 못하면 영상 정보만 표시합니다. 자막 또는 API 요청에 실패한 건은 게시 후 7일 이내에 다음 배치에서 다시 시도합니다.
 - 수동 실행은 Actions의 **공모주 채널·청약일정 수집**에서 할 수 있습니다. 기존 배치 주기를 사용하며 청약 판단은 기존 `data.json`을 읽습니다.
 
+### 시장 온도계 (`scripts/fetch_market.py`)
+
+인사이트 탭 최상단의 `공모주 시장 온도` 카드는 `market.json` 하나로 그립니다(영상 인사이트와 분리).
+
+- **지수**: 네이버 금융 모바일 시세 `m.stock.naver.com/api/index/{KOSDAQ|KOSPI}/price` 의 최근 10거래일 종가·전일 등락률. 5거래일 누적 등락률을 직접 계산합니다(API 키 불필요).
+- **상장 성적**: 이미 받고 있는 38커뮤니케이션 신규상장 표(`?o=nw`)의 시초가·공모가 대비 등락률·첫날 종가를 **45일 누적**해 씁니다(표는 최근 20행≈4주만 줍니다). 스팩·리츠(이름 또는 공모가 2,000원)는 통계에서 뺍니다.
+- **창·대표값**: 14일 기본, 유효 표본이 3건 미만이면 30일로 판정(`basis`). 대표 수익률은 **중앙값**(평균은 저장만).
+- **판정**: 상장신호(시초 승률 ≥60% +1 / ≤40% −1) + 지수신호(코스닥 5거래일 ≥+2% +1 / ≤−2% −1) → ≥+1 `warm` · 0 `mid` · ≤−1 `cold`. 문장은 템플릿 고정(생성형 AI 미사용).
+- **기준일**은 실행일이 아니라 지수의 마지막 거래일(`asOf`)이라 휴장·주말이 자동으로 안전하고, 장중(15:40 전) 실행이면 당일 행을 버립니다.
+- 갱신은 `update-ipo-feeds.yml`(평일 06:13·16:13)이 `--sync-data` 로 받은 신규상장 표를 넘겨 함께 합니다. 실패해도 피드·일정 갱신은 계속됩니다.
+- 커밋: 워크플로의 `git add` 목록에는 아직 `market.json` 이 없습니다(Pickle GitHub App 에 `workflows` 권한이 없어 워크플로 파일을 고칠 수 없음). 대신 스크립트가 **Actions(`GITHUB_ACTIONS=true`) 실행에서만 `git add market.json`** 을 직접 해 커밋에 포함합니다. 권한이 생기면 워크플로의 `git add` 목록에 `market.json` 을 더하고 스크립트의 스테이징을 지우면 됩니다.
+
+```bash
+python3 scripts/fetch_market.py            # 38 신규상장 표 + 지수 → market.json
+python3 scripts/fetch_market.py --dry-run  # 파일 없이 결과 확인
+python3 scripts/fetch_market.py --no-index # 지수 없이 상장 통계만
+```
+
+카드는 `market.json` 을 못 받거나 `asOf` 가 8일 넘게 지났으면 표시하지 않습니다. 검증은 `scripts/check_market_card.py`(390px 라이트·다크·404 상황)로 합니다.
+
 ## 상장일 시세 (`scripts/fetch_listing_price.py`)
 
 네이버 금융 실시간 API(`polling.finance.naver.com/api/realtime?query=SERVICE_ITEM:{code}`)에서
