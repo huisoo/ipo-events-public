@@ -234,7 +234,7 @@ class InsightTest(unittest.TestCase):
         now = dt.datetime(2026, 11, 28, 2, tzinfo=dt.timezone.utc)
         video_id = "A" * 11
         channels = [{"channelId": "channel", "channelTitle": "채널", "videos": [
-            {"videoId": video_id, "title": "공모주 LIVE 풀버전", "lengthSeconds": 7200, "published": now.isoformat()},
+            {"videoId": video_id, "title": "공모주 LIVE 풀버전", "lengthSeconds": 3600, "published": now.isoformat()},
         ]}]
         summary = {"summary": ["첫 문장", "둘째 문장", "셋째 문장"], "category": "시장 전망"}
         daily = {"overview": "요지", "common": None, "contrasting": None}
@@ -257,7 +257,7 @@ class InsightTest(unittest.TestCase):
             video_id: {"lengthSeconds": 600, "title": "청약 일정", "published": (now - dt.timedelta(minutes=index)).isoformat()}
             for index, video_id in enumerate(normals)
         }
-        videos[live_id] = {"lengthSeconds": 7200, "title": "공모주 라이브",
+        videos[live_id] = {"lengthSeconds": 3600, "title": "공모주 라이브",
                            "published": (now - dt.timedelta(minutes=30)).isoformat()}
         videos[failed_id] = {
             "title": "청약 일정",
@@ -278,6 +278,58 @@ class InsightTest(unittest.TestCase):
             self.assertEqual(saved[failed_id]["attemptedAt"], videos[failed_id]["attemptedAt"])
             self.assertEqual(saved[failed_id]["failCount"], update_insights.MAX_FAILURES)
             self.assertEqual(saved[live_id]["failCount"], 1)
+
+    def test_live_videos_two_hours_or_longer_are_left_out_of_the_feed(self):
+        now = dt.datetime(2026, 11, 29, 3, tzinfo=dt.timezone.utc)
+        titled_live, flagged_live, short_live, long_normal = "L" * 11, "F" * 11, "S" * 11, "N" * 11
+        at = (now - dt.timedelta(hours=1)).isoformat()
+        channels = [{"channelId": "channel", "channelTitle": "채널", "videos": [
+            {"videoId": titled_live, "title": "[공모주 상장일 LIVE] 삼성바이오로직스",
+             "lengthSeconds": 7200, "published": at},
+            {"videoId": short_live, "title": "공모주 라이브 마감 정리",
+             "lengthSeconds": 7199, "published": at},
+            {"videoId": long_normal, "title": "[공모주] 12월 공모주 모아보기",
+             "lengthSeconds": 8 * 3600, "published": at},
+            # 제목에 LIVE 가 없어도 API 가 라이브 다시보기로 확인한 영상
+            {"videoId": flagged_live, "title": "[공모주] 신영스팩, 예상 비례 배정 수량은?",
+             "published": at},
+        ]}]
+        looked_up = []
+
+        def lookup(ids):
+            looked_up.extend(ids)
+            return {flagged_live: 35126}
+
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.dict(os.environ, {"GEMINI_API_KEY": ""})):
+            path = Path(folder) / "insights.json"
+            update_insights.update_insights(channels, now, path, lookup, {flagged_live})
+            saved = json.loads(path.read_text(encoding="utf-8"))["videos"]
+            self.assertEqual(looked_up, [flagged_live])
+            self.assertEqual(set(saved), {short_live, long_normal})
+            self.assertEqual(saved[long_normal]["lengthSeconds"], 8 * 3600)
+
+    def test_saved_live_videos_two_hours_or_longer_are_pruned_with_their_rollups(self):
+        now = dt.datetime(2026, 11, 29, 3, tzinfo=dt.timezone.utc)
+        live_id, keep_id = "L" * 11, "K" * 11
+        published = (now - dt.timedelta(days=1)).isoformat()
+        videos = {
+            live_id: {"title": "[11/24] 엠비디 상장일 실시간 동시호가 LIVE", "lengthSeconds": 27675,
+                      "published": published, "summary": ["첫 문장", "둘째 문장", "셋째 문장"]},
+            keep_id: {"title": "[공모주] 유캐스트 청약 미달", "lengthSeconds": 600,
+                      "published": published, "summary": ["첫 문장", "둘째 문장", "셋째 문장"]},
+        }
+        rollup = {"overview": "요지", "common": None, "contrasting": None,
+                  "writtenAt": now.isoformat(), "videoIds": [live_id, keep_id]}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "insights.json"
+            path.write_text(json.dumps({"videos": videos, "today": rollup, "weekly": rollup}), encoding="utf-8")
+            with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
+                update_insights.update_insights([], now, path)
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(set(saved["videos"]), {keep_id})
+            self.assertIsNone(saved["today"])
+            self.assertIsNone(saved["weekly"])
 
     def test_channel_keywords_keep_only_matching_videos_in_the_insight_feed(self):
         now = dt.datetime(2026, 11, 28, 3, tzinfo=dt.timezone.utc)

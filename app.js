@@ -2065,12 +2065,26 @@
       '<p><strong>상반된 의견</strong> · ' + esc(summary.contrasting || '확인된 상반된 의견이 없어요.') + '</p>';
   }
 
+  /* LIVE 2시간 이상 영상은 서버(insights.json)에서도 빼지만, 캐시된 예전 데이터가 남아 있어도
+     화면에 올라오지 않도록 같은 규칙을 한 번 더 적용한다. */
+  var LIVE_TITLE = /live|라이브|실시간/i;
+
+  function isLiveVideo(video) {
+    return !!(video && (video.live || video.liveBroadcastContent === 'live' || video.liveBroadcastContent === 'upcoming'
+      || LIVE_TITLE.test(String(video.title || ''))));
+  }
+
+  function videoSeconds(video) {
+    return Number((video && (video.lengthSeconds || video.duration)) || 0);
+  }
+
   function renderInsights(data) {
     var now = Date.now(), day = 86400000;
     var videos = (data && data.videos) || {};
     var visible = Object.keys(videos).filter(function (id) {
       var age = now - Date.parse(videos[id].published);
-      return /^[A-Za-z0-9_-]{11}$/.test(id) && age >= 0 && age <= 7 * day;
+      return /^[A-Za-z0-9_-]{11}$/.test(id) && age >= 0 && age <= 7 * day &&
+        !(isLiveVideo(videos[id]) && videoSeconds(videos[id]) >= 2 * 3600);
     }).sort(function (a, b) {
       return Date.parse(videos[b].published) - Date.parse(videos[a].published);
     });
@@ -2098,7 +2112,7 @@
         (v.summary ? '<p class="insight-meta">' + (({ video: '영상 기반 요약', notes: '제공된 메모 기반 요약' })[v.summarySource] || '자막 기반 요약') +
           '</p><ul class="insight-summary">' + v.summary.map(function (line) {
           return '<li>' + esc(line) + '</li>';
-        }).join('') + '</ul>' : '<p class="insight-meta">' + (Number(v.lengthSeconds || v.duration) >= 7 * 3600
+        }).join('') + '</ul>' : '<p class="insight-meta">' + (videoSeconds(v) >= 7 * 3600
           ? '7시간 이상 영상은 요약을 제공하지 않아요.' : '요약이 아직 없어요.') + '</p>') +
         '</article>';
     }).join('') || (data ? '최근 7일 동안 수집된 영상이 없어요.' : '영상 목록을 불러오지 못했어요.');

@@ -22,6 +22,7 @@ DESCRIPTION_MIN_LEN = 120  # 설명란만으로 요약을 시도할 최소 길�
 DESCRIPTION_MAX_LEN = 1200  # insights.json 에 남기는 설명란 길이 상한
 VIDEO_WINDOW = {"startOffset": "0s", "endOffset": "600s"}  # LIVE·장편은 앞 10분만
 LIVE_KEYS = ("live", "라이브", "실시간")
+LIVE_DURATION_LIMIT = 2 * 3600  # LIVE 2시간 이상은 인사이트에서 제외
 # 채널 소개·멤버십 안내처럼 요약 근거가 되지 않는 설명란 문장
 DESCRIPTION_NOISE = ("멤버십", "구독", "블로그", "채널 가입", "참고해주세요", "좋아요", "알림 설정", "http")
 
@@ -198,6 +199,35 @@ def duration_seconds(video):
 SUMMARY_DURATION_LIMIT = 7 * 3600
 
 
+def is_live_video(video):
+    """LIVE·실시간 방송(또는 방송 예정)인지 판단합니다."""
+    if video.get("live") or video.get("liveBroadcastContent") in ("live", "upcoming"):
+        return True
+    title = str(video.get("title") or "").casefold()
+    return any(key in title for key in LIVE_KEYS)
+
+
+def exclude_from_insights(video):
+    """LIVE 2시간 이상 영상은 인사이트 수집·요약 대상에서 뺍니다.
+
+    상장일 주가 흐름을 종일 켜 두는 라이브 다시보기처럼 요약할 내용이 거의 없는
+    장시간 LIVE 는 인사이트 탭에서 아예 빼고, 일반 녹화 영상은 기존처럼 7시간까지 둡니다.
+    """
+    return is_live_video(video) and duration_seconds(video) >= LIVE_DURATION_LIMIT
+
+
+def prune_live_videos(data):
+    """저장된 영상 중 LIVE 2시간 이상과 그 영상을 인용한 종합 요약을 지웁니다."""
+    videos = data["videos"]
+    excluded = {video_id for video_id, video in videos.items() if exclude_from_insights(video)}
+    for video_id in excluded:
+        del videos[video_id]
+    for period in ("today", "weekly"):
+        if excluded.intersection((data.get(period) or {}).get("videoIds", [])):
+            data[period] = None
+    return excluded
+
+
 def is_subscription_rate_broadcast(title):
     compact = re.sub(r"\s+", "", title).casefold()
     if any(word in compact for word in ("예상", "전략", "분석", "해설", "해석", "배정수량", "배정결과")):
@@ -248,7 +278,7 @@ def prune_insight_videos(videos, channels):
             del videos[video_id]
 
 
-def update_insights(channels, now, path, lookup_durations=None):
+def update_insights(channels, now, path, lookup_durations=None, live_video_ids=()):
     path = Path(path)
     previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     data = {
@@ -259,11 +289,16 @@ def update_insights(channels, now, path, lookup_durations=None):
     videos = data["videos"]
     filter_insight_channels(channels)
     prune_insight_videos(videos, channels)
+    live_ids = set(live_video_ids or ())
     for channel in channels:
         for source in channel["videos"]:
             video_id = source["videoId"]
             published = timestamp(source["published"])
             if not VIDEO_ID.fullmatch(video_id) or not published or not now - WEEK <= published <= now:
+                continue
+            if video_id in live_ids:
+                source = {**source, "live": True}
+            if exclude_from_insights(source):
                 continue
             video = videos.setdefault(video_id, {
                 "title": source["title"],
@@ -275,6 +310,8 @@ def update_insights(channels, now, path, lookup_durations=None):
             })
             if seconds := duration_seconds(source):
                 video["lengthSeconds"] = seconds
+            if source.get("live"):
+                video["live"] = True
             video["title"] = source["title"]
             description = source.get("description")
             if isinstance(description, str) and description.strip() and not video.get("description"):
@@ -282,12 +319,19 @@ def update_insights(channels, now, path, lookup_durations=None):
                 video["description"] = "\n".join(lines)[:DESCRIPTION_MAX_LEN]
 
     filter_insight_broadcasts(data)
+    for video_id in live_ids:
+        if video_id in videos:
+            videos[video_id]["live"] = True
     missing = [video_id for video_id, video in videos.items()
                if not video.get("summary") and not duration_seconds(video)
                and now - WEEK <= timestamp(video["published"]) <= now]
     if missing and lookup_durations:
         for video_id, seconds in lookup_durations(missing).items():
             videos[video_id]["lengthSeconds"] = seconds
+
+    excluded = prune_live_videos(data)
+    if excluded:
+        print(f"LIVE 2시간 이상 영상 {len(excluded)}개를 인사이트에서 제외했습니다.")
 
     key = os.environ.get("GEMINI_API_KEY")
     if key:

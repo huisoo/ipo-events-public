@@ -103,16 +103,21 @@ def decode_kr(raw: bytes) -> str:
 
 
 # ---------------------------------------------------------------- YouTube RSS
-def youtube_durations(video_ids):
-    durations = {}
+def youtube_video_details(video_ids):
+    """YouTube Data API 로 영상 길이와 LIVE 방송 여부를 확인합니다.
+
+    제목에 LIVE·라이브·실시간이 없는 라이브 다시보기도 liveStreamingDetails 로 잡아
+    인사이트 쪽 LIVE 규칙(2시간 이상 제외)에 넘깁니다.
+    """
+    durations, live = {}, set()
     key = os.environ.get("YOUTUBE_API_KEY")
     if not key:
         print("YouTube duration lookup: YOUTUBE_API_KEY missing")
-        return durations
+        return durations, live
     for offset in range(0, len(video_ids), 50):
         ids = video_ids[offset:offset + 50]
-        query = urllib.parse.urlencode({"id": ",".join(ids), "part": "contentDetails,snippet",
-                                        "fields": "items(id,contentDetails/duration,snippet/liveBroadcastContent)"})
+        query = urllib.parse.urlencode({"id": ",".join(ids), "part": "contentDetails,snippet,liveStreamingDetails",
+                                        "fields": "items(id,contentDetails/duration,snippet/liveBroadcastContent,liveStreamingDetails/actualStartTime)"})
         request = urllib.request.Request("https://www.googleapis.com/youtube/v3/videos?" + query,
                                          headers={"X-Goog-Api-Key": key})
         try:
@@ -122,7 +127,12 @@ def youtube_durations(video_ids):
             print("YouTube duration lookup failed:", getattr(exc, "code", type(exc).__name__))
             break
         for item in items:
-            if item.get("id") not in ids or item.get("snippet", {}).get("liveBroadcastContent") in ("live", "upcoming"):
+            if item.get("id") not in ids:
+                continue
+            broadcast = item.get("snippet", {}).get("liveBroadcastContent")
+            if broadcast in ("live", "upcoming") or item.get("liveStreamingDetails"):
+                live.add(item["id"])
+            if broadcast in ("live", "upcoming"):
                 continue
             raw = item.get("contentDetails", {}).get("duration", "")
             match = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", raw)
@@ -131,8 +141,8 @@ def youtube_durations(video_ids):
                 total = ((days * 24 + hours) * 60 + minutes) * 60 + seconds
                 if total:
                     durations[item["id"]] = total
-    print(f"YouTube durations: {len(durations)}/{len(video_ids)}")
-    return durations
+    print(f"YouTube durations: {len(durations)}/{len(video_ids)} (LIVE {len(live)}개)")
+    return durations, live
 
 
 def youtube_videos(channel: dict, limit: int = 5, with_description: bool = False) -> dict:
@@ -734,7 +744,18 @@ def main() -> int:
         try:
             from update_insights import update_insights
 
-            update_insights(insight_channels, now, os.path.join(here, "insights.json"), youtube_durations)
+            week_ids = {video["videoId"] for channel in insight_channels for video in channel["videos"]}
+            insights_path = os.path.join(here, "insights.json")
+            try:
+                # 이미 저장된 영상도 길이·LIVE 여부를 다시 확인해 규칙에 맞게 정리한다.
+                with open(insights_path, encoding="utf-8") as saved:
+                    week_ids |= set(json.load(saved).get("videos", {}))
+            except (OSError, ValueError):
+                pass
+            durations, live_ids = youtube_video_details(sorted(week_ids))
+            update_insights(insight_channels, now, insights_path,
+                            lambda ids: {video_id: durations[video_id] for video_id in ids if video_id in durations},
+                            live_ids)
         except Exception as exc:  # 인사이트 오류가 기존 피드 갱신을 막지 않게 한다.
             print(f"인사이트 갱신 실패: {type(exc).__name__}", file=sys.stderr)
 
