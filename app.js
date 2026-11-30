@@ -2061,8 +2061,9 @@
     return '<p class="insight-meta">' + esc(label) +
       '<time datetime="' + esc(summary.writtenAt) + '">' + esc(insightDate(summary.writtenAt, true)) + '</time> KST</p>' +
       '<p>' + esc(summary.overview) + '</p>' +
-      '<p><strong>공통 의견</strong> · ' + esc(summary.common || '확인된 공통 의견이 없어요.') + '</p>' +
-      '<p><strong>상반된 의견</strong> · ' + esc(summary.contrasting || '확인된 상반된 의견이 없어요.') + '</p>';
+      /* 매체가 하나뿐인 날(블로그 글만 모인 경우 등)은 빈 껍데기 두 줄을 깔지 않는다. */
+      (summary.common ? '<p><strong>공통 의견</strong> · ' + esc(summary.common) + '</p>' : '') +
+      (summary.contrasting ? '<p><strong>상반된 의견</strong> · ' + esc(summary.contrasting) + '</p>' : '');
   }
 
   /* LIVE 2시간 이상 영상은 서버(insights.json)에서도 빼지만, 캐시된 예전 데이터가 남아 있어도
