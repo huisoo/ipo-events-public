@@ -335,7 +335,71 @@ class InsightTest(unittest.TestCase):
             self.assertIsNone(saved["today"])
             self.assertIsNone(saved["weekly"])
 
-    def test_channel_keywords_keep_only_matching_videos_in_the_insight_feed(self):
+    def test_weekly_and_today_summaries_include_blog_posts(self):
+        now = dt.datetime(2026, 11, 30, 1, tzinfo=dt.timezone.utc)
+        video_id, post_id = "A" * 11, "224496974071"
+        published = (now - dt.timedelta(days=2)).isoformat()
+        collected = (now - dt.timedelta(hours=1)).isoformat()
+        saved = {
+            "videos": {video_id: {
+                "title": "[공모주] 12월 공모주 모아보기", "channelId": "channel", "channelTitle": "주식애소리",
+                "published": published, "collectedAt": collected,
+                "summary": ["첫 문장", "둘째 문장", "셋째 문장"], "summarySource": "transcript"}},
+            "posts": {post_id: {
+                "title": "12월 첫째주 금융 재테크 일정", "url": "https://blog.naver.com/xuenxu/" + post_id,
+                "published": published, "collectedAt": collected,
+                "summary": ["넷째 문장", "다섯째 문장", "여섯째 문장"], "summarySource": "post"}},
+            "blog": {"name": "재테크의 여왕 슈엔슈", "url": "https://blog.naver.com/xuenxu"},
+        }
+        rollup = {"overview": "요지", "common": "공통", "contrasting": None}
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.dict(os.environ, {"GEMINI_API_KEY": "test"}),
+              patch.object(update_insights, "synthesize", return_value=rollup) as synthesize):
+            path = Path(folder) / "insights.json"
+            path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+            update_insights.update_insights([], now, path)
+            result = json.loads(path.read_text(encoding="utf-8"))
+
+            self.assertEqual(synthesize.call_count, 1)          # today 와 weekly 는 같은 묶음 → 한 번만
+            self.assertEqual(result["today"]["videoIds"], [video_id])
+            self.assertEqual(result["today"]["postIds"], [post_id])
+            self.assertEqual(result["weekly"], result["today"])
+            items = synthesize.call_args.args[1]
+            self.assertEqual([item["source"] for item in items], ["유튜브 영상", "블로그 글"])
+            self.assertEqual({item["channelTitle"] for item in items}, {"주식애소리", "재테크의 여왕 슈엔슈"})
+
+            # 같은 데이터로 한 번 더 돌리면 다시 만들지 않는다.
+            update_insights.update_insights([], now + dt.timedelta(hours=1), path)
+            self.assertEqual(synthesize.call_count, 1)
+
+    def test_refresh_insights_file_adds_a_new_post_to_the_rollups(self):
+        now = dt.datetime(2026, 11, 30, 2, tzinfo=dt.timezone.utc)
+        post_id = "224496974071"
+        saved = {
+            "videos": {},
+            "posts": {post_id: {
+                "title": "12월 첫째주 금융 재테크 일정", "url": "https://blog.naver.com/xuenxu/" + post_id,
+                "published": (now - dt.timedelta(hours=3)).isoformat(),
+                "collectedAt": now.isoformat(),
+                "summary": ["첫 문장", "둘째 문장", "셋째 문장"], "summarySource": "post"}},
+            "blog": {"name": "재테크의 여왕 슈엔슈", "url": "https://blog.naver.com/xuenxu"},
+            "weekly": {"overview": "영상만 반영한 이전 요약", "common": None, "contrasting": None,
+                       "writtenAt": (now - dt.timedelta(days=1)).isoformat(), "videoIds": ["A" * 11]},
+        }
+        rollup = {"overview": "글까지 반영한 요약", "common": None, "contrasting": None}
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.object(update_insights, "synthesize", return_value=rollup)):
+            path = Path(folder) / "insights.json"
+            path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+            self.assertTrue(update_insights.refresh_insights_file(path, now, key="test"))
+            result = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["weekly"]["overview"], "글까지 반영한 요약")
+            self.assertEqual(result["weekly"]["postIds"], [post_id])
+            self.assertEqual(result["weekly"]["videoIds"], [])
+            self.assertFalse(update_insights.refresh_insights_file(path, now, key="test"))
+            self.assertFalse(update_insights.refresh_insights_file(path, now, key=""))
+
+
         now = dt.datetime(2026, 11, 28, 3, tzinfo=dt.timezone.utc)
         ipo_id, els_id, stale_id, other_id = "A" * 11, "B" * 11, "C" * 11, "D" * 11
         channel = {

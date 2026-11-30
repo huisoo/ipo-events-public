@@ -2138,93 +2138,163 @@
     card.hidden = false;
   }
 
+  /* ── 공모주 인사이트 (유튜브 영상 + 네이버 블로그 글 통합) ─────
+     서버가 insights.json 의 videos(유튜브)·posts(블로그 글)를 채우고, 화면은 두 매체를
+     최근 7일 기준 최신순 한 리스트로 합칩니다. 위 [전체 · 유튜브 · 블로그] 칩으로 매체만
+     걸러 볼 수 있고, 종합 요약(today·weekly)도 두 매체를 함께 반영합니다. */
+  var BLOG_HOME = 'https://blog.naver.com/xuenxu';
+  var BLOG_NAME = '재테크의 여왕 슈엔슈';
+  var VIDEO_SOURCE = { video: '영상 기반 요약', notes: '제공된 메모 기반 요약' };
+  var POST_SOURCE = { post: '글 기반 요약', description: '본문 문장 발췌' };
+  var INSIGHT_FILTERS = [
+    { key: 'all', label: '전체' },
+    { key: 'video', label: '유튜브' },
+    { key: 'post', label: '블로그' }
+  ];
+  var insightData = null;
+  var insightFilter = 'all';
+  var insightItems = [];
+
+  /* insights.json → 최근 7일 영상·글을 최신순 한 목록으로 */
+  function insightFeedItems(data) {
+    var now = Date.now(), day = 86400000;
+    var videos = (data && data.videos) || {};
+    var posts = (data && data.posts) || {};
+    var items = [];
+    Object.keys(videos).forEach(function (id) {
+      var video = videos[id], age = now - Date.parse(video.published);
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id) || !(age >= 0 && age <= 7 * day) || hiddenLive(video)) return;
+      items.push({ kind: 'video', id: id, at: Date.parse(video.published), post: video });
+    });
+    Object.keys(posts).forEach(function (id) {
+      var post = posts[id], age = now - Date.parse(post.published);
+      if (!(age >= 0 && age <= 7 * day)) return;
+      items.push({ kind: 'post', id: id, at: Date.parse(post.published), post: post });
+    });
+    return items.sort(function (a, b) { return b.at - a.at; });
+  }
+
+  function insightBadge(item) {
+    return item.kind === 'video'
+      ? '<span class="insight-badge is-yt">YouTube</span>'
+      : '<span class="insight-badge is-blog">네이버 블로그</span>';
+  }
+
+  function insightCard(item) {
+    var video = item.kind === 'video';
+    var v = item.post || {};
+    var title = video
+      ? '<h3><a href="https://www.youtube.com/watch?v=' + item.id + '" target="_blank" rel="noopener noreferrer">' +
+        esc(v.title) + '</a></h3>'
+      : '<h3><a href="' + esc(v.url || BLOG_HOME) + '" target="_blank" rel="noopener noreferrer">' +
+        esc(v.title) + '</a></h3>';
+    var source = video
+      ? channelName(v.channelTitle, channelHome(v), 'insight-channel')
+      : '<a class="insight-channel" href="' + BLOG_HOME + '" target="_blank" rel="noopener noreferrer">' +
+        esc(BLOG_NAME) + '</a>';
+    var note;
+    if (video) {
+      note = v.summary
+        ? (VIDEO_SOURCE[v.summarySource] || '자막 기반 요약')
+        : (videoSeconds(v) >= 7 * 3600 ? '7시간 이상 영상은 요약을 제공하지 않아요.' : '요약이 아직 없어요.');
+    } else {
+      note = v.summary && v.summary.length
+        ? (POST_SOURCE[v.summarySource] || '글 기반 요약')
+        : '요약이 아직 없어요. 원문에서 확인해 주세요.';
+    }
+    return '<article class="insight-card insight-item" data-kind="' + item.kind + '">' +
+      '<div class="insight-item-top">' + insightBadge(item) +
+        (v.category ? '<span class="insight-meta insight-category">' + esc(v.category) + '</span>' : '') +
+      '</div>' +
+      '<div class="insight-item-main"><div class="insight-item-text">' + title +
+        '<span class="insight-meta">' + source + ' · <time datetime="' + esc(v.published) + '">' +
+        esc(insightDate(v.published)) + '</time></span></div>' +
+        (video ? '<img class="insight-thumb" src="https://i.ytimg.com/vi/' + item.id +
+          '/mqdefault.jpg" alt="" loading="lazy">' : '') +
+      '</div>' +
+      '<p class="insight-meta insight-item-note">' + esc(note) + '</p>' +
+      (v.summary && v.summary.length ? '<ul class="insight-summary">' + v.summary.map(function (line) {
+        return '<li>' + esc(line) + '</li>';
+      }).join('') + '</ul>' : '') +
+      '</article>';
+  }
+
+  var INSIGHT_EMPTY = {
+    all: '최근 7일 동안 올라온 영상·글이 없어요.',
+    video: '최근 7일 동안 올라온 영상이 없어요.',
+    post: '최근 7일 동안 올라온 공모주·청약 글이 없어요.'
+  };
+
+  function renderInsightFilters() {
+    var box = $('insight-filters');
+    if (!box) return;
+    if (!insightData) { box.innerHTML = ''; return; }
+    var counts = { all: insightItems.length, video: 0, post: 0 };
+    insightItems.forEach(function (item) { counts[item.kind] += 1; });
+    box.innerHTML = INSIGHT_FILTERS.map(function (f) {
+      var on = f.key === insightFilter;
+      return '<button type="button" class="insight-filter' + (on ? ' is-on' : '') +
+        '" data-insight="' + f.key + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        f.label + '<b>' + counts[f.key] + '</b></button>';
+    }).join('');
+  }
+
+  function renderInsightFeed() {
+    var box = $('insight-feed');
+    if (!box) return;
+    if (!insightData) { box.innerHTML = '인사이트를 불러오지 못했어요.'; return; }
+    var items = insightItems.filter(function (item) {
+      return insightFilter === 'all' || item.kind === insightFilter;
+    });
+    box.innerHTML = items.map(insightCard).join('') || INSIGHT_EMPTY[insightFilter] || INSIGHT_EMPTY.all;
+  }
+
+  /* 매체 필터 칩 — 서버를 다시 부르지 않고 받아 둔 목록만 다시 그립니다 */
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('[data-insight]') : null;
+    if (!chip) return;
+    var key = chip.getAttribute('data-insight');
+    if (!INSIGHT_FILTERS.some(function (f) { return f.key === key; })) return;
+    e.preventDefault();
+    if (insightFilter === key) return;
+    insightFilter = key;
+    renderInsightFilters();
+    renderInsightFeed();
+  });
+
   function renderInsights(data) {
     var now = Date.now(), day = 86400000;
     var videos = (data && data.videos) || {};
-    renderBlogPosts(data);
-    var visible = Object.keys(videos).filter(function (id) {
-      var age = now - Date.parse(videos[id].published);
-      return /^[A-Za-z0-9_-]{11}$/.test(id) && age >= 0 && age <= 7 * day && !hiddenLive(videos[id]);
-    }).sort(function (a, b) {
-      return Date.parse(videos[b].published) - Date.parse(videos[a].published);
-    });
+    var posts = (data && data.posts) || {};
+    insightData = data || null;
+    insightItems = insightFeedItems(data);
+    renderInsightFilters();
+    renderInsightFeed();
 
     var weekly = data && data.weekly;
-    if (weekly && weekly.videoIds.length && weekly.videoIds.every(function (id) { return visible.indexOf(id) >= 0; })) {
+    var weeklyIds = weekly ? (weekly.videoIds || []).concat(weekly.postIds || []) : [];
+    var visibleIds = insightItems.map(function (item) { return item.id; });
+    if (weekly && weeklyIds.length && weeklyIds.every(function (id) { return visibleIds.indexOf(id) >= 0; })) {
       $('weekly-insight').innerHTML = insightSummary(weekly,
-        '최근 7일 영상 ' + visible.length + '개 중 ' + weekly.videoIds.length + '개 반영 · 작성 ');
+        '최근 7일 콘텐츠 ' + insightItems.length + '개 중 ' + weeklyIds.length + '개 반영 · 작성 ');
     } else {
       $('weekly-insight').textContent = data
-        ? '최근 7일 영상의 종합 요약이 아직 없어요.'
+        ? '최근 7일 콘텐츠의 종합 요약이 아직 없어요.'
         : '인사이트를 불러오지 못했어요.';
     }
 
-    $('insight-videos').innerHTML = visible.map(function (id) {
-      var v = videos[id];
-      return '<article class="insight-card"><div class="insight-video">' +
-        '<img src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="" loading="lazy">' +
-        '<div><span class="insight-meta insight-category">' + esc(v.category) + '</span>' +
-        '<h3><a href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener noreferrer">' +
-        esc(v.title) + '</a></h3><span class="insight-meta">' +
-        channelName(v.channelTitle, channelHome(v), 'insight-channel') +
-        ' · <time datetime="' + esc(v.published) + '">' + esc(insightDate(v.published)) +
-        '</time></span></div></div>' +
-        (v.summary ? '<p class="insight-meta">' + (({ video: '영상 기반 요약', notes: '제공된 메모 기반 요약' })[v.summarySource] || '자막 기반 요약') +
-          '</p><ul class="insight-summary">' + v.summary.map(function (line) {
-          return '<li>' + esc(line) + '</li>';
-        }).join('') + '</ul>' : '<p class="insight-meta">' + (videoSeconds(v) >= 7 * 3600
-          ? '7시간 이상 영상은 요약을 제공하지 않아요.' : '요약이 아직 없어요.') + '</p>') +
-        '</article>';
-    }).join('') || (data ? '최근 7일 동안 수집된 영상이 없어요.' : '영상 목록을 불러오지 못했어요.');
-
     var today = data && data.today;
     if (!today) {
-      $('today-insight').textContent = data ? '아직 종합할 수 있는 영상 요약이 없어요.' : '인사이트를 불러오지 못했어요.';
+      $('today-insight').textContent = data ? '아직 종합할 수 있는 콘텐츠 요약이 없어요.' : '인사이트를 불러오지 못했어요.';
       return;
     }
-    var fresh = today.videoIds.some(function (id) {
-      var age = now - Date.parse(videos[id] && videos[id].collectedAt);
-      return age >= 0 && age <= day;
-    });
+    var fresh = (today.videoIds || []).map(function (id) { return videos[id]; })
+      .concat((today.postIds || []).map(function (id) { return posts[id]; }))
+      .some(function (item) {
+        var age = now - Date.parse(item && item.collectedAt);
+        return age >= 0 && age <= day;
+      });
     $('today-insight').innerHTML = insightSummary(today, fresh ? '작성 ' : '이전 요약 · 작성 ');
-  }
-
-  /* ── 슈엔슈 네이버 블로그 글 (insights.json posts) ─────
-     서버(scripts/update_blog_posts.py)가 공모주·청약 글만 골라 담고, 화면은 영상과 같이
-     최근 7일 글만 보여줍니다. 카드마다 원문 글 링크와 블로그 홈 링크를 달아 둡니다. */
-  var BLOG_HOME = 'https://blog.naver.com/xuenxu';
-  var BLOG_NAME = '재테크의 여왕 슈엔슈';
-  var POST_SOURCE = { post: '글 기반 요약', description: '본문 문장 발췌' };
-
-  function renderBlogPosts(data) {
-    var box = $('insight-posts');
-    if (!box) return;
-    var posts = (data && data.posts) || {};
-    var now = Date.now(), day = 86400000;
-    var visible = Object.keys(posts).filter(function (id) {
-      var age = now - Date.parse(posts[id].published);
-      return age >= 0 && age <= 7 * day;
-    }).sort(function (a, b) {
-      return Date.parse(posts[b].published) - Date.parse(posts[a].published);
-    });
-
-    box.innerHTML = visible.map(function (id) {
-      var post = posts[id];
-      return '<article class="insight-card"><div class="insight-post">' +
-        (post.category ? '<span class="insight-meta insight-category">' + esc(post.category) + '</span>' : '') +
-        '<h3><a href="' + esc(post.url || BLOG_HOME) + '" target="_blank" rel="noopener noreferrer">' +
-        esc(post.title) + '</a></h3><span class="insight-meta">' +
-        '<a class="insight-channel" href="' + BLOG_HOME + '" target="_blank" rel="noopener noreferrer">' +
-        BLOG_NAME + '</a> · <time datetime="' + esc(post.published) + '">' + esc(insightDate(post.published)) +
-        '</time></span></div>' +
-        (post.summary && post.summary.length
-          ? '<p class="insight-meta">' + esc(POST_SOURCE[post.summarySource] || '글 기반 요약') + '</p>' +
-            '<ul class="insight-summary">' + post.summary.map(function (line) {
-              return '<li>' + esc(line) + '</li>';
-            }).join('') + '</ul>'
-          : '<p class="insight-meta">요약이 아직 없어요. 원문에서 확인해 주세요.</p>') +
-        '</article>';
-    }).join('') || (data ? '최근 7일 동안 올라온 공모주·청약 글이 없어요.' : '블로그 글을 불러오지 못했어요.');
   }
 
   /* ── 시작 ─────────────────────────────── */

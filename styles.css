@@ -992,31 +992,56 @@ html[data-theme="dark"] .toast.ok{background:rgba(62,207,142,.96); color:#0d1117
 .insight-heading a{color:var(--blue-ink); font-size:13px; font-weight:700; padding:6px 0}
 .insight-card p{margin:6px 0 0}
 .insight-meta{color:var(--ink2); font-size:12px}
-.insight-video{display:grid; grid-template-columns:clamp(88px, 30%, 142px) minmax(0, 1fr); gap:10px; align-items:start}
-.insight-video img{width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:8px; background:var(--sunken)}
-.insight-video h3{margin:2px 0; font-size:15px; line-height:1.4}
-.insight-video a{color:var(--ink); text-decoration-color:var(--line2); text-underline-offset:2px}
-/* 인사이트 카드의 채널명 — 제목 링크(--ink)와 구분되게 메타 줄 색을 그대로 잇고,
-   누를 수 있다는 표시는 얇은 밑줄 하나로만 둡니다. */
-.insight-video a.insight-channel{color:inherit; font-weight:600;
+
+/* 매체 필터 칩 — 혜택 탭 .bf-chip 과 같은 모양. 모바일에서 한 줄로 놓이고,
+   390px 에서도 넘치지 않게 가로 스크롤 없이 들어갑니다. */
+.insight-filters{display:flex; gap:6px; margin:0 0 10px; overflow-x:auto; scrollbar-width:none;
+  -webkit-overflow-scrolling:touch}
+.insight-filters::-webkit-scrollbar{display:none}
+.insight-filter{
+  -webkit-appearance:none; appearance:none;
+  display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;
+  font:inherit; font-size:12px; font-weight:600; letter-spacing:-.01em;
+  color:var(--ink2); background:var(--card);
+  border:1px solid var(--line); border-radius:999px;
+  padding:7px 11px; cursor:pointer; white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .15s ease, color .15s ease, border-color .15s ease;
+}
+.insight-filter b{
+  font-size:10.5px; font-weight:600; color:var(--ink3);
+  background:var(--bg2); border-radius:999px; padding:0 5px;
+  font-variant-numeric:tabular-nums;
+}
+.insight-filter.is-on{color:#fff; background:var(--blue); border-color:var(--blue)}
+.insight-filter.is-on b{color:#fff; background:rgba(255,255,255,.24)}
+.insight-filter:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+
+/* 카드 — 영상과 글이 한 목록에 섞여도 왼쪽 선이 흔들리지 않도록
+   배지·제목·메타·요약은 모두 카드 왼쪽에 붙이고, 썸네일만 오른쪽에 작게 둡니다. */
+.insight-item-top{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:6px}
+.insight-badge{font-size:10px; font-weight:700; letter-spacing:-.01em; border-radius:999px;
+  padding:2px 7px; white-space:nowrap}
+.insight-badge.is-yt{background:var(--red-soft); color:var(--red)}
+.insight-badge.is-blog{background:var(--green-soft); color:var(--green)}
+.insight-item-main{display:flex; align-items:flex-start; gap:10px}
+.insight-item-text{flex:1 1 auto; min-width:0}
+.insight-item-text h3{margin:0 0 2px; font-size:15px; line-height:1.4}
+.insight-item-text h3 a{color:var(--ink); text-decoration-color:var(--line2); text-underline-offset:2px}
+.insight-thumb{flex:0 0 auto; width:96px; aspect-ratio:16/9; object-fit:cover;
+  border-radius:8px; background:var(--sunken)}
+.insight-category{color:var(--blue-ink); font-weight:700}
+.insight-item-note{margin-top:8px !important}
+/* 카드의 채널·블로그 이름 — 제목 링크(--ink)와 구분되게 메타 줄 색을 잇고,
+   누를 수 있다는 표시는 얇은 밑줄 하나로만 둩니다. */
+.insight-item-text a.insight-channel{color:inherit; font-weight:600;
   text-decoration:underline; text-decoration-thickness:1px;
   text-decoration-color:var(--ink3); text-underline-offset:2px;
   -webkit-tap-highlight-color:transparent}
-.insight-video a.insight-channel:hover,.insight-video a.insight-channel:focus-visible{
+.insight-item-text a.insight-channel:hover,.insight-item-text a.insight-channel:focus-visible{
   color:var(--blue); text-decoration-color:var(--blue)}
-.insight-category{color:var(--blue-ink); font-weight:700}
 .insight-summary{margin:9px 0 0; padding-left:19px; font-size:14px; color:var(--ink2)}
 .insight-summary li + li{margin-top:3px}
-/* 슈엔슈 블로그 글 카드 — 영상 카드와 같은 틀에 썸네일 없이 제목·메타·요약만 */
-.insight-blog-head{margin-top:18px}
-.insight-post h3{margin:2px 0; font-size:15px; line-height:1.4}
-.insight-post a{color:var(--ink); text-decoration-color:var(--line2); text-underline-offset:2px}
-.insight-post a.insight-channel{color:inherit; font-weight:600;
-  text-decoration:underline; text-decoration-thickness:1px;
-  text-decoration-color:var(--ink3); text-underline-offset:2px;
-  -webkit-tap-highlight-color:transparent}
-.insight-post a.insight-channel:hover,.insight-post a.insight-channel:focus-visible{
-  color:var(--blue); text-decoration-color:var(--blue)}
 
 /* ── 시장 온도계 (market.json) ─────────────
    상승=빨강·하락=파랑이라는 사이트 관례(.chg)를 배지에도 그대로 쓴다. */

@@ -807,6 +807,12 @@ def main() -> int:
             added = update_posts(blog, now, os.path.join(here, "insights.json"),
                                  summary_writer(os.environ.get("GEMINI_API_KEY")))
             print(f"  · 인사이트 블로그 글: 새 글 {added}개")
+            if added:
+                # 새 글은 영상 수집 뒤에 들어오므로, 오늘·최근 7일 종합 요약에 한 번 더 반영한다.
+                from update_insights import refresh_insights_file
+
+                if refresh_insights_file(os.path.join(here, "insights.json"), now):
+                    print("  · 종합 요약(오늘·최근 7일)에 새 블로그 글 반영")
         except Exception as exc:  # noqa: BLE001 - 블로그 수집 실패가 영상·일정 갱신을 막지 않게
             print(f"블로그 글 갱신 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
 

@@ -171,23 +171,152 @@ def summarize_video(key, video, transcript=None, *, video_id=None, notes=None):
     return result
 
 
-def synthesize(key, videos):
-    multiple_channels = len({v["channelId"] for v in videos}) > 1
+def synthesize(key, items):
+    """요약된 영상·블로그 글을 묶어 종합 요약(overview·common·contrasting)을 만듭니다."""
+    multiple_sources = len({item["channelId"] for item in items}) > 1
     result = ask(
         key,
-        '영상별 요약에 근거해 한국어로 overview(전체 요지), common(서로 다른 채널이 공통으로 제시한 의견), '
-        'contrasting(서로 다른 채널이 같은 사안에 대해 상반되게 제시한 의견)을 작성하세요. '
+        '유튜브 영상·블로그 글 요약에 근거해 한국어로 overview(전체 요지), '
+        'common(서로 다른 채널·매체가 공통으로 제시한 의견), '
+        'contrasting(서로 다른 채널·매체가 같은 사안에 대해 상반되게 제시한 의견)을 작성하세요. '
         '각 값은 짧은 한 문장입니다. 단순히 주제가 다른 경우는 상반된 의견이 아닙니다. '
         '공통·상반 의견이 확인되지 않으면 해당 값을 null로 반환하세요.',
-        [{field: v[field] for field in ("channelId", "channelTitle", "title", "summary")} for v in videos],
+        [{field: item[field] for field in ("source", "channelTitle", "title", "summary")} for item in items],
     )
     return {
         "overview": clean_line(result["overview"]),
         **{
-            name: clean_line(result[name]) if multiple_channels and result[name] is not None else None
+            name: clean_line(result[name]) if multiple_sources and result[name] is not None else None
             for name in ("common", "contrasting")
         },
     }
+
+
+def insight_items(data, now, since, field):
+    """종합 요약에 넣을 요약된 콘텐츠(영상·블로그 글)를 최신순으로 모읍니다.
+
+    field 는 영상·글에서 시점을 읽을 키입니다. today 는 새로 모인 시각(collectedAt),
+    weekly 는 올라온 시각(published)을 기준으로 합니다.
+    """
+    blog = data.get("blog") or {}
+    items = []
+    for video_id, video in (data.get("videos") or {}).items():
+        moment = timestamp(video.get(field))
+        if not video.get("summary") or not moment or not since <= moment <= now:
+            continue
+        items.append((moment, "video", video_id, {
+            "source": "유튜브 영상",
+            "channelId": str(video.get("channelId") or "유튜브 " + str(video.get("channelTitle") or "")),
+            "channelTitle": video.get("channelTitle") or "유튜브",
+            "title": video.get("title") or "",
+            "summary": video["summary"],
+        }))
+    for post_id, post in (data.get("posts") or {}).items():
+        moment = timestamp(post.get(field))
+        if not post.get("summary") or not moment or not since <= moment <= now:
+            continue
+        items.append((moment, "post", str(post_id), {
+            "source": "블로그 글",
+            "channelId": "blog:" + str(blog.get("url") or post.get("url") or ""),
+            "channelTitle": blog.get("name") or "블로그",
+            "title": post.get("title") or "",
+            "summary": post["summary"],
+        }))
+    items.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return items
+
+
+def item_ids(items):
+    """종합 요약이 인용한 영상 id·글 id 묶음."""
+    return (tuple(sorted(item[2] for item in items if item[1] == "video")),
+            tuple(sorted(item[2] for item in items if item[1] == "post")))
+
+
+def summary_ids(summary):
+    """저장된 종합 요약의 인용 묶음. 영상만 있던 예전 데이터(postIds 없음)도 그대로 읽습니다."""
+    summary = summary or {}
+    return (tuple(sorted(summary.get("videoIds") or [])), tuple(sorted(summary.get("postIds") or [])))
+
+
+def rollup(items, key, now):
+    return {
+        **synthesize(key, [item[3] for item in items]),
+        "writtenAt": now.isoformat(timespec="seconds"),
+        "videoIds": sorted(item[2] for item in items if item[1] == "video"),
+        "postIds": sorted(item[2] for item in items if item[1] == "post"),
+    }
+
+
+def refresh_rollups(key, data, now):
+    """today·weekly 종합 요약을 유튜브 영상과 블로그 글을 함께 넣어 갱신합니다.
+
+    today 는 최근 24시간에 새로 모인 콘텐츠(collectedAt), weekly 는 최근 7일 게시분(published)
+    입니다. 인용한 콘텐츠 묶음이 바뀔 때만 다시 만들고, 실패하면 이전 요약을 그대로 둡니다.
+    """
+    today_items = insight_items(data, now, now - DAY, "collectedAt")
+    weekly_items = insight_items(data, now, now - WEEK, "published")
+    changed = False
+    quota = False
+
+    if today_items and summary_ids(data.get("today")) != item_ids(today_items):
+        try:
+            data["today"] = rollup(today_items, key, now)
+            changed = True
+        except GeminiQuotaExceeded:
+            quota = True
+            print("오늘의 인사이트: Gemini 사용 한도 초과")
+        except Exception as exc:
+            print(f"오늘의 인사이트: {type(exc).__name__}")
+
+    if not weekly_items:
+        if data.get("weekly") is not None:
+            data["weekly"] = None
+            changed = True
+        return changed
+    if quota or summary_ids(data.get("weekly")) == item_ids(weekly_items):
+        return changed
+    if data.get("today") and summary_ids(data["today"]) == item_ids(weekly_items):
+        data["weekly"] = data["today"]
+        return True
+    try:
+        data["weekly"] = rollup(weekly_items, key, now)
+        changed = True
+    except GeminiQuotaExceeded:
+        print("최근 7일 인사이트: Gemini 사용 한도 초과")
+    except Exception as exc:
+        print(f"최근 7일 인사이트: {type(exc).__name__}")
+    return changed
+
+
+def refresh_insights_file(path, now=None, key=None):
+    """insights.json 만 읽어 종합 요약(today·weekly)을 다시 만듭니다.
+
+    블로그 글 수집(update_blog_posts)에서 새 글이 들어온 직후, 영상 수집 없이
+    종합 요약에 그 글까지 반영하려고 부릅니다. 바뀐 경우 True.
+    """
+    path = Path(path)
+    if not path.exists():
+        return False
+    key = key or os.environ.get("GEMINI_API_KEY")
+    if not key:
+        return False
+    now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    before = json.dumps(data, ensure_ascii=False, sort_keys=True)
+    if not refresh_rollups(key, data, now):
+        return False
+    if json.dumps(data, ensure_ascii=False, sort_keys=True) == before:
+        return False
+    with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as output:
+        temp = Path(output.name)
+        try:
+            json.dump(data, output, ensure_ascii=False, indent=2)
+            output.write("\n")
+            output.close()
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
+    return True
 
 
 def duration_seconds(video):
@@ -387,43 +516,11 @@ def update_insights(channels, now, path, lookup_durations=None, live_video_ids=(
             except Exception as exc:
                 video["failCount"] = video.get("failCount", 0) + 1
                 print(f"인사이트 영상 {video_id}: {type(exc).__name__}")
-        recent_ids = sorted(
-            video_id for video_id, video in videos.items()
-            if video.get("summary") and now - DAY <= timestamp(video["collectedAt"]) <= now
-        )
-        last_ids = (data["today"] or {}).get("videoIds", [])
-        if not quota_exhausted and set(recent_ids) - set(last_ids):
-            try:
-                data["today"] = {
-                    **synthesize(key, [videos[video_id] for video_id in recent_ids]),
-                    "writtenAt": now.isoformat(timespec="seconds"),
-                    "videoIds": recent_ids,
-                }
-            except GeminiQuotaExceeded:
-                quota_exhausted = True
-                print("오늘의 인사이트: Gemini 사용 한도 초과")
-            except Exception as exc:
-                print(f"오늘의 인사이트: {type(exc).__name__}")
-
-        weekly_ids = sorted(
-            video_id for video_id, video in videos.items()
-            if video.get("summary") and now - WEEK <= timestamp(video["published"]) <= now
-        )
-        previous_weekly_ids = (data["weekly"] or {}).get("videoIds", [])
-        if not weekly_ids:
-            data["weekly"] = None
-        elif weekly_ids != previous_weekly_ids and not quota_exhausted:
-            if weekly_ids == (data["today"] or {}).get("videoIds"):
-                data["weekly"] = data["today"]
-            else:
-                try:
-                    data["weekly"] = {
-                        **synthesize(key, [videos[video_id] for video_id in weekly_ids]),
-                        "writtenAt": now.isoformat(timespec="seconds"),
-                        "videoIds": weekly_ids,
-                    }
-                except Exception as exc:
-                    print(f"최근 7일 인사이트: {type(exc).__name__}")
+        # 종합 요약(today·weekly)은 영상과 블로그 글을 함께 넣어 다시 만든다.
+        # 블로그 글은 update_blog_posts 가 이 뒤에 채우므로, 새 글이 들어오면
+        # fetch_ipo_feeds 가 refresh_insights_file 로 한 번 더 갱신한다.
+        if not quota_exhausted:
+            refresh_rollups(key, data, now)
 
     if data != previous:
         with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as output:
