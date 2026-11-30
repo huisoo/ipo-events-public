@@ -10,7 +10,7 @@
   python3 scripts/fetch_listing_price.py --mode close --apply-data        # 종목코드·공모가를 data.json 에서 읽어 종가 갱신
 
 적용 규칙
-  · --mode open  → ipo.listing.openPrice / openChange 를 시초가로 갱신
+  · --mode open  → ipo.listing.openPrice / openChange(시초가) + earlyPrice / earlyChange(장 초반 체결가) 갱신
   · --mode close → ipo.listing.closePrice / closeChange 를 종가(또는 현재가)로 갱신
     - 15:30 전(장중)이면 현재가가 종가는 아니므로 경고를 출력합니다. 마감 뒤(16:05 루틴 등)에만
       close 모드로 적용하는 것을 권합니다.
@@ -129,6 +129,10 @@ def apply_mode(snap: dict, mode: str) -> dict:
         if snap.get("open"):
             fields["openPrice"] = snap["open"]
             fields["openChange"] = snap["openChange"]
+        # 장 초반 흐름: 종가가 아직 없으므로 큰 가격 자리에 쓸 직전 체결가를 함께 남깁니다.
+        if snap.get("current"):
+            fields["earlyPrice"] = snap["current"]
+            fields["earlyChange"] = snap["currentChange"]
     elif mode == "close":
         if snap.get("current"):
             fields["closePrice"] = snap["current"]
@@ -188,8 +192,9 @@ def main() -> int:
             return 1
         listing = ((data or {}).get("ipo") or {}).get("listing") or {}
 
-    code = args.code or str(listing.get("code") or "")
-    if not re.fullmatch(r"\d{6}", code):
+    code = str(args.code or listing.get("code") or "").strip().upper()
+    # 신규 상장 코드는 알파벳이 섞입니다(예: 유캐스트 0175C0) — 숫자 6자리로 막지 않습니다.
+    if not re.fullmatch(r"[0-9A-Z]{6}", code):
         print("종목코드(6자리)가 필요합니다. 인자로 주거나 data.json ipo.listing.code 에 넣어 주세요.", file=sys.stderr)
         return 1
 
