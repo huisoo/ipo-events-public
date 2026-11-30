@@ -1,16 +1,48 @@
 {
-  "date": "2026-11-30",
-  "dateLabel": "2026년 11월 30일 월요일",
-  "updatedLabel": "09:05",
+  "date": "2026-12-01",
+  "dateLabel": "2026년 12월 1일 화요일",
+  "updatedLabel": "07:42",
   "draft": false,
   "draftNote": "공모주 07:47 기준 · 증권사 혜택 11/21 확인",
   "benefitsAsOf": "2026-11-21",
   "ipo": {
-    "date": "2026-11-30",
-    "dateLabel": "2026년 11월 30일 월요일",
-    "updatedAt": "2026-11-30T09:05:00+09:00",
-    "updatedLabel": "09:05",
-    "subscribe": [],
+    "date": "2026-12-01",
+    "dateLabel": "2026년 12월 1일 화요일",
+    "updatedAt": "2026-12-01T07:42:00+09:00",
+    "updatedLabel": "07:42",
+    "subscribe": [
+      {
+        "name": "엔키화이트햇",
+        "market": "코스닥 · 오펜시브 보안",
+        "dayBadge": "1일차",
+        "price": "16,500원",
+        "priceNote": "밴드 상단 확정",
+        "period": "12/1(화) ~ 12/2(수)",
+        "brokers": "신영증권",
+        "refund": "12/04(금)",
+        "listing": "12/11(금) 예정",
+        "minEqual": {
+          "shares": 50,
+          "deposit": "412,500원",
+          "basis": "신영증권 최소 50주 × 16,500원 × 증거금률 50%"
+        },
+        "closeDate": "2026-12-02",
+        "closeDateLabel": "12/02",
+        "closeNote": "",
+        "ipoPrice": "16,500원",
+        "lockupRate": "1.78%",
+        "marketCap": "1,749억",
+        "minSubscription": "50주 / 412,500원",
+        "fee": "2,000원",
+        "equalShares": "21.3만 주",
+        "expectedProRata": "",
+        "proRata10Shares": "",
+        "fullSubscription": "1억 4,025만 원",
+        "refundDate": "12/04",
+        "listingDate": "12/11",
+        "opinion": "균등만 청약 · 비례 패스"
+      }
+    ],
     "cancelled": [
       {
         "name": "에이엔에이치스트럭쳐",
@@ -19,47 +51,36 @@
       }
     ],
     "listing": {
-      "hasListing": true,
-      "date": "2026-11-30",
-      "name": "유캐스트",
-      "code": "0175C0",
-      "market": "코스닥 · 기술특례상장",
-      "badge": "오늘 상장",
-      "brokers": "유진투자증권 · 신영증권",
-      "ipoPrice": "19,000원",
-      "openPrice": "14,050원",
-      "openChange": "-26.05%",
-      "closePrice": "",
-      "closeChange": "",
-      "lockupRate": "0.57%",
-      "floatSummary": "36.81% (약 412억)",
-      "priceBand": "11,400원 ~ 76,000원 (60~400%)",
-      "shareSummary": "일반청약 0.49:1 미달(3년 10개월 만) · 공모가 하단 19,000원 확정 · 12/15경 15일 확약 물량 주의",
-      "points": [
-        "시초 14,050원(-26.05%) · 장 초반 16,360원(-13.89%)으로 공모가 하회 출발",
-        "물량·확약: 첫날 유통 36.81%(216.8만 주·약 412억) · 최종 확약 0.57%",
-        "수요예측·청약: 기관 173.42:1 · 일반 0.49:1 미달 (3년 10개월 만 · 공모가 하단 확정)",
-        "주의할 점: 12/15경 기존주주 15일 확약 약 23.5만 주 해제 · 콤파르 18.5만 주 보호예수 없어 첫날부터 유통"
-      ],
-      "earlyPrice": "16,360원",
-      "earlyChange": "-13.89%"
+      "hasListing": false
     },
     "hanjan": {
       "channel": "공모주한잔",
       "channelUrl": "https://www.youtube.com/@공모주한잔",
-      "items": [],
-      "note": "오늘은 청약이 없고 유캐스트 상장일이에요. 공모주한잔은 청약 때 균등·비례 모두 패스 권고(기관 173:1·확약 0.57%·유통 36.8%), 상장 관련 새 영상은 아직 없어요. 다음 청약은 12/1(화) 엔키화이트햇입니다.",
+      "items": [
+        {
+          "name": "엔키화이트햇",
+          "equal": "청약",
+          "proportional": "패스",
+          "video": {
+            "title": "[오늘의 공모주] 엔키화이트햇 (정보보안 테마가 살렸다!)",
+            "url": "https://www.youtube.com/watch?v=o5tCGaqzdIw",
+            "date": "2026-11-30"
+          }
+        }
+      ],
+      "note": "기관 933:1·확약 1.78%는 무난하지만 상장일 유통 664억이 부담 — 비례는 건너뛰고 균등만 짧게 하라고 했어요. 유사 조건 시초 수익확률 72%·평균 +41%지만 최근 수급이 나빠 기대치는 낮춰 잡으라고 합니다.",
       "video": {
-        "title": "[오늘의 공모주] 유캐스트 (공모가 밴드 하단이 결정적 판단 기준)",
-        "url": "https://www.youtube.com/watch?v=TM8NPtVp4WU",
-        "date": "2026-11-17"
+        "title": "[오늘의 공모주] 엔키화이트햇 (정보보안 테마가 살렸다!)",
+        "url": "https://www.youtube.com/watch?v=o5tCGaqzdIw",
+        "date": "2026-11-30"
       }
     },
     "gongmorin": {
       "channel": "공모주투자의법칙(공주)",
       "channelUrl": "https://www.youtube.com/@공모주투자의법칙",
+      "note": "엔키화이트햇 분석·종합점수 영상은 아직 미업로드(최신 11/20 하나에어로다이내믹스 상장일) · 07:45 현재 청약 1일차 [공모주 경쟁률] 라이브 미개시",
       "live": {
-        "on": false,
+        "on": true,
         "url": "https://www.youtube.com/@공모주투자의법칙/streams"
       }
     },
@@ -72,11 +93,11 @@
       "closeDate": "2026-12-03",
       "closeDateLabel": "12/03",
       "closeNote": "예정",
-      "ipoPrice": "확정 2,000원",
-      "minShares": "",
+      "ipoPrice": "2,000원",
+      "minShares": 100,
       "lockupRate": "",
       "marketCap": "",
-      "minSubscription": "",
+      "minSubscription": "100주 / 200,000원",
       "fee": "",
       "equalShares": "",
       "expectedProRata": "",
@@ -84,7 +105,8 @@
       "fullSubscription": "",
       "refundDate": "12/07",
       "listingDate": "",
-      "opinion": ""
+      "opinion": "",
+      "spac": true
     },
     "nextListing": {
       "name": "신영스팩12호",
