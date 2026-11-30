@@ -291,6 +291,7 @@ def update_insights(channels, now, path, lookup_durations=None, live_video_ids=(
     path = Path(path)
     previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     data = {
+        **previous,          # posts·blog 처럼 다른 수집기가 넣은 키를 지우지 않는다
         "videos": {video_id: video.copy() for video_id, video in previous.get("videos", {}).items()},
         "today": previous.get("today"),
         "weekly": previous.get("weekly"),

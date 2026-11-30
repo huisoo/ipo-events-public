@@ -350,6 +350,7 @@ BROWSABLE 딥링크가 확인된 앱(2026-11-21 기준 — 근거는 `handoffs/�
 | `check_render.py` | 390×844 Playwright 검증 + 스크린샷 생성 (스크린샷은 `.gitignore`, 저장소에 올리지 않음) |
 | `scripts/generate_icons.py` | 홈 화면 아이콘 생성기 (Pillow · 폰트 불필요, 블루 배경 + 흰 막대 3개) |
 | `scripts/fetch_ipo_feeds.py` | 공모주 유튜브 3채널 RSS + 38커뮤니케이션 청약·신규상장 일정 수집기. `--sync-data` 로 `data.json` 전체 일정까지 자동 병합 (API 키 불필요) |
+| `scripts/update_blog_posts.py` | 재테크의 여왕 슈엔슈 네이버 블로그 RSS → `insights.json` 의 `posts` (공모주·청약 글만). 단독 실행 `python3 scripts/update_blog_posts.py [--dry-run]` |
 | `feeds.json` | 수집기가 만드는 최신 영상·청약일정·신규상장 스냅샷 (사람이 쓰는 `data.json` 과 분리). `app.js` 가 화면에서 함께 읽어 **유튜버 1줄 요약**을 채웁니다 |
 | `scripts/fetch_listing_price.py` | 상장일 시초가·종가 조회기 — 네이버 금융 실시간 API에서 `ov`·`nv`·`hv`를 읽어 공모가 대비 등락률과 함께 JSON으로 출력하고, `--mode open·close --apply-data` 로 `ipo.listing`에 반영 |
 | `.github/workflows/update-ipo-feeds.yml` | 평일 06:13·16:13 KST 자동 수집·병합·커밋 |
@@ -564,6 +565,14 @@ python3 scripts/fetch_ipo_feeds.py --sync-data --dry-run
 ### 공모주 인사이트
 
 기존 워크플로가 공모주한잔·공모주투자의법칙의 YouTube RSS 응답을 재사용하고, 인사이트용으로 주식애소리·경제적자유민족·소유보다 경험(아이언)을 추가 수집해 `insights.json`을 갱신합니다. 슈엔슈 채널은 공모주 외 영상도 올리므로 제목에 `공모주`·`청약`이 있는 영상만 인사이트로 넘깁니다(`CHANNELS` 의 `insight_keywords`). 인사이트 탭에는 게시 후 7일 이내 영상과 그 영상들의 종합 요약이 표시됩니다. 상장일 주가 흐름을 종일 켜 두는 **LIVE 2시간 이상 영상은 인사이트에서 제외**합니다(제목의 `LIVE`·`라이브`·`실시간`, 설명란의 라이브 표시, YouTube API 의 라이브 여부로 판단, `LIVE_DURATION_LIMIT`). 라이브는 RSS로 길이가 잡히지 않는 경우가 많아 길이를 모르는 라이브도 제외하고, 길이가 잡히는 영상은 2시간 기준을 적용합니다. 일반 녹화 영상은 7시간까지만 요약하고 그보다 길면 목록에만 남기며, 오늘의 인사이트는 최근 24시간에 처음 수집한 영상 중 자막이나 공개 영상에 근거한 요약이 있는 영상으로 작성합니다. 신규 요약이 없으면 마지막 종합과 작성 시각을 표시합니다.
+
+#### 슈엔슈 네이버 블로그 (`scripts/update_blog_posts.py`)
+
+같은 수집 실행(`--insights`)에서 `https://rss.blog.naver.com/xuenxu.xml` 을 읽어 `insights.json` 의 `posts` 를 채웁니다. 인사이트 탭의 **슈엔슈 블로그** 섹션에 최근 7일 글만 요약·원문 글 링크·블로그 홈 링크(`https://blog.naver.com/xuenxu`)와 함께 보입니다.
+
+- **거르는 규칙**: 제목·본문에 `공모주`·`청약`이 있는 글. 공모주 카테고리(`공모주(IPO)/실권주 정보`·`공모주(IPO)매도`) 글은 본문 키워드가 없어도 넣고, 제목에 `ELS`·`국채`가 있는 다른 상품 안내 글과 시황 일기(`따끈한 경제소식`·`재테크 뉴스`)에 한 줄 섞인 공모주 언급은 뺍니다.
+- **요약**: `GEMINI_API_KEY` 가 있으면 글 본문으로 3문장(`summarySource: post`), 없거나 실패하면 본문에서 정보가 담긴 문장을 골라(`description`). 이미 저장된 요약은 실행이 반복돼도 다시 만들지 않습니다.
+- **보관**: 표시는 7일, 파일에는 14일까지 남겨 수집이 며칠 비어도 글이 사라지지 않습니다. 수집이 실패해도 영상·일정 갱신은 계속됩니다.
 
 - [Google AI Studio](https://aistudio.google.com/app/apikey)에서 무료 프로젝트용 키를 발급하고 GitHub Actions에 `GEMINI_API_KEY` 저장소 시크릿으로 등록합니다. 기본 모델은 `gemini-3.1-flash-lite`이며 `IPO_INSIGHTS_MODEL` 저장소 변수로 변경할 수 있습니다. 무료로만 운영하려면 프로젝트에 유료 결제를 연결하지 않습니다. [Gemini 무료 티어 요금](https://ai.google.dev/gemini-api/docs/pricing)
 - Gemini가 사용 한도 초과(HTTP 429)를 반환하면 해당 실행의 남은 AI 호출을 중단합니다. 영상 정보와 기존 요약은 보존되며, 다음 배치에서 요약을 다시 시도합니다. 무료 티어에 전송한 자막과 응답은 Google 제품 개선에 사용될 수 있습니다. [Gemini API 약관](https://ai.google.dev/gemini-api/terms)

@@ -2141,6 +2141,7 @@
   function renderInsights(data) {
     var now = Date.now(), day = 86400000;
     var videos = (data && data.videos) || {};
+    renderBlogPosts(data);
     var visible = Object.keys(videos).filter(function (id) {
       var age = now - Date.parse(videos[id].published);
       return /^[A-Za-z0-9_-]{11}$/.test(id) && age >= 0 && age <= 7 * day && !hiddenLive(videos[id]);
@@ -2186,6 +2187,44 @@
       return age >= 0 && age <= day;
     });
     $('today-insight').innerHTML = insightSummary(today, fresh ? '작성 ' : '이전 요약 · 작성 ');
+  }
+
+  /* ── 슈엔슈 네이버 블로그 글 (insights.json posts) ─────
+     서버(scripts/update_blog_posts.py)가 공모주·청약 글만 골라 담고, 화면은 영상과 같이
+     최근 7일 글만 보여줍니다. 카드마다 원문 글 링크와 블로그 홈 링크를 달아 둡니다. */
+  var BLOG_HOME = 'https://blog.naver.com/xuenxu';
+  var BLOG_NAME = '재테크의 여왕 슈엔슈';
+  var POST_SOURCE = { post: '글 기반 요약', description: '본문 문장 발췌' };
+
+  function renderBlogPosts(data) {
+    var box = $('insight-posts');
+    if (!box) return;
+    var posts = (data && data.posts) || {};
+    var now = Date.now(), day = 86400000;
+    var visible = Object.keys(posts).filter(function (id) {
+      var age = now - Date.parse(posts[id].published);
+      return age >= 0 && age <= 7 * day;
+    }).sort(function (a, b) {
+      return Date.parse(posts[b].published) - Date.parse(posts[a].published);
+    });
+
+    box.innerHTML = visible.map(function (id) {
+      var post = posts[id];
+      return '<article class="insight-card"><div class="insight-post">' +
+        (post.category ? '<span class="insight-meta insight-category">' + esc(post.category) + '</span>' : '') +
+        '<h3><a href="' + esc(post.url || BLOG_HOME) + '" target="_blank" rel="noopener noreferrer">' +
+        esc(post.title) + '</a></h3><span class="insight-meta">' +
+        '<a class="insight-channel" href="' + BLOG_HOME + '" target="_blank" rel="noopener noreferrer">' +
+        BLOG_NAME + '</a> · <time datetime="' + esc(post.published) + '">' + esc(insightDate(post.published)) +
+        '</time></span></div>' +
+        (post.summary && post.summary.length
+          ? '<p class="insight-meta">' + esc(POST_SOURCE[post.summarySource] || '글 기반 요약') + '</p>' +
+            '<ul class="insight-summary">' + post.summary.map(function (line) {
+              return '<li>' + esc(line) + '</li>';
+            }).join('') + '</ul>'
+          : '<p class="insight-meta">요약이 아직 없어요. 원문에서 확인해 주세요.</p>') +
+        '</article>';
+    }).join('') || (data ? '최근 7일 동안 올라온 공모주·청약 글이 없어요.' : '블로그 글을 불러오지 못했어요.');
   }
 
   /* ── 시작 ─────────────────────────────── */

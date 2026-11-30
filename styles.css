@@ -1007,6 +1007,16 @@ html[data-theme="dark"] .toast.ok{background:rgba(62,207,142,.96); color:#0d1117
 .insight-category{color:var(--blue-ink); font-weight:700}
 .insight-summary{margin:9px 0 0; padding-left:19px; font-size:14px; color:var(--ink2)}
 .insight-summary li + li{margin-top:3px}
+/* 슈엔슈 블로그 글 카드 — 영상 카드와 같은 틀에 썸네일 없이 제목·메타·요약만 */
+.insight-blog-head{margin-top:18px}
+.insight-post h3{margin:2px 0; font-size:15px; line-height:1.4}
+.insight-post a{color:var(--ink); text-decoration-color:var(--line2); text-underline-offset:2px}
+.insight-post a.insight-channel{color:inherit; font-weight:600;
+  text-decoration:underline; text-decoration-thickness:1px;
+  text-decoration-color:var(--ink3); text-underline-offset:2px;
+  -webkit-tap-highlight-color:transparent}
+.insight-post a.insight-channel:hover,.insight-post a.insight-channel:focus-visible{
+  color:var(--blue); text-decoration-color:var(--blue)}
 
 /* ── 시장 온도계 (market.json) ─────────────
    상승=빨강·하락=파랑이라는 사이트 관례(.chg)를 배지에도 그대로 쓴다. */
