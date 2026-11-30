@@ -1,16 +1,20 @@
 {
-  "asOf": "2026-11-27",
-  "updatedAt": "2026-11-30T00:20:54+09:00",
+  "asOf": "2026-11-30",
+  "updatedAt": "2026-12-01T05:11:06+09:00",
   "windowDays": 14,
   "indices": [
     {
       "code": "KOSDAQ",
       "name": "코스닥",
-      "asOf": "2026-11-27",
-      "close": 708.99,
-      "dayChange": 8.13,
-      "fiveDay": 9.81,
+      "asOf": "2026-11-30",
+      "close": 736.55,
+      "dayChange": 3.89,
+      "fiveDay": 15.91,
       "history": [
+        {
+          "date": "2026-11-30",
+          "close": 736.55
+        },
         {
           "date": "2026-11-27",
           "close": 708.99
@@ -46,21 +50,21 @@
         {
           "date": "2026-11-17",
           "close": 650.06
-        },
-        {
-          "date": "2026-11-16",
-          "close": 665.65
         }
       ]
     },
     {
       "code": "KOSPI",
       "name": "코스피",
-      "asOf": "2026-11-27",
-      "close": 4915.68,
-      "dayChange": 4.34,
-      "fiveDay": 0.94,
+      "asOf": "2026-11-30",
+      "close": 5221.17,
+      "dayChange": 6.21,
+      "fiveDay": 10.89,
       "history": [
+        {
+          "date": "2026-11-30",
+          "close": 5221.17
+        },
         {
           "date": "2026-11-27",
           "close": 4915.68
@@ -96,10 +100,6 @@
         {
           "date": "2026-11-17",
           "close": 4968.48
-        },
-        {
-          "date": "2026-11-16",
-          "close": 5100.5
         }
       ]
     }
@@ -108,43 +108,43 @@
     "d14": {
       "days": 14,
       "n": 5,
-      "wins": 3,
+      "wins": 2,
       "flat": 0,
-      "winRate": 60.0,
-      "medianOpen": 47.0,
-      "avgOpen": 50.71,
+      "winRate": 40.0,
+      "medianOpen": -14.2,
+      "avgOpen": 36.1,
       "closeN": 5,
       "closeWins": 2,
-      "closeMedian": -16.36,
+      "closeMedian": -24.32,
       "spacExcluded": 0
     },
     "d30": {
       "days": 30,
-      "n": 11,
+      "n": 12,
       "wins": 6,
       "flat": 1,
-      "winRate": 54.5,
-      "medianOpen": 25.59,
-      "avgOpen": 35.72,
-      "closeN": 11,
+      "winRate": 50.0,
+      "medianOpen": 12.79,
+      "avgOpen": 30.57,
+      "closeN": 12,
       "closeWins": 4,
-      "closeMedian": -19.84,
+      "closeMedian": -22.08,
       "spacExcluded": 1
     }
   },
   "basis": "d14",
   "indexOk": true,
-  "temperature": "warm",
-  "line": "공모가를 웃도는 상장이 더 많았던 구간이에요.",
+  "temperature": "mid",
+  "line": "공모가 위·아래가 비슷하게 갈린 구간이에요.",
   "listings": [
     {
       "name": "유캐스트",
       "date": "2026-11-30",
       "ipoPrice": 19000,
-      "open": null,
-      "openChange": null,
-      "close": null,
-      "closeChange": null,
+      "open": 14050,
+      "openChange": -26.05,
+      "close": 13690,
+      "closeChange": -27.95,
       "spac": false
     },
     {
@@ -328,12 +328,7 @@
       "spac": false
     }
   ],
-  "pending": [
-    {
-      "name": "유캐스트",
-      "date": "2026-11-30"
-    }
-  ],
+  "pending": [],
   "stale": false,
   "source": {
     "indices": "네이버 금융 모바일 지수 시세 (m.stock.naver.com)",

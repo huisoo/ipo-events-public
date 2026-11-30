@@ -64,16 +64,16 @@
       }
     },
     "next": {
-      "name": "엔키화이트햇",
-      "period": "12/1(화)~12/2(수)",
-      "price": "희망 13,000~16,500원",
-      "brokers": "신영증권",
-      "memo": "내일(화) 청약 시작",
-      "closeDate": "2026-12-02",
-      "closeDateLabel": "12/02",
+      "name": "우리투자스팩1호",
+      "period": "12/2(수)~12/3(목)",
+      "price": "확정 2,000원",
+      "brokers": "우리투자증권",
+      "memo": "",
+      "closeDate": "2026-12-03",
+      "closeDateLabel": "12/03",
       "closeNote": "예정",
-      "ipoPrice": "희망 13,000~16,500원",
-      "minShares": 50,
+      "ipoPrice": "확정 2,000원",
+      "minShares": "",
       "lockupRate": "",
       "marketCap": "",
       "minSubscription": "",
@@ -82,7 +82,7 @@
       "expectedProRata": "",
       "proRata10Shares": "",
       "fullSubscription": "",
-      "refundDate": "12/04",
+      "refundDate": "12/07",
       "listingDate": "",
       "opinion": ""
     },
@@ -94,7 +94,7 @@
       "memo": "목요일 상장"
     },
     "upcoming": {
-      "asOf": "2026-11-30",
+      "asOf": "2026-12-01",
       "windowLabel": "12/1(화) ~ 1/22(금)",
       "source": {
         "label": "38커뮤니케이션 공모주 청약일정",
@@ -105,7 +105,7 @@
           "name": "엔키화이트햇",
           "start": "2026-12-01",
           "end": "2026-12-02",
-          "price": "희망 13,000~16,500원",
+          "price": "확정 16,500원",
           "minShares": 50,
           "brokers": "신영증권",
           "market": "코스닥",
@@ -115,7 +115,7 @@
           "name": "우리투자스팩1호",
           "start": "2026-12-02",
           "end": "2026-12-03",
-          "price": "희망 2,000원",
+          "price": "확정 2,000원",
           "minShares": 100,
           "brokers": "우리투자증권",
           "market": "코스닥",
@@ -257,6 +257,13 @@
           "name": "신영스팩12호",
           "date": "2026-12-03",
           "price": "확정 2,000원",
+          "brokers": "신영증권",
+          "market": ""
+        },
+        {
+          "name": "엔키화이트햇",
+          "date": "2026-12-11",
+          "price": "확정 16,500원",
           "brokers": "신영증권",
           "market": ""
         }

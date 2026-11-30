@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-11-28T18:01:05+09:00",
+ "updated_at": "2026-12-01T05:11:06+09:00",
  "channels": [
   {
    "name": "공모주한잔",
@@ -7,12 +7,18 @@
    "channelId": "UC8kMkLj4kAqMTeOeVQgxyUg",
    "channelUrl": "https://www.youtube.com/@공모주한잔",
    "latest": {
-    "videoId": "TM8NPtVp4WU",
-    "title": "[오늘의 공모주] 유캐스트 (공모가 밴드 하단이 결정적 판단 기준)",
-    "url": "https://www.youtube.com/watch?v=TM8NPtVp4WU",
-    "published": "2026-11-17T12:02:19+00:00"
+    "videoId": "o5tCGaqzdIw",
+    "title": "[오늘의 공모주] 엔키화이트햇 (정보보안 테마가 살렸다!)",
+    "url": "https://www.youtube.com/watch?v=o5tCGaqzdIw",
+    "published": "2026-11-30T10:19:29+00:00"
    },
    "videos": [
+    {
+     "videoId": "o5tCGaqzdIw",
+     "title": "[오늘의 공모주] 엔키화이트햇 (정보보안 테마가 살렸다!)",
+     "url": "https://www.youtube.com/watch?v=o5tCGaqzdIw",
+     "published": "2026-11-30T10:19:29+00:00"
+    },
     {
      "videoId": "TM8NPtVp4WU",
      "title": "[오늘의 공모주] 유캐스트 (공모가 밴드 하단이 결정적 판단 기준)",
@@ -36,12 +42,6 @@
      "title": "[오늘의공모주] 하나에어로다이내믹스 (상장일 다이내믹할지라도)",
      "url": "https://www.youtube.com/watch?v=K8T8ykKKH8k",
      "published": "2026-11-09T11:45:15+00:00"
-    },
-    {
-     "videoId": "UfcNKhL-qUY",
-     "title": "[오늘의 공모주] 에이엘로봇 (상장일 힘 조절은 어려울 듯)",
-     "url": "https://www.youtube.com/watch?v=UfcNKhL-qUY",
-     "published": "2026-11-04T10:15:30+00:00"
     }
    ]
   },
@@ -95,12 +95,18 @@
    "channelId": "UCkj9DORrXoTMdCeaWRj1Thg",
    "channelUrl": "https://www.youtube.com/@xuenxu",
    "latest": {
-    "videoId": "TB_N03DQBHs",
-    "title": "2026.11.28/ 11월 마지막주 추천 ELS",
-    "url": "https://www.youtube.com/watch?v=TB_N03DQBHs",
-    "published": "2026-11-28T07:07:05+00:00"
+    "videoId": "JreeB2EmvwQ",
+    "title": "2026.11.30/ 12월 엔키화이트햇 공모주 청약(12.1~2)",
+    "url": "https://www.youtube.com/watch?v=JreeB2EmvwQ",
+    "published": "2026-11-30T12:10:05+00:00"
    },
    "videos": [
+    {
+     "videoId": "JreeB2EmvwQ",
+     "title": "2026.11.30/ 12월 엔키화이트햇 공모주 청약(12.1~2)",
+     "url": "https://www.youtube.com/watch?v=JreeB2EmvwQ",
+     "published": "2026-11-30T12:10:05+00:00"
+    },
     {
      "videoId": "TB_N03DQBHs",
      "title": "2026.11.28/ 11월 마지막주 추천 ELS",
@@ -124,12 +130,6 @@
      "title": "2026.11.12/ 11월 엠비디 공모주 청약(11.12~13)",
      "url": "https://www.youtube.com/watch?v=oXyYyPIEioQ",
      "published": "2026-11-12T05:12:41+00:00"
-    },
-    {
-     "videoId": "a0FLrXKFhIs",
-     "title": "2026.11.10/ 11월 하나에어로다이내믹스 공모주 청약(11.10~11)",
-     "url": "https://www.youtube.com/watch?v=a0FLrXKFhIs",
-     "published": "2026-11-10T06:49:48+00:00"
     }
    ]
   }
@@ -141,7 +141,7 @@
    {
     "name": "엔키화이트햇",
     "period": "2026.12.01~12.02",
-    "price_fixed": "-",
+    "price_fixed": "16,500",
     "price_band": "13,000~16,500",
     "competition": "",
     "brokers": "신영증권"
@@ -149,7 +149,7 @@
    {
     "name": "우리투자스팩1호",
     "period": "2026.12.02~12.03",
-    "price_fixed": "-",
+    "price_fixed": "2,000",
     "price_band": "2,000~2,000",
     "competition": "",
     "brokers": "우리투자증권"
@@ -262,12 +262,12 @@
  },
  "listings": [
   {
-   "date": "11/30",
-   "name": "유캐스트"
-  },
-  {
    "date": "12/03",
    "name": "신영스팩12호"
+  },
+  {
+   "date": "12/11",
+   "name": "엔키화이트햇"
   }
  ]
 }
