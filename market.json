@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-01",
-  "updatedAt": "2026-12-01T16:12:04+09:00",
+  "updatedAt": "2026-12-02T07:32:04+09:00",
   "windowDays": 14,
   "indices": [
     {
@@ -107,15 +107,15 @@
   "stats": {
     "d14": {
       "days": 14,
-      "n": 5,
-      "wins": 2,
+      "n": 4,
+      "wins": 1,
       "flat": 0,
-      "winRate": 40.0,
-      "medianOpen": -14.2,
-      "avgOpen": 36.1,
-      "closeN": 5,
-      "closeWins": 2,
-      "closeMedian": -24.32,
+      "winRate": 25.0,
+      "medianOpen": -14.74,
+      "avgOpen": 5.54,
+      "closeN": 4,
+      "closeWins": 1,
+      "closeMedian": -26.13,
       "spacExcluded": 0
     },
     "d30": {

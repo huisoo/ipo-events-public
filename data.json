@@ -1,20 +1,20 @@
 {
-  "date": "2026-12-01",
-  "dateLabel": "2026년 12월 1일 화요일",
-  "updatedLabel": "16:20",
+  "date": "2026-12-02",
+  "dateLabel": "2026년 12월 2일 수요일",
+  "updatedLabel": "07:45",
   "draft": false,
-  "draftNote": "공모주 16:20 기준 · 증권사 혜택 11/21 확인",
+  "draftNote": "공모주 07:45 기준 · 증권사 혜택 11/21 확인",
   "benefitsAsOf": "2026-11-21",
   "ipo": {
-    "date": "2026-12-01",
-    "dateLabel": "2026년 12월 1일 화요일",
-    "updatedAt": "2026-12-01T16:20:00+09:00",
-    "updatedLabel": "16:20",
+    "date": "2026-12-02",
+    "dateLabel": "2026년 12월 2일 수요일",
+    "updatedAt": "2026-12-02T07:45:00+09:00",
+    "updatedLabel": "07:45",
     "subscribe": [
       {
         "name": "엔키화이트햇",
         "market": "코스닥 · 오펜시브 보안",
-        "dayBadge": "1일차",
+        "dayBadge": "2일차 · 마감",
         "price": "16,500원",
         "priceNote": "밴드 상단 확정",
         "period": "12/1(화) ~ 12/2(수)",
@@ -40,7 +40,38 @@
         "fullSubscription": "1억 4,025만 원",
         "refundDate": "12/04",
         "listingDate": "12/11",
-        "opinion": "균등만 청약 · 비례 패스 (1일차 마감 · 경쟁률은 12/2 마감 후 공개)"
+        "opinion": "균등만 청약 · 비례 패스 (2일차 마감 · 최종 경쟁률은 16시 이후 공개)"
+      },
+      {
+        "name": "우리투자스팩1호",
+        "market": "코스닥 · 스팩(기업인수목적)",
+        "dayBadge": "1일차",
+        "price": "2,000원",
+        "priceNote": "단일가 확정",
+        "period": "12/2(수) ~ 12/3(목)",
+        "brokers": "우리투자증권",
+        "refund": "12/07(월)",
+        "listing": "12/14(월) 예정",
+        "minEqual": {
+          "shares": "100주",
+          "deposit": "200,000원",
+          "basis": "우리투자증권 최소 100주 × 2,000원 × 증거금률 100%(스팩)"
+        },
+        "closeDate": "2026-12-03",
+        "closeDateLabel": "12/03",
+        "closeNote": "",
+        "ipoPrice": "2,000원",
+        "lockupRate": "0.00%",
+        "marketCap": "137억",
+        "minSubscription": "100주 / 200,000원",
+        "fee": "2,000원",
+        "equalShares": "81.3만 주",
+        "expectedProRata": "",
+        "proRata10Shares": "",
+        "fullSubscription": "2억 4,000만 원 (온라인 12만주)",
+        "refundDate": "12/07",
+        "listingDate": "12/14",
+        "opinion": "균등 무난 · 기관 1,150:1, 스팩은 2024년 이후 97%가 시초가 공모가 상회"
       }
     ],
     "cancelled": [
@@ -78,32 +109,32 @@
     "gongmorin": {
       "channel": "공모주투자의법칙(공주)",
       "channelUrl": "https://www.youtube.com/@공모주투자의법칙",
-      "note": "엔키화이트햇 분석·종합점수 영상은 16:20 현재까지 미업로드(최신 11/20 하나에어로다이내믹스 상장일) · 12/1 [공모주 경쟁률] 라이브도 미개시(라이브 탭 최신은 11/20 유캐스트 2일차)",
+      "note": "엔키화이트햇 분석·종합점수 영상은 07:45 현재까지 미업로드(최신 11/20 하나에어로다이내믹스 상장일) · 12/2 [공모주 경쟁률] 라이브도 미개시",
       "live": {
         "on": true,
         "url": "https://www.youtube.com/@공모주투자의법칙/streams"
       }
     },
     "next": {
-      "name": "우리투자스팩1호",
-      "period": "12/2(수)~12/3(목)",
-      "price": "확정 2,000원",
-      "brokers": "우리투자증권",
+      "name": "이노보테라퓨틱스",
+      "period": "12/7(월)~12/8(화)",
+      "price": "희망 20,000~24,000원",
+      "brokers": "한국투자증권",
       "memo": "",
-      "closeDate": "2026-12-03",
-      "closeDateLabel": "12/03",
+      "closeDate": "2026-12-08",
+      "closeDateLabel": "12/08",
       "closeNote": "예정",
-      "ipoPrice": "확정 2,000원",
-      "minShares": 100,
+      "ipoPrice": "희망 20,000~24,000원",
+      "minShares": 20,
       "lockupRate": "",
       "marketCap": "",
-      "minSubscription": "100주 / 200,000원",
+      "minSubscription": "",
       "fee": "",
       "equalShares": "",
       "expectedProRata": "",
       "proRata10Shares": "",
       "fullSubscription": "",
-      "refundDate": "12/07",
+      "refundDate": "12/10",
       "listingDate": "",
       "opinion": ""
     },
@@ -115,7 +146,7 @@
       "memo": "목요일 상장"
     },
     "upcoming": {
-      "asOf": "2026-12-01",
+      "asOf": "2026-12-02",
       "windowLabel": "12/1(화) ~ 1/22(금)",
       "source": {
         "label": "38커뮤니케이션 공모주 청약일정",
