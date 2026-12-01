@@ -667,6 +667,31 @@ def touch_sitemap_lastmod(here: str, day: str) -> bool:
     return True
 
 
+def regenerate_ipo_pages(here: str) -> dict:
+    """generate_ipo_pages.py 로 종목별 SEO 페이지(ipo/)와 sitemap.xml 을 다시 만듭니다.
+
+    워크플로 파일(.github/workflows)은 Pickle GitHub App 의 workflows 권한이 없어
+    여기서 부릅니다 — 워크플로는 이 스크립트를 이미 실행하므로 결과는 같습니다.
+    Actions 실행에서는 새로 쓴 페이지를 직접 스테이징합니다(커밋은 워크플로가 합니다).
+    """
+    try:
+        from generate_ipo_pages import generate as generate_pages
+
+        stats = generate_pages(
+            os.path.join(here, "data.json"),
+            os.path.join(here, "ipo"),
+            os.path.join(here, "sitemap.xml"),
+            os.path.join(here, "insights.json"),
+        )
+    except Exception as exc:  # noqa: BLE001 - 페이지 생성 실패가 피드·일정 갱신을 막지 않게
+        print(f"종목별 페이지 생성 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return {}
+    if (stats.get("written") or stats.get("sitemap")) and os.environ.get("GITHUB_ACTIONS") == "true":
+        subprocess.run(["git", "-C", here, "add", "--", "ipo", "sitemap.xml"],
+                       check=False, capture_output=True)
+    return stats
+
+
 def regenerate_banner(here: str) -> bool:
     """generate_banner.py 로 banner.png 를 다시 만듭니다 (성공하면 True)."""
     script = os.path.join(here, "scripts", "generate_banner.py")
@@ -912,6 +937,11 @@ def main() -> int:
                         print("banner.png 는 --no-banner 로 그대로 뒀습니다.")
                     else:
                         regenerate_banner(here)
+
+    # ------------------------------------------------ 종목별 SEO 페이지(ipo/) + sitemap.xml
+    # data.json·insights.json 이 같으면 페이지도 그대로입니다(바이트 동일 — 커밋 없음).
+    if not args.dry_run:
+        regenerate_ipo_pages(here)
 
     if args.dry_run:
         print("\n--dry-run: 파일을 쓰지 않았습니다.")
