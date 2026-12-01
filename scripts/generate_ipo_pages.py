@@ -453,6 +453,8 @@ def enrich(rec: dict, ref: dt.date) -> dict | None:
 
 # ────────────────────────────────────────────── 문구
 def build_title(rec: dict) -> str:
+    if rec.get("cancelled"):
+        return f"{rec['name']} 공모주 청약 철회 | {SITE_NAME}"
     if not (rec.get("start") or rec.get("period_label")):
         return f"{rec['name']} 상장일·공모가 | {SITE_NAME}"
     return f"{rec['name']} 공모주 청약 일정·최소 증거금·환불일 | {SITE_NAME}"
@@ -460,6 +462,11 @@ def build_title(rec: dict) -> str:
 
 def build_description(rec: dict) -> str:
     name = rec["name"]
+    if rec["status"]["key"] == "cancel":
+        when = fmt_full(rec["cancelled"]) if rec.get("cancelled") else ""
+        reason = str(rec.get("cancel_reason") or "").strip()
+        return (f"{name} 공모주 청약이 " + (f"{when} " if when else "") + "철회되었습니다."
+                + (f" 사유: {reason}." if reason else "") + " 일정과 철회 내용을 정리했습니다.")[:300]
     parts: list[str] = []
     if rec.get("period_label"):
         parts.append(f"청약 {rec['period_label']}")

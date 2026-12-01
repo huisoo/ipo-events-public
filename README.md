@@ -353,6 +353,9 @@ BROWSABLE 딥링크가 확인된 앱(2026-11-21 기준 — 근거는 `handoffs/�
 | `scripts/update_blog_posts.py` | 재테크의 여왕 슈엔슈 네이버 블로그 RSS → `insights.json` 의 `posts` (공모주·청약 글만). 단독 실행 `python3 scripts/update_blog_posts.py [--dry-run]` |
 | `feeds.json` | 수집기가 만드는 최신 영상·청약일정·신규상장 스냅샷 (사람이 쓰는 `data.json` 과 분리). `app.js` 가 화면에서 함께 읽어 **유튜버 1줄 요약**을 채웁니다 |
 | `scripts/fetch_listing_price.py` | 상장일 시초가·종가 조회기 — 네이버 금융 실시간 API에서 `ov`·`nv`·`hv`를 읽어 공모가 대비 등락률과 함께 JSON으로 출력하고, `--mode open·close --apply-data` 로 `ipo.listing`에 반영 |
+| `ipo/{slug}/index.html` | 종목별 정적 SEO 페이지 — `scripts/generate_ipo_pages.py` 가 `data.json` 으로 만든다(아래 「종목별 페이지」) |
+| `scripts/generate_ipo_pages.py` | 종목별 페이지 + `sitemap.xml` 생성기. 단독 실행 `python3 scripts/generate_ipo_pages.py [--dry-run]` |
+| `scripts/test_generate_ipo_pages.py` | 페이지 생성기 테스트 43개(`python3 -m unittest discover -s scripts -p "test_*.py"`) |
 | `.github/workflows/update-ipo-feeds.yml` | 평일 06:13·16:13 KST 자동 수집·병합·커밋 |
 
 ## 홈 화면에 앱으로 추가 (PWA)
@@ -409,6 +412,36 @@ python3 scripts/generate_banner.py --self-test     # 평일 청약·상장·일�
   하루 종일 옛 요약으로 남지 않습니다.
 - **갱신**: `📈 당일 공모주 청약 & 공모주한잔 브리핑` 루틴이 `data.json` 과 **같은 커밋**에 `banner.png` 를 넣습니다
   (생성 → 확인 → 커밋 순서).
+
+## 종목별 페이지 (`ipo/{slug}/index.html`)
+
+검색으로 `엔키화이트햇 공모주` 같이 종목명을 찾는 사람이 들어올 페이지입니다.
+`data.json` 의 현재·예정 청약/상장 종목(`ipo.subscribe`·`ipo.next`·`ipo.upcoming.subscribe`·
+`ipo.listing`·`ipo.nextListing`·`ipo.upcoming.listing`·`ipo.cancelled`)마다 정적 HTML 한 장을 만들고
+`sitemap.xml` 에 함께 넣습니다. 빌드 도구는 없습니다.
+
+```bash
+python3 scripts/generate_ipo_pages.py            # ipo/ + sitemap.xml 생성·갱신
+python3 scripts/generate_ipo_pages.py --dry-run  # 무엇이 바뀔지만 출력
+python3 -m unittest discover -s scripts -p "test_*.py"   # 테스트(생성기 43개 포함)
+```
+
+- **주소**: `https://ipo.mydon.kr/ipo/{slug}/` — slug 는 종목명을 국어의 로마자 표기로 바꾼 ASCII
+  (`엔키화이트햇` → `enkihwaiteuhaet`). 표기가 같은 다른 종목이 생기면 `-2` 를 붙입니다.
+- **히스토리 보존**: 이번 `data.json` 에 없는 과거 종목 폴더는 **지우지 않습니다**(검색 유입 404 방지).
+  그 페이지는 `sitemap.xml` 에도 남고, `lastmod` 는 페이지에 박힌 기준일(`meta name="mydon:data-date"`)을 그대로 씁니다.
+- **바이트 동일**: 같은 `data.json`·`insights.json` 이면 결과 HTML 이 완전히 같아 커밋이 생기지 않습니다.
+- **담는 것**: 배지(청약 예정/진행 중/마감/상장 완료/철회), 청약 기간·주관사·공모가·최소 청약 주수·최소 증거금·환불일·상장일,
+  시가총액·의무보유확약·균등 물량·수수료·풀청약, 마이돈 한줄 코멘트, 자주 묻는 질문,
+  `insights.json` 에서 종목명이 제목에 들어간 최근 영상·블로그 요약(최대 2건), 같은 기간 다른 종목 링크,
+  상·하단 `오늘 전체 공모주 브리핑 보기` 버튼. **확인된 값만** 넣고 없는 항목은 줄을 빼며,
+  최소 증거금은 화면과 같은 규칙(공모가 × 최소주수 × 일반 50%·스팩 100%, 희망가는 상단·`약`, 주수 미확인은 `10주 추정`)으로 계산합니다.
+- **메타**: `<title>` = `{종목명} 공모주 청약 일정·최소 증거금·환불일 | 마이돈`, `description`·`canonical`·
+  `og:*`(이미지는 `banner.png`)·JSON-LD(`WebPage`·`BreadcrumbList`·`FAQPage`). GA4(`G-HEM23030KG`)도 함께 답깁니다.
+- **자동 실행**: 워크플로(`update-ipo-feeds.yml`)는 손대지 않고, 워크플로가 이미 돌리는
+  `scripts/fetch_ipo_feeds.py` 가 데이터 수집·병합 뒤 `generate_ipo_pages.py` 를 부릅니다
+  (Pickle GitHub App 에 `workflows` 권한이 없어 워크플로 파일을 직접 고칠 수 없습니다).
+  Actions 에서는 생성기가 `ipo/`·`sitemap.xml` 을 직접 `git add` 해 같은 커밋에 들어갑니다.
 
 ## 검증
 
