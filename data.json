@@ -1,15 +1,15 @@
 {
   "date": "2026-12-01",
   "dateLabel": "2026년 12월 1일 화요일",
-  "updatedLabel": "07:42",
+  "updatedLabel": "16:20",
   "draft": false,
-  "draftNote": "공모주 07:47 기준 · 증권사 혜택 11/21 확인",
+  "draftNote": "공모주 16:20 기준 · 증권사 혜택 11/21 확인",
   "benefitsAsOf": "2026-11-21",
   "ipo": {
     "date": "2026-12-01",
     "dateLabel": "2026년 12월 1일 화요일",
-    "updatedAt": "2026-12-01T07:42:00+09:00",
-    "updatedLabel": "07:42",
+    "updatedAt": "2026-12-01T16:20:00+09:00",
+    "updatedLabel": "16:20",
     "subscribe": [
       {
         "name": "엔키화이트햇",
@@ -40,7 +40,7 @@
         "fullSubscription": "1억 4,025만 원",
         "refundDate": "12/04",
         "listingDate": "12/11",
-        "opinion": "균등만 청약 · 비례 패스"
+        "opinion": "균등만 청약 · 비례 패스 (1일차 마감 · 경쟁률은 12/2 마감 후 공개)"
       }
     ],
     "cancelled": [
@@ -78,7 +78,7 @@
     "gongmorin": {
       "channel": "공모주투자의법칙(공주)",
       "channelUrl": "https://www.youtube.com/@공모주투자의법칙",
-      "note": "엔키화이트햇 분석·종합점수 영상은 아직 미업로드(최신 11/20 하나에어로다이내믹스 상장일) · 07:45 현재 청약 1일차 [공모주 경쟁률] 라이브 미개시",
+      "note": "엔키화이트햇 분석·종합점수 영상은 16:20 현재까지 미업로드(최신 11/20 하나에어로다이내믹스 상장일) · 12/1 [공모주 경쟁률] 라이브도 미개시(라이브 탭 최신은 11/20 유캐스트 2일차)",
       "live": {
         "on": true,
         "url": "https://www.youtube.com/@공모주투자의법칙/streams"
@@ -93,7 +93,7 @@
       "closeDate": "2026-12-03",
       "closeDateLabel": "12/03",
       "closeNote": "예정",
-      "ipoPrice": "2,000원",
+      "ipoPrice": "확정 2,000원",
       "minShares": 100,
       "lockupRate": "",
       "marketCap": "",
