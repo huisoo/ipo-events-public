@@ -422,6 +422,24 @@ class GenerateTest(unittest.TestCase):
         self.assertTrue((self.out / "kte" / "index.html").is_file())
         self.assertTrue((self.out / "kte-2" / "index.html").is_file())
 
+    def test_historical_page_not_overwritten_by_name_collision(self):
+        # 남아 있는 과거 페이지의 slug 를 다른 종목이 차지하면 번호를 붙여 옛 URL 을 지킨다
+        old_dir = self.out / "kte"
+        old_dir.mkdir(parents=True)
+        old_page = old_dir / "index.html"
+        old_page.write_text(
+            '<html><head><meta name="mydon:data-date" content="2026-11-10">'
+            '<meta name="mydon:stock" content="케이티이"></head><body>옛 종목</body></html>',
+            encoding="utf-8")
+        data = json.loads(json.dumps(DATA))
+        data["ipo"]["upcoming"]["subscribe"].append(
+            {"name": "KTE", "start": "2026-12-20", "end": "2026-12-21",
+             "price": "확정 1,000원", "minShares": 10, "brokers": "테스트증권"})
+        self.data_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        self.run_gen()
+        self.assertIn("옛 종목", old_page.read_text(encoding="utf-8"))
+        self.assertTrue((self.out / "kte-2" / "index.html").is_file())
+
     def test_dry_run_writes_nothing(self):
         result = self.run_gen(dry_run=True)
         self.assertEqual(result["written"], 7)

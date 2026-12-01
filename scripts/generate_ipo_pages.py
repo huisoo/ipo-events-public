@@ -859,6 +859,7 @@ def render_page(rec: dict, ref: dt.date, ipo: dict, related: list[dict],
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="{e(url)}">
 <meta name="mydon:data-date" content="{e(data_date)}">
+<meta name="mydon:stock" content="{e(name)}">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="{SITE_NAME}">
 <meta property="og:locale" content="ko_KR">
@@ -948,6 +949,17 @@ gtag('config', '{GA_ID}');
 
 
 # ────────────────────────────────────────────── sitemap
+def page_stock_name(path: str) -> str | None:
+    """폴더를 쓰고 있는 종목명 — 로마자가 같은 다른 종목과 폴더가 겹치지 않게 합니다."""
+    try:
+        with open(path, encoding="utf-8") as fp:
+            head = fp.read(4000)
+    except OSError:
+        return None
+    m = re.search(r'<meta name="mydon:stock" content="([^"]*)"', head)
+    return m.group(1) if m else None
+
+
 def page_data_date(path: str) -> dt.date | None:
     """생성된 페이지에 박아 둔 기준일(meta mydon:data-date) — sitemap lastmod 의 근거."""
     try:
@@ -1017,12 +1029,19 @@ def generate(data_path: str, out_dir: str, sitemap_path: str, insights_path: str
     slug_owner: dict[str, str] = {}
     written = kept = 0
 
+    def slug_taken(slug: str, name: str) -> bool:
+        """이 slug 를 이미 다른 종목이 쓰고 있는가 — 이번 목록이든 남아 있는 과거 페이지든."""
+        if slug in slug_owner and slug_owner[slug] != name:
+            return True
+        owner = page_stock_name(os.path.join(out_dir, slug, "index.html"))
+        return owner is not None and owner != name
+
     for rec in records:
         slug = rec["slug"]
         # 같은 slug 를 이미 다른 종목이 쓰고 있으면(로마자 표기 충돌) 번호를 붙입니다
-        if slug in slug_owner and slug_owner[slug] != rec["name"]:
+        if slug_taken(slug, rec["name"]):
             n = 2
-            while f"{slug}-{n}" in slug_owner:
+            while slug_taken(f"{slug}-{n}", rec["name"]):
                 n += 1
             slug = f"{slug}-{n}"
             rec["slug"] = slug
