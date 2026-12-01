@@ -491,11 +491,11 @@ def build_description(rec: dict) -> str:
         return f"{name} 공모주 청약·상장 일정을 마이돈에서 정리했습니다."
     head = f"{name} 공모주" if rec.get("start") else f"{name}"
     if rec["status"]["key"] == "cancel":
-        tail = " 청약 철회 사유와 일정을 정리했습니다."
+        tail = ". 청약 철회 사유와 일정을 정리했습니다."
     elif rec.get("deposit"):
-        tail = " 균등 최소 증거금과 일정을 한 화면에 정리했습니다."
+        tail = ". 균등 최소 증거금과 일정을 한 화면에 정리했습니다."
     else:
-        tail = " 청약·상장 일정을 한 화면에 정리했습니다."
+        tail = ". 청약·상장 일정을 한 화면에 정리했습니다."
     return (head + " — " + " · ".join(parts) + tail)[:300]
 
 

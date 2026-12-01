@@ -269,6 +269,9 @@ class RenderTest(unittest.TestCase):
         desc = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
         for token in ("신영증권", "16,500원", "412,500원", "12/4(금)"):
             self.assertIn(token, desc)
+        # 값 나열이 끝나면 문장이 끊겨야 합니다(불릿 나열이 서술어와 붙지 않게)
+        self.assertRegex(desc, r"\.\s*[가-힣]")
+        self.assertNotIn("예정 균등", desc)
 
     def test_canonical_and_og(self):
         html = self.page()
