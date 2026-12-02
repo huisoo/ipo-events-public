@@ -18,11 +18,11 @@ data.json 을 로컬 HTTP 로 띄워 확인합니다(파일 직접 열면 fetch 
   오른쪽 `상장 정보 공유`(ipo.listing.hasListing 일 때, 없으면 `:disabled` + `오늘 상장 없음`).
   두 버튼 44px 이상·같은 줄·같은 폭·글자 잘림 없음·아이콘은 이모지가 아닌 인라인 SVG,
   주 액션은 블루 솔리드·보조 액션은 화이트/1px 실선, 비활성은 커서 default + 흐린 회색 배경,
-  navigator.share 로 {text,url} 전달(title 없음 = 안드로이드 공유 시트 첫 줄 중복 방지,
-  url 은 text 에 중복 없음),
+  navigator.share 로 {text} 하나만 전달(title·url 필드 없음 = 안드로이드 공유 시트 첫 줄 중복 방지,
+  text 맨 아래에 빈 줄 하나(\n\n) 띄운 공유 URL 포함 = 안드로이드 카카오톡 링크 활성화),
   미지원(헤드리스)·AbortError 이외 오류 시 클립보드에 해당 정보 포맷
   (청약: 📌 {종목} ({M/DD} 16:00 마감 | {M/DD} 청약 마감 | {M/DD} 마감 예정) / * 항목 12개 / ✅ 청약 의견,
-   상장: 📈 {종목} ({M/DD} 상장) / * 항목 7개) · 토스트 · 라벨 '복사됐어요' 되돌림,
+   상장: 📈 {종목} ({M/DD} 상장) / * 항목 7개 — URL 앞 빈 줄 하나, 마지막 줄이 사이트 URL) · 토스트 · 라벨 '복사됐어요' 되돌림,
   AbortError(사용자가 닫음)에는 아무 것도 하지 않음
 - 청약 마감 경계: 마감일 당일 16:00 이전이면 '(M/DD 16:00 마감)', 16:00 이후(포함)에는
   버튼을 그대로 둔 채 '(M/DD 청약 마감)' — '마감'이 두 번 겹치지 않음(브라우저 시각 고정 검증)
@@ -998,7 +998,13 @@ def expected_body(data, now=None):
 
 def expected_copy(data, now=None):
     body = expected_body(data, now)
-    return f"{body}\n{SITE_URL}" if body else ""
+    return f"{body}\n\n{SITE_URL}" if body else ""
+
+
+def expected_share_text(data, now=None):
+    """공유 시트(navigator.share) 로 건네는 text — url 필드 없이 본문 + 빈 줄 + 공유 URL."""
+    body = expected_body(data, now)
+    return f"{body}\n\n{SHARE_URL}" if body else ""
 
 
 # ── 상장 정보 공유문 기대값 (app.js 의 listingBody 와 같은 규칙) ──────────
@@ -1060,7 +1066,12 @@ def listing_block(data):
 
 def expected_listing_copy(data):
     body = listing_block(data)
-    return f"{body}\n{SITE_URL}" if body else ""
+    return f"{body}\n\n{SITE_URL}" if body else ""
+
+
+def expected_listing_share_text(data):
+    body = listing_block(data)
+    return f"{body}\n\n{SHARE_URL}" if body else ""
 
 
 async def open_page(browser, inject=None, path=None, init_script=None, mutate=None,
@@ -1307,7 +1318,7 @@ async def main():
                 results["list_bullets"] = lclip.count("* ")
                 results["list_last_line"] = llines[-1]
                 results["list_url_once"] = (lclip.count(SITE_URL) == 1
-                                            and lclip.endswith("\n" + SITE_URL))
+                                            and lclip.endswith("\n\n" + SITE_URL))
                 results["list_no_subscribe_name"] = not any(
                     str(it.get("name")) in lclip for it, _ in share_items(DATA))
                 results["list_copy_toast"] = await page.inner_text("#toast")
@@ -1943,14 +1954,15 @@ async def main():
             await vpage.wait_for_timeout(350)
             vclip = await vpage.evaluate("navigator.clipboard.readText()")
             results["mock_clipboard"] = vclip
-            results["mock_exact"] = vclip == f"{MOCK_COPY}{SITE_URL}"
+            results["mock_exact"] = vclip == f"{MOCK_COPY.rstrip()}\n\n{SITE_URL}"
             results["mock_blocks"] = vclip.count("📌 ")
             results["mock_bullets"] = vclip.count("* ")
             results["mock_opinion"] = "✅ 청약 의견: 균등 + 비례 풀청약 추천" in vclip
             results["mock_blank_between"] = "✅ 청약 의견: 균등 + 비례 풀청약 추천\n\n📌 신영스팩12호" in vclip
             results["mock_dropped_unknown"] = not any(
                 s in vclip for s in ("미정", "확인 필요", "없음", "None"))
-            results["mock_url_once"] = vclip.count(SITE_URL) == 1 and vclip.endswith("\n" + SITE_URL)
+            results["mock_url_once"] = (vclip.count(SITE_URL) == 1
+                                        and vclip.endswith("\n\n" + SITE_URL))
             await vpage.locator("#share").screenshot(
                 path=str(ROOT / "preview-mobile-share-full.png"))
             results["sub_errors"] = v_errors
@@ -2034,10 +2046,10 @@ async def main():
             await gpage.wait_for_timeout(350)
             gclip = await gpage.evaluate("navigator.clipboard.readText()")
             results["lmock_clipboard"] = gclip
-            results["lmock_exact"] = gclip == f"{MOCK_LISTING_COPY}{SITE_URL}"
+            results["lmock_exact"] = gclip == f"{MOCK_LISTING_COPY.rstrip()}\n\n{SITE_URL}"
             results["lmock_bullets"] = gclip.count("* ")
             results["lmock_url_once"] = (gclip.count(SITE_URL) == 1
-                                         and gclip.endswith("\n" + SITE_URL))
+                                         and gclip.endswith("\n\n" + SITE_URL))
             # 비활성 버튼은 눌러도 복사되지 않음 (이벤트를 직접 보내도 가드가 막음)
             await gpage.evaluate("navigator.clipboard.writeText('')")
             await gpage.locator("#share-sub").dispatch_event("click")
@@ -2069,7 +2081,7 @@ async def main():
             await spage2.locator("#share-listing").click()
             await spage2.wait_for_timeout(350)
             sclip = await spage2.evaluate("navigator.clipboard.readText()")
-            results["lsparse_exact"] = sclip == f"{MOCK_LISTING_SPARSE}{SITE_URL}"
+            results["lsparse_exact"] = sclip == f"{MOCK_LISTING_SPARSE.rstrip()}\n\n{SITE_URL}"
             results["lsparse_dropped"] = not any(
                 s in sclip for s in ("미정", "확인 필요", "None", "undefined"))
             results["sparse_errors"] = s2_errors
@@ -2106,7 +2118,7 @@ async def main():
             await ppage.wait_for_timeout(350)
             pclip = await ppage.evaluate("navigator.clipboard.readText()")
             results["pre_share"] = pclip
-            results["pre_share_exact"] = pclip == f"{MOCK_LISTING_PREMARKET}{SITE_URL}"
+            results["pre_share_exact"] = pclip == f"{MOCK_LISTING_PREMARKET.rstrip()}\n\n{SITE_URL}"
             results["pre_share_band_once"] = pclip.count("* 가격제한폭:") == 1
             results["pre_share_no_blank"] = not any(
                 ln.strip() == "*" for ln in pclip.split("\n"))
@@ -2120,7 +2132,7 @@ async def main():
             await bpage.locator("#share-listing").click()
             await bpage.wait_for_timeout(350)
             results["pre_band_day_exact"] = (await bpage.evaluate(
-                "navigator.clipboard.readText()")) == f"{MOCK_LISTING_PREMARKET}{SITE_URL}"
+                "navigator.clipboard.readText()")) == f"{MOCK_LISTING_PREMARKET.rstrip()}\n\n{SITE_URL}"
             results["pre_band_errors"] = b_errors
             await bctx.close()
 
@@ -3192,6 +3204,7 @@ async def main():
         'results["share_head_ok"]',
         'results["share_head_once"]',
         'results["share_last_line"] == SITE_URL',
+        'results["share_clipboard"].endswith("\\n\\n" + SITE_URL)',
         'results["share_exact"]',
         'results["share_next_fallback"]',
         'results["share_no_summary"]',
@@ -3302,15 +3315,16 @@ async def main():
         'not results["listing_mock_errors"]',
         'not results["sparse_errors"]',
         'bool(results["shared_payload"])',
-        'results["shared_payload"].get("url") == SHARE_URL',
+        'results["shared_payload"].get("url") is None',
         'results["shared_payload"].get("title") is None',   # title 없음 = 안드로이드 공유 시트 첫 줄 중복 방지
-        'results["shared_payload"].get("text") == expected_body(DATA)',
-        'SITE_URL not in (results["shared_payload"].get("text") or "")',
+        'results["shared_payload"].get("text") == expected_share_text(DATA)',
+        'results["shared_payload"].get("text", "").count(SITE_URL) == 1',
+        'results["shared_payload"].get("text", "").endswith("\\n\\n" + SHARE_URL)',
         'not LIST_TODAY or bool(results["shared_listing_payload"])',
-        'not LIST_TODAY or results["shared_listing_payload"].get("url") == SHARE_URL',
+        'not LIST_TODAY or results["shared_listing_payload"].get("url") is None',
         'not LIST_TODAY or results["shared_listing_payload"].get("title") is None',
-        'not LIST_TODAY or results["shared_listing_payload"].get("text") == listing_block(DATA)',
-        'not LIST_TODAY or SITE_URL not in (results["shared_listing_payload"].get("text") or "")',
+        'not LIST_TODAY or results["shared_listing_payload"].get("text") == expected_listing_share_text(DATA)',
+        'not LIST_TODAY or results["shared_listing_payload"].get("text", "").endswith("\\n\\n" + SHARE_URL)',
         '"복사" in results["share_reject_toast"]',
         'results["share_reject_clipboard"]',
         'not LIST_TODAY or "복사" in results["list_reject_toast"]',

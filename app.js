@@ -1536,15 +1536,19 @@
    *   * 상장일 유통물량: …  * 가격제한폭: …  * 한줄 요약: …
    *
    * 값이 없거나 '미정'·'확인 필요'인 항목은 줄을 만들지 않습니다.
-   * navigator.share 가 있으면 공유 시트로 { text, url } 을 넘기고 (text 에는 URL 없음),
-   * 미지원(데스크톱 등)이거나 AbortError 이외의 오류면 클립보드 복사본(마지막 줄에 URL)으로
+   * navigator.share 가 있으면 공유 시트로 { text } 하나만 넘깁니다 — text 맨 아래에 빈 줄
+   * 하나(\n\n)를 띄우고 공유 URL(utm_source=share)을 직접 넣습니다. url 필드는 넘기지 않습니다
+   * (안드로이드 카카오톡이 url 필드를 링크로 만들지 못하고, iOS 는 text 의 URL 과 url 필드를
+   *  두 번 보여 주기 때문입니다).
+   * 미지원(데스크톱 등)이거나 AbortError 이외의 오류면 클립보드 복사본(마지막 줄에 사이트 URL)으로
    * 폴백합니다.
    * title 은 넘기지 않습니다 — 안드로이드 공유 시트가 첫 줄을 'title - text' 로 중복해서
    * 보여 주기 때문입니다(family-morning-brief 와 같은 처리).
    */
   var SITE_URL = 'https://ipo.mydon.kr';
   /* 공유 시트로 넘기는 URL — GA4 유입을 공유 경로로 구분하기 위한 utm 만 붙입니다.
-     복사 폴백 본문·공유 문구(text)에는 URL 을 넣지 않으므로 문구는 그대로 깔끔합니다. */
+     공유 시트에는 url 필드 없이 text 본문 맨 아래에 이 URL 을 넣어 보냅니다
+     (안드로이드 카카오톡에서 링크가 활성화되도록). 복사 폴백은 utm 없는 SITE_URL 을 씁니다. */
   var SHARE_URL = SITE_URL + '/?utm_source=share';
   var subText = '';
   var subPayload = null;
@@ -1770,13 +1774,15 @@
 
   function setShare(d) {
     var body = shareBody(d);
-    subText = body ? body + '\n' + SITE_URL : '';
-    /* title 없이 text·url만 — 안드로이드 공유 시트 첫 줄 중복 방지(family-morning-brief 와 같음) */
-    subPayload = body ? { text: body, url: SHARE_URL } : null;
+    /* 복사 폴백 — 본문 맨 아래에 빈 줄 하나 띄우고 사이트 URL */
+    subText = body ? body + '\n\n' + SITE_URL : '';
+    /* 공유 시트 — title·url 없이 text 하나만. 본문 맨 아래에 빈 줄 하나 띄우고 공유 URL 을
+       직접 넣어야 안드로이드 카카오톡에서 링크가 활성화됩니다(첫 줄 title 중복도 방지). */
+    subPayload = body ? { text: body + '\n\n' + SHARE_URL } : null;
 
     var lbody = listingBody(d);
-    listText = lbody ? lbody + '\n' + SITE_URL : '';
-    listPayload = lbody ? { text: lbody, url: SHARE_URL } : null;
+    listText = lbody ? lbody + '\n\n' + SITE_URL : '';
+    listPayload = lbody ? { text: lbody + '\n\n' + SHARE_URL } : null;
 
     shareReady($('share-sub'), subPayload, '청약 정보 공유', '오늘 청약 없음');
     shareReady($('share-listing'), listPayload, '상장 정보 공유', '오늘 상장 없음');

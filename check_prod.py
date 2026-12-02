@@ -9,7 +9,8 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
-from check_render import (expected_copy, expected_listing_copy, IOS_UA, DESKTOP_UA,  # 공유문 기대값 규칙 공유
+from check_render import (expected_copy, expected_listing_copy, expected_share_text,  # 공유문 기대값 규칙 공유
+                          expected_listing_share_text, SHARE_URL,
                           cash_plan, cash_peak_text, cash_row_text, short_day, won_short,
                           week_preview, next_monday, mdd, DARK_PREF, sub_badge, hero_flag_text,
                           BANNER_URL, BANNER_HTML, png_size)
@@ -329,6 +330,30 @@ async def main():
         res["share_fallback_toast"] = await page.inner_text("#toast")
         res["share_fallback_clipboard"] = (
             await page.evaluate("navigator.clipboard.readText()")) == clip
+
+        # ── 공유 시트(navigator.share) 경로 — 배포본이 실제로 넘기는 payload 확인 ──
+        # 헤드리스에는 navigator.share 가 없으므로 앱이 로드되기 전에 스텁을 심고 가로챕니다.
+        stctx = await browser.new_context(
+            viewport={"width": 390, "height": 844}, device_scale_factor=2,
+            is_mobile=True, has_touch=True, user_agent=UA,
+            locale="ko-KR", timezone_id="Asia/Seoul",
+            permissions=["clipboard-read", "clipboard-write"])
+        await stctx.add_init_script(
+            "window.__shared = null;"
+            "navigator.share = function (d) { window.__shared = d; return Promise.resolve(); };")
+        stpage = await stctx.new_page()
+        await stpage.goto(URL, wait_until="networkidle", timeout=45000)
+        await stpage.wait_for_selector("#main:not([hidden])", timeout=15000)
+        await stpage.wait_for_timeout(300)
+        await stpage.locator("#share-sub").click()
+        await stpage.wait_for_timeout(300)
+        res["native_payload"] = await stpage.evaluate("window.__shared")
+        await stpage.evaluate("window.__shared = null")
+        if LIST_TODAY:
+            await stpage.locator("#share-listing").click()
+            await stpage.wait_for_timeout(300)
+            res["native_listing_payload"] = await stpage.evaluate("window.__shared")
+        await stctx.close()
 
         res["tabs_visible"] = await page.locator("#tabs").is_visible()
         res["tab_labels"] = await page.eval_on_selector_all(
@@ -1207,6 +1232,15 @@ async def main():
         'res["share_head_ok"]',
         'res["share_head_once"]',
         'res["share_clip_last"] == SITE_URL',
+        'res["share_clipboard"].endswith("\\n\\n" + SITE_URL)',
+        # 공유 시트 — url 필드 없이 text 하나, 본문 맨 아래 빈 줄 뒤 공유 URL(카카오톡 링크 활성화)
+        'bool(res["native_payload"])',
+        'res["native_payload"].get("url") is None',
+        'res["native_payload"].get("title") is None',
+        'res["native_payload"].get("text") == expected_share_text(prod_data)',
+        'res["native_payload"].get("text", "").endswith("\\n\\n" + SHARE_URL)',
+        'res["native_payload"].get("text", "").count(SITE_URL) == 1',
+        'not LIST_TODAY or res["native_listing_payload"].get("text") == expected_listing_share_text(prod_data)',
         'res["share_exact"]',
         'res["share_no_summary"]',
         'not res["share_privacy_hits"]',
