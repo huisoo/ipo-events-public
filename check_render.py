@@ -26,7 +26,7 @@ data.json 을 로컬 HTTP 로 띄워 확인합니다(파일 직접 열면 fetch 
   미지원(헤드리스)·AbortError 이외 오류 시 클립보드에 같은 포맷 · 토스트 · 라벨 '복사됐어요' 되돌림,
   AbortError(사용자가 닫음)에는 아무 것도 하지 않음
 - 종목 카드별 공유(.card-share): 오늘 청약·오늘 상장·다가오는 청약 카드마다 작은 `공유` 버튼(24~32px,
-  이모지 아닌 SVG, 카드 오른쪽 끝 안쪽). 누르면 그 종목 1건만 — 제목 아래 그 종목 페이지 URL
+  이모지 아닌 SVG, 카드 오른쪽 끝 안쪽). 누르면 그 종목 1건만 — 본문 맨 아래(빈 줄 뒤 마지막 줄) 그 종목 페이지 URL
   (`https://ipo.mydon.kr/ipo/{slug}/`, slug 는 ipo/slugs.json) — 이 클립보드/공유 시트로 나가고,
   그 주소가 로컬 `ipo/{slug}/index.html` 과 200 응답·같은 `<meta name="mydon:stock">` 인지 확인(404 없음).
   slugs.json 을 끊어도 생성기 규칙으로 같은 주소, 페이지가 없는 종목은 홈 주소로 나감
@@ -1035,14 +1035,17 @@ def share_title(label, names):
     return f"[{label}] " + (" · ".join(listed) or "공모주")
 
 
-def share_text(title, url, body):
-    """제목 줄 + 링크 한 줄 + 빈 줄 + 본문 — 종목 카드(1종목) 전용 (app.js shareText)."""
-    return f"{title}\n{url}\n\n{body}"
-
-
 def share_text_bottom(title, url, body):
-    """제목 + 빈 줄 + 본문 + 빈 줄 + 링크 — 상단 전체 공유(요약형) 전용 (app.js shareTextBottom)."""
+    """제목 + 빈 줄 + 본문 + 빈 줄 + 링크 — 상단 전체 공유·종목 카드 공유 공통 (app.js shareTextBottom).
+    링크는 본문 맨 아래(빈 줄 뒤) 마지막 줄입니다.
+    """
     return f"{title}\n\n{body}\n\n{url}"
+
+
+def last_line(text):
+    """공유문의 실제 마지막 줄(링크가 오는 자리) — 끝의 빈 줄은 무시합니다."""
+    s = (text or "").rstrip("\n")
+    return s.split("\n")[-1] if s else ""
 
 
 def expected_title(data):
@@ -1192,13 +1195,13 @@ def item_share_url(name, share=True):
 def expected_item_copy(item, label, listing=False):
     body = listing_block_for(item, None) if listing else share_block(item, True)
     title = share_title(label, [item.get("name")])
-    return share_text(title, item_share_url(item.get("name"), False), body)
+    return share_text_bottom(title, item_share_url(item.get("name"), False), body)
 
 
 def expected_item_share_text(item, label, listing=False):
     body = listing_block_for(item, None) if listing else share_block(item, True)
     title = share_title(label, [item.get("name")])
-    return share_text(title, item_share_url(item.get("name")), body)
+    return share_text_bottom(title, item_share_url(item.get("name")), body)
 
 
 async def open_page(browser, inject=None, path=None, init_script=None, mutate=None,
@@ -1503,7 +1506,7 @@ async def main():
                 await page.inner_text("#share-sub .lbl")).strip()
 
             # ── 종목 카드별 공유 — 카드 오른쪽 끝 작은 '공유' 버튼 ──────────────
-            # 제목 바로 아래 그 종목 페이지(ipo/{slug}/) URL 이 들어가고, 본문은 그 종목 1건만.
+            # 본문 맨 아래(빈 줄 뒤 마지막 줄) 그 종목 페이지(ipo/{slug}/) URL 이 들어가고, 본문은 그 종목 1건만.
             subs_today = IPO.get("subscribe") or []
             list_today = bool((IPO.get("listing") or {}).get("hasListing"))
             results["card_share_count"] = await page.locator("#sec-ipo .card-share").count()
@@ -1536,7 +1539,7 @@ async def main():
                                                        listing=not subs_today)
             results["card_exact"] = cclip == results["card_expect"]
             results["card_title"] = cclip.split("\n")[0] if cclip else ""
-            results["card_url"] = cclip.split("\n")[1] if cclip else ""
+            results["card_url"] = last_line(cclip)
             results["card_url_expect"] = item_share_url(first_item.get("name"), False)
             results["card_one_block"] = (cclip.count("📌 ") + cclip.count("📈 ")) == 1
             results["card_no_other_names"] = not any(
@@ -1565,7 +1568,7 @@ async def main():
             await upage.wait_for_timeout(320)
             uclip = await upage.evaluate("navigator.clipboard.readText()")
             results["noslug_clipboard"] = uclip
-            results["noslug_url"] = uclip.split("\n")[1] if uclip else ""
+            results["noslug_url"] = last_line(uclip)
             results["noslug_ok"] = (results["noslug_url"] == SITE_URL + "/"
                                     and uclip.startswith("[오늘 청약] 테스트미등록종목\n"))
             results["noslug_errors"] = u_errors
@@ -1578,7 +1581,7 @@ async def main():
             await fpage.locator("#sec-ipo .card-share").first.click()
             await fpage.wait_for_timeout(320)
             fclip = await fpage.evaluate("navigator.clipboard.readText()")
-            results["slugless_url"] = fclip.split("\n")[1] if fclip else ""
+            results["slugless_url"] = last_line(fclip)
             results["slugless_ok"] = (results["slugless_url"] == results["card_url_expect"])
             await fctx.close()
 
@@ -1602,7 +1605,7 @@ async def main():
             results["sch_card_expect"] = expected_item_copy(sch_item, "청약") if sch_item else ""
             results["sch_card_exact"] = sclip == results["sch_card_expect"]
             results["sch_card_title"] = sclip.split("\n")[0] if sclip else ""
-            results["sch_card_url"] = sclip.split("\n")[1] if sclip else ""
+            results["sch_card_url"] = last_line(sclip)
             results["sch_card_errors"] = sch_errors
             await schctx.close()
 
@@ -3188,7 +3191,7 @@ async def main():
                 wclip = await wpage.evaluate("navigator.clipboard.readText()")
                 results["wk_card_clip"] = wclip
                 results["wk_card_title"] = wclip.split("\n")[0] if wclip else ""
-                results["wk_card_url"] = wclip.split("\n")[1] if "\n" in wclip else ""
+                results["wk_card_url"] = last_line(wclip)
             results["wk_next_band"] = await wpage.locator(".hero-next").count()
             results["wk_overflow"] = await wpage.evaluate(
                 "document.documentElement.scrollWidth > window.innerWidth + 1")
@@ -3663,6 +3666,8 @@ async def main():
         'results["card_exact"]',
         'results["card_title"] == share_title(first_label, [results["card_first_name"]])',
         'results["card_url"] == results["card_url_expect"]',
+        'results["card_clipboard"].rstrip("\\n").split("\\n")[-1] == results["card_url_expect"]',
+        'results["card_clipboard"].count("https://ipo.mydon.kr") == 1',
         'results["card_url"].endswith("/ipo/" + stock_slug(results["card_first_name"]) + "/")',
         'results["card_one_block"]',
         'results["card_no_other_names"]',
@@ -3682,7 +3687,7 @@ async def main():
         'not results["sch_card_errors"]',
         'not LIST_TODAY or results["shared_card_payload"].get("url") is None',
         'results["shared_card_payload"].get("text") == expected_item_share_text(first_item, first_label, listing=not subs_today)',
-        'results["shared_card_payload"].get("text", "").split("\\n")[1] == results["card_url"] + "?utm_source=share"',
+        'results["shared_card_payload"].get("text", "").rstrip("\\n").split("\\n")[-1] == results["card_url"] + "?utm_source=share"',
         'results["shared_card_label"] == "공유"',
         'not results["stub_errors"]',
         'not results["reject_errors"]',

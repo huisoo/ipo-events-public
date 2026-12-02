@@ -11,7 +11,7 @@ from playwright.async_api import async_playwright
 
 from check_render import (expected_copy, expected_listing_copy, expected_share_text,  # 공유문 기대값 규칙 공유
                           expected_listing_share_text, expected_item_copy,
-                          expected_item_share_text, SHARE_URL, IOS_UA, DESKTOP_UA,
+                          expected_item_share_text, last_line, SHARE_URL, IOS_UA, DESKTOP_UA,
                           cash_plan, cash_peak_text, cash_row_text, short_day, won_short,
                           week_preview, next_monday, mdd, DARK_PREF, sub_badge, hero_flag_text,
                           BANNER_URL, BANNER_HTML, png_size)
@@ -347,7 +347,7 @@ async def main():
         res["card_clipboard"] = cclip
         res["card_expect"] = expected_item_copy(card_item, card_label, listing=not prod_subs)
         res["card_exact"] = cclip == res["card_expect"]
-        res["card_url"] = cclip.split("\n")[1] if "\n" in cclip else ""
+        res["card_url"] = last_line(cclip)
         res["card_url_ok"] = bool(re.match(
             r"^https://ipo\.mydon\.kr/(ipo/[a-z0-9-]+/)?$", res["card_url"]))
         card_resp = await page.request.get(res["card_url"]) if res["card_url"] else None
@@ -1275,6 +1275,7 @@ async def main():
         'res["card_url_stock"]',
         'res["native_card_payload"].get("url") is None',
         'res["native_card_payload"].get("text") == expected_item_share_text(card_item, card_label, listing=not prod_subs)',
+        'res["native_card_payload"].get("text", "").rstrip("\\n").split("\\n")[-1] == res["card_url"] + "?utm_source=share"',
         'res["share_lines"] >= 3',
         'res["share_head_ok"]',
         'res["share_head_once"]',

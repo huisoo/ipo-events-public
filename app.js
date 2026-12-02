@@ -1550,10 +1550,11 @@
    *
    * 값이 없거나 '미정'·'확인 필요'인 항목은 어느 포맷에서든 줄을 만들지 않습니다.
    *
-   * 링크 위치는 두 가지입니다.
-   *   · 상단 전체 공유(= 요약형) — 제목 → 빈 줄 → 본문 → 빈 줄 → 링크.
-   *     요약이라 카톡에서 접히지 않으므로 내용이 먼저 읽히고, 맨 아래 링크에 미리보기 박스가 붙습니다.
-   *   · 종목 카드의 '공유'(= 풀 상세 1종목) — 제목 → 그 종목 페이지 링크 → 빈 줄 → 본문.
+   * 링크 위치는 상단 전체 공유·종목 카드 공유 모두 같습니다.
+   *   · 제목 → 빈 줄 → 본문 → 빈 줄 → 링크(맨 아래 마지막 줄).
+   *     내용이 먼저 읽히고, 맨 아래 링크에 카톡 미리보기 박스가 붙습니다.
+   *     종목 카드의 '공유'(= 풀 상세 1종목)도 제목 바로 아래가 아니라 본문 맨 아래에
+   *     그 종목 페이지 링크를 둡니다.
    * navigator.share 가 있으면 공유 시트로 { text } 하나만 넘깁니다. url 필드는 넘기지 않습니다
    * (안드로이드 카카오톡이 url 필드를 링크로 만들지 못하고, iOS 는 text 의 URL 과 url 필드를
    *  두 번 보여 주기 때문입니다).
@@ -1627,12 +1628,7 @@
     return '[' + label + '] ' + (list || '공모주');
   }
 
-  /* 제목 줄 + 링크 한 줄 + 빈 줄 + 본문 — 종목 카드(1종목) 전용 */
-  function shareText(title, url, body) {
-    return title + '\n' + url + '\n\n' + body;
-  }
-
-  /* 제목 + 빈 줄 + 본문 + 빈 줄 + 링크 — 상단 전체 공유(요약형) 전용.
+  /* 제목 + 빈 줄 + 본문 + 빈 줄 + 링크 — 상단 전체 공유(요약형)·종목 카드 공유(풀 상세) 공통.
      내용이 먼저 읽히고 맨 아래 링크에 카톡 미리보기 박스가 붙습니다. */
   function shareTextBottom(title, url, body) {
     return title + '\n\n' + body + '\n\n' + url;
@@ -1954,7 +1950,7 @@
 
   /* ── 종목 카드별 공유 ──────────────────────
    * 카드마다 작은 '공유' 버튼(.card-share)을 두고, 누르면 그 종목 한 건만 담은 공유문을
-   * 제목 바로 아래 그 종목 페이지 URL(ipo/{slug}/?utm_source=share)과 함께 보냅니다.
+   * 본문 맨 아래(빈 줄 뒤) 그 종목 페이지 URL(ipo/{slug}/?utm_source=share)과 함께 보냅니다.
    * 카드가 다시 그려져도 버튼이 가리키는 종목을 잃지 않도록 목록에 쌓아 두고 인덱스로 찾습니다. */
   var CARD_ITEMS = [];
   var CARD_SHARE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
@@ -1973,15 +1969,15 @@
       '<span class="lbl">공유</span></button>';
   }
 
-  /* 카드 한 종목의 공유문 — 제목 바로 아래 그 종목 페이지 URL */
+  /* 카드 한 종목의 공유문 — 제목 → 빈 줄 → 본문 → 빈 줄 → 그 종목 페이지 URL */
   function cardShareText(entry) {
     var item = entry.item || {};
     var name = String(item.name == null ? '' : item.name).trim();
     var body = entry.listing ? listingBlock(item) : shareBlock(item, true);
     var title = shareTitle(entry.label, [name]);
     return {
-      copy: shareText(title, stockUrl(name, false), body),
-      payload: { text: shareText(title, stockUrl(name, true), body) },
+      copy: shareTextBottom(title, stockUrl(name, false), body),
+      payload: { text: shareTextBottom(title, stockUrl(name, true), body) },
       url: stockUrl(name, true),
       what: entry.listing ? '상장 정보' : '청약 정보'
     };
