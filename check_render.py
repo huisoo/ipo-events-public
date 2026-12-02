@@ -3108,6 +3108,16 @@ async def main():
                 "#share .share-btn",
                 "els => els.map(e => ({ id: e.id, label: e.querySelector('.lbl').textContent.trim(),"
                 " disabled: e.disabled, h: Math.round(e.getBoundingClientRect().height) }))")
+            # 주말 '다음 주 청약' 카드에도 종목별 공유 버튼이 1개씩
+            results["wk_card_btns"] = await wpage.locator("#wk-list .wk-i .card-share").count()
+            await wpage.evaluate("navigator.clipboard.writeText('')")
+            if await wpage.locator("#wk-list .wk-i .card-share").count():
+                await wpage.locator("#wk-list .wk-i .card-share").first.click()
+                await wpage.wait_for_timeout(320)
+                wclip = await wpage.evaluate("navigator.clipboard.readText()")
+                results["wk_card_clip"] = wclip
+                results["wk_card_title"] = wclip.split("\n")[0] if wclip else ""
+                results["wk_card_url"] = wclip.split("\n")[1] if "\n" in wclip else ""
             results["wk_next_band"] = await wpage.locator(".hero-next").count()
             results["wk_overflow"] = await wpage.evaluate(
                 "document.documentElement.scrollWidth > window.innerWidth + 1")
@@ -3839,6 +3849,9 @@ async def main():
         'results["wk_today_words"] == []',
         '[b["label"] for b in results["wk_share"]] == ["청약 정보 공유", "상장 정보 공유"]',
         'min(b["h"] for b in results["wk_share"]) >= 44',
+        'results["wk_card_btns"] == len(results["wk_names"])',
+        'results["wk_card_title"] == share_title("청약", [results["wk_names"][0]])',
+        'results["wk_card_url"].endswith("/ipo/" + stock_slug(results["wk_names"][0]) + "/")',
         'results["wk_next_band"] == 0',
         'not results["wk_overflow"]',
         'not results["wk_clipped"]',
