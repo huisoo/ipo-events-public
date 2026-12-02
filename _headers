@@ -1,12 +1,12 @@
 # Cloudflare Pages 응답 헤더
 
-# HTML(index.html)은 배포 직후 반영되어야 한다 — 기본값이 길어서 새 app.js·styles.css 를
-# 가리키는 ?v= 가 바뀌어도 문서 자체가 캐시되면 한동안 옛 화면이 남는다. 60초만 캐시한다.
+# HTML(index.html)은 배포 직후 바로 반영되어야 한다 — 기본값이 길어서 새 app.js·styles.css 를
+# 가리키는 ?v= 가 바뀌어도 문서 자체가 캐시되면 한동안 옛 화면이 남는다. 매번 재검증한다.
 /
-  Cache-Control: public, max-age=60, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
 
 /index.html
-  Cache-Control: public, max-age=60, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
 
 # data.json 은 07:30·16:05 하루 2회 갱신되므로 60초만 캐시하고 재검증한다.
 /data.json
