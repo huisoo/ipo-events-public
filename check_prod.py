@@ -10,7 +10,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 from check_render import (expected_copy, expected_listing_copy, expected_share_text,  # 공유문 기대값 규칙 공유
-                          expected_listing_share_text, SHARE_URL,
+                          expected_listing_share_text, SHARE_URL, IOS_UA, DESKTOP_UA,
                           cash_plan, cash_peak_text, cash_row_text, short_day, won_short,
                           week_preview, next_monday, mdd, DARK_PREF, sub_badge, hero_flag_text,
                           BANNER_URL, BANNER_HTML, png_size)
