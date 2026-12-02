@@ -1,16 +1,20 @@
 {
-  "asOf": "2026-12-01",
-  "updatedAt": "2026-12-02T13:21:37+09:00",
+  "asOf": "2026-12-02",
+  "updatedAt": "2026-12-03T01:48:55+09:00",
   "windowDays": 14,
   "indices": [
     {
       "code": "KOSDAQ",
       "name": "코스닥",
-      "asOf": "2026-12-01",
-      "close": 731.72,
-      "dayChange": -0.66,
-      "fiveDay": 9.89,
+      "asOf": "2026-12-02",
+      "close": 732.2,
+      "dayChange": 0.07,
+      "fiveDay": 12.54,
       "history": [
+        {
+          "date": "2026-12-02",
+          "close": 732.2
+        },
         {
           "date": "2026-12-01",
           "close": 731.72
@@ -52,11 +56,15 @@
     {
       "code": "KOSPI",
       "name": "코스피",
-      "asOf": "2026-12-01",
-      "close": 5284.58,
-      "dayChange": 1.21,
-      "fiveDay": 5.56,
+      "asOf": "2026-12-02",
+      "close": 5348.86,
+      "dayChange": 1.22,
+      "fiveDay": 13.87,
       "history": [
+        {
+          "date": "2026-12-02",
+          "close": 5348.86
+        },
         {
           "date": "2026-12-01",
           "close": 5284.58
@@ -99,29 +107,29 @@
   "stats": {
     "d14": {
       "days": 14,
-      "n": 4,
+      "n": 3,
       "wins": 1,
       "flat": 0,
-      "winRate": 25.0,
-      "medianOpen": -14.74,
-      "avgOpen": 5.54,
-      "closeN": 4,
+      "winRate": 33.3,
+      "medianOpen": -15.29,
+      "avgOpen": 12.13,
+      "closeN": 3,
       "closeWins": 1,
-      "closeMedian": -26.13,
-      "spacExcluded": 0
+      "closeMedian": -27.95,
+      "spacExcluded": 1
     },
     "d30": {
       "days": 30,
-      "n": 12,
-      "wins": 6,
+      "n": 11,
+      "wins": 5,
       "flat": 1,
-      "winRate": 50.0,
-      "medianOpen": 12.79,
-      "avgOpen": 30.57,
-      "closeN": 12,
-      "closeWins": 4,
-      "closeMedian": -22.08,
-      "spacExcluded": 1
+      "winRate": 45.5,
+      "medianOpen": 0.0,
+      "avgOpen": 31.03,
+      "closeN": 11,
+      "closeWins": 3,
+      "closeMedian": -24.32,
+      "spacExcluded": 2
     }
   },
   "basis": "d14",
@@ -129,6 +137,16 @@
   "temperature": "mid",
   "line": "공모가 위·아래가 비슷하게 갈린 구간이에요.",
   "listings": [
+    {
+      "name": "신영스팩12호",
+      "date": "2026-12-03",
+      "ipoPrice": 2000,
+      "open": null,
+      "openChange": null,
+      "close": null,
+      "closeChange": null,
+      "spac": true
+    },
     {
       "name": "유캐스트",
       "date": "2026-11-30",

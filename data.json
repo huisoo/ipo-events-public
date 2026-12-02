@@ -139,30 +139,20 @@
       "opinion": ""
     },
     "nextListing": {
-      "name": "신영스팩12호",
-      "period": "12/3(목)",
-      "price": "확정 2,000원",
+      "name": "엔키화이트햇",
+      "period": "12/11(금)",
+      "price": "확정 16,500원",
       "brokers": "신영증권",
-      "memo": "목요일 상장"
+      "memo": "금요일 상장"
     },
     "upcoming": {
-      "asOf": "2026-12-02",
-      "windowLabel": "12/1(화) ~ 1/22(금)",
+      "asOf": "2026-12-03",
+      "windowLabel": "12/2(수) ~ 1/22(금)",
       "source": {
         "label": "38커뮤니케이션 공모주 청약일정",
         "url": "https://www.38.co.kr/html/fund/index.htm?o=k"
       },
       "subscribe": [
-        {
-          "name": "엔키화이트햇",
-          "start": "2026-12-01",
-          "end": "2026-12-02",
-          "price": "확정 16,500원",
-          "minShares": 50,
-          "brokers": "신영증권",
-          "market": "코스닥",
-          "refund": "2026-12-04"
-        },
         {
           "name": "우리투자스팩1호",
           "start": "2026-12-02",
@@ -305,13 +295,6 @@
         }
       ],
       "listing": [
-        {
-          "name": "신영스팩12호",
-          "date": "2026-12-03",
-          "price": "확정 2,000원",
-          "brokers": "신영증권",
-          "market": ""
-        },
         {
           "name": "엔키화이트햇",
           "date": "2026-12-11",
