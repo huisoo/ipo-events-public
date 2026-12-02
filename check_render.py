@@ -19,10 +19,11 @@ data.json 을 로컬 HTTP 로 띄워 확인합니다(파일 직접 열면 fetch 
   두 버튼 44px 이상·같은 줄·같은 폭·글자 잘림 없음·아이콘은 이모지가 아닌 인라인 SVG,
   주 액션은 블루 솔리드·보조 액션은 화이트/1px 실선, 비활성은 커서 default + 흐린 회색 배경,
   navigator.share 로 {text} 하나만 전달(title·url 필드 없음 = 안드로이드 공유 시트 첫 줄 중복 방지),
-  **제목 첫 줄 바로 아래(둘째 줄)에 공유 URL** = 안드로이드 카카오톡 링크 활성화,
-  미지원(헤드리스)·AbortError 이외 오류 시 클립보드에 해당 정보 포맷
-  (**[오늘 청약] {종목} → 사이트 URL → 빈 줄 → 📌 {종목} ({M/DD} 16:00 마감 | {M/DD} 청약 마감 | {M/DD} 마감 예정) / * 항목 12개 / ✅ 청약 의견,
-   상장: [오늘 상장] {종목} → URL → 📈 {종목} ({M/DD} 상장) / * 항목 7개**) · 토스트 · 라벨 '복사됐어요' 되돌림,
+  **상단 두 버튼은 요약형 — 제목 → 빈 줄 → 종목당 핵심 2줄 → 빈 줄 → 링크(맨 아래)**
+  (청약: `[오늘 청약] {종목들}` + 📌 {종목} ({M/DD} 16:00 마감 | {M/DD} 청약 마감 | {M/DD} 마감 예정)
+  + `* 공모가: … · 주관사: …` / `* 최소청약: … · 환불일: …`, 전체 450자 이내 · 종목당 3줄 이내,
+   상장: `[오늘 상장] {종목}` + 📌 {종목} + 공모가·시초가 / 종가(또는 한줄 요약), 장 시작 전은 상장 시각·공모가 / 가격제한폭),
+  미지원(헤드리스)·AbortError 이외 오류 시 클립보드에 같은 포맷 · 토스트 · 라벨 '복사됐어요' 되돌림,
   AbortError(사용자가 닫음)에는 아무 것도 하지 않음
 - 종목 카드별 공유(.card-share): 오늘 청약·오늘 상장·다가오는 청약 카드마다 작은 `공유` 버튼(24~32px,
   이모지 아닌 SVG, 카드 오른쪽 끝 안쪽). 누르면 그 종목 1건만 — 제목 아래 그 종목 페이지 URL
@@ -31,7 +32,8 @@ data.json 을 로컬 HTTP 로 띄워 확인합니다(파일 직접 열면 fetch 
   slugs.json 을 끊어도 생성기 규칙으로 같은 주소, 페이지가 없는 종목은 홈 주소로 나감
 - 청약 마감 경계: 마감일 당일 16:00 이전이면 '(M/DD 16:00 마감)', 16:00 이후(포함)에는
   버튼을 그대로 둔 채 '(M/DD 청약 마감)' — '마감'이 두 번 겹치지 않음(브라우저 시각 고정 검증)
-- 공유문 포맷: 풀 필드 mock 2건(빈 줄 구분·정확한 문자열 일치), 값이 없는 항목은 줄 생략,
+- 공유문 포맷: 상단 버튼은 요약형 mock 2건(종목당 2줄·450자 이내·정확한 문자열 일치), 값이 없는 항목은 줄 생략,
+  같은 mock 의 종목 카드 공유는 풀 상세(12항목 + 청약 의견) 그대로,
   오늘 청약 0건이면 ipo.next 폴백('11/30 마감 예정'),
   상장 정보 mock(풀 필드·빈 항목 생략), 상장 없는 날 → 오른쪽 버튼 비활성 '오늘 상장 없음',
   청약·다음 청약 모두 없는 날 → 왼쪽 버튼 비활성 '오늘 청약 없음' + 눌러도 복사되지 않음
@@ -652,63 +654,38 @@ def min_shares_day(body):
     return body
 
 
-# 풀 필드 mock 의 기대 공유문 — 화면이 아니라 포맷 자체를 고정합니다.
+# 상단 '청약 정보 공유'(요약형) mock 의 기대 공유문 — 포맷 자체를 고정합니다.
 # 두 종목 모두 마감일이 지난 날짜라 앞머리는 '(M/DD 청약 마감)' 로 나옵니다.
+# 종목당 핵심 4개를 두 개씩 ' · '로 묶어 2줄 — 12항목·청약 의견은 카드 공유에만 납니다.
 MOCK_COPY = (
     "📌 하나에어로다이내믹스 (11/20 청약 마감)\n"
-    "\n"
-    "* 공모가: 5,700원\n"
-    "* 확약률: 4.1%\n"
-    "* 시총: 1,010억\n"
-    "* 주관사: IBK투자증권\n"
-    "* 최소청약: 10주 / 28,500원\n"
-    "* 수수료: 2,000원\n"
-    "* 균등물량: 55만 주\n"
-    "* 예상 비례경쟁률: 3,500:1\n"
-    "* 비례 10주: 약 1억 청약\n"
-    "* 풀청약: 2억 1,375만 원\n"
-    "* 환불일: 11/13\n"
-    "* 상장일: 11/20\n"
-    "\n"
-    "✅ 청약 의견: 균등 + 비례 풀청약 추천\n"
+    "* 공모가: 5,700원 · 주관사: IBK투자증권\n"
+    "* 최소청약: 10주 (28,500원) · 환불일: 11/13\n"
     "\n"
     "📌 신영스팩12호 (11/21 청약 마감)\n"
-    "\n"
-    "* 공모가: 2,000원\n"
-    "* 주관사: 신영증권\n"
+    "* 공모가: 2,000원 · 주관사: 신영증권\n"
     "* 환불일: 11/24\n"
 )
 
 
-# 풀 필드 mock 의 기대 상장 공유문 — 포맷 자체를 고정합니다.
+# 상단 '상장 정보 공유'(요약형) mock 의 기대 공유문 — 장 중·마감은 공모가·시초가 / 종가 2줄
 MOCK_LISTING_COPY = (
-    "📈 하나에어로다이내믹스 (11/20 상장)\n"
-    "\n"
-    "* 공모가: 5,700원\n"
-    "* 시초가: 10,130원 (+77.7%)\n"
+    "📌 하나에어로다이내믹스\n"
+    "* 공모가: 5,700원 · 시초가: 10,130원 (+77.7%)\n"
     "* 종가: 6,050원 (+6.14%)\n"
-    "* 최종 확약률: 72.69%\n"
-    "* 상장일 유통물량: 17.30% (약 175억)\n"
-    "* 가격제한폭: 3,420원 ~ 22,800원 (60~400%)\n"
-    "* 한줄 요약: 장 초반 +98% 급등 후 마감 · 12/5 15일 확약 물량 주의\n"
 )
 
 # 값이 빠진 상장 mock — 확인 못 한 항목은 줄을 만들지 않고, closePrice 는 earlyPrice 로 대신
 MOCK_LISTING_SPARSE = (
-    "📈 엠비디 (11/24 상장)\n"
-    "\n"
+    "📌 엠비디\n"
     "* 공모가: 7,000원\n"
     "* 종가: 8,900원 (+27.1%)\n"
 )
 
-# 장 시작 전(07:30~09:00) 상장 예정 mock — 시초·종가 줄 대신 상장 시각, 가격제한폭은 공모가에서 계산
+# 장 시작 전(07:30~09:00) 상장 예정 mock — 상장 시각·공모가 / 가격제한폭 2줄
 MOCK_LISTING_PREMARKET = (
-    "📈 하나에어로다이내믹스 (11/20 상장)\n"
-    "\n"
-    "* 상장 시각: 09:00 (장 시작 전)\n"
-    "* 공모가: 5,700원\n"
-    "* 최종 확약률: 72.69%\n"
-    "* 상장일 유통물량: 17.30% (약 175억)\n"
+    "📌 하나에어로다이내믹스\n"
+    "* 상장 시각: 09:00 · 공모가: 5,700원\n"
     "* 가격제한폭: 3,420원 ~ 22,800원 (60~400%)\n"
 )
 
@@ -1012,8 +989,44 @@ def share_items(data):
     return [(nxt, True)] if nxt.get("name") else []
 
 
+# ── 상단 전체 공유 요약형 (app.js 의 summaryShareBlock 과 같은 규칙) ──────────
+# 종목 카드의 '공유'는 shareBlock(풀 상세 12항목 + 청약 의견) 그대로이고,
+# 상단 '청약 정보 공유'만 핵심 4개를 두 개씩 짝지어 2줄로 내보냅니다(450자 이내 목표).
+SUMMARY_FIELDS = [("ipoPrice", "공모가"), ("brokers", "주관사"),
+                  ("minSubscription", "최소청약"), ("refundDate", "환불일")]
+
+
+def summary_value(item, key):
+    """최소청약 '50주 / 412,500원' → '50주 (412,500원)' (app.js summaryValue)."""
+    v = share_value(item, key)
+    if key == "minSubscription" and v:
+        parts = str(v).split("/")
+        if len(parts) == 2:
+            return f"{parts[0].strip()} ({parts[1].strip()})"
+    return v
+
+
+def pair_lines(pairs):
+    """값이 있는 항목을 두 개씩 ' · '로 묶어 '* 라벨: 값 · 라벨: 값' 줄로 (app.js pairLines)."""
+    vals = [(label, value) for label, value in pairs if value]
+    lines = []
+    for i in range(0, len(vals), 2):
+        lines.append("* " + " · ".join(f"{label}: {value}" for label, value in vals[i:i + 2]))
+    return lines
+
+
+def summary_share_block(item, is_next=False, now=None):
+    head = "📌 " + str(item.get("name") or "").strip()
+    close = close_label(item, is_next, now)
+    if close:
+        head += f" ({close})"
+    lines = pair_lines([(label, summary_value(item, key)) for key, label in SUMMARY_FIELDS])
+    return head + ("\n" + "\n".join(lines) if lines else "")
+
+
 def expected_body(data, now=None):
-    return "\n\n".join(share_block(it, is_next, now) for it, is_next in share_items(data))
+    """상단 '청약 정보 공유' 본문 — 요약형."""
+    return "\n\n".join(summary_share_block(it, is_next, now) for it, is_next in share_items(data))
 
 
 def share_title(label, names):
@@ -1023,8 +1036,13 @@ def share_title(label, names):
 
 
 def share_text(title, url, body):
-    """제목 줄 + 링크 한 줄 + 빈 줄 + 본문 (app.js shareText)."""
+    """제목 줄 + 링크 한 줄 + 빈 줄 + 본문 — 종목 카드(1종목) 전용 (app.js shareText)."""
     return f"{title}\n{url}\n\n{body}"
+
+
+def share_text_bottom(title, url, body):
+    """제목 + 빈 줄 + 본문 + 빈 줄 + 링크 — 상단 전체 공유(요약형) 전용 (app.js shareTextBottom)."""
+    return f"{title}\n\n{body}\n\n{url}"
 
 
 def expected_title(data):
@@ -1035,14 +1053,13 @@ def expected_title(data):
 
 def expected_copy(data, now=None):
     body = expected_body(data, now)
-    return share_text(expected_title(data), SITE_URL, body) if body else ""
+    return share_text_bottom(expected_title(data), SITE_URL, body) if body else ""
 
 
 def expected_share_text(data, now=None):
-    """공유 시트(navigator.share) 로 건네는 text — url 필드 없이 제목 줄 + 공유 URL + 본문."""
+    """공유 시트(navigator.share) 로 건네는 text — url 필드 없이 제목 + 본문 + 맨 아래 공유 URL."""
     body = expected_body(data, now)
-    return share_text(expected_title(data), SHARE_URL, body) if body else ""
-
+    return share_text_bottom(expected_title(data), SHARE_URL, body) if body else ""
 
 # ── 상장 정보 공유문 기대값 (app.js 의 listingBody 와 같은 규칙) ──────────
 LISTING_FIELDS = [
@@ -1100,12 +1117,39 @@ def listing_block_for(l, fallback_date=None):
     return head + ("\n\n" + "\n".join(bullets) if bullets else "")
 
 
+def summary_listing_block(l):
+    """상단 '상장 정보 공유' 본문 — 종목당 2줄 (app.js summaryListingBlock)."""
+    head = "📌 " + str(l.get("name") or "").strip()
+    price = share_value(l, "ipoPrice")
+    lines = []
+    if listing_pre(l):
+        lines.append("* " + " · ".join(s for s in ("상장 시각: 09:00",
+                                                   f"공모가: {price}" if price else "") if s))
+        band = share_value(l, "priceBand") or listing_band(l)
+        if band:
+            lines.append("* 가격제한폭: " + band)
+    else:
+        open_v = listing_value(l, "openPrice", "openChange")
+        first = [s for s in (f"공모가: {price}" if price else "",
+                             f"시초가: {open_v}" if open_v else "") if s]
+        if first:
+            lines.append("* " + " · ".join(first))
+        close_v = listing_value(l, "closePrice", "closeChange")
+        summary = share_value(l, "shareSummary")
+        if close_v:
+            lines.append("* 종가: " + close_v)
+        elif summary:
+            lines.append("* 한줄 요약: " + summary)
+    return head + ("\n" + "\n".join(lines) if lines else "")
+
+
 def listing_block(data):
+    """상단 '상장 정보 공유' 본문 — ipo.listing 이 오늘 상장이 아니면 빈 문자열."""
     ipo = data.get("ipo") or {}
     l = ipo.get("listing") or {}
-    if not l.get("hasListing"):
+    if not l.get("hasListing") or not str(l.get("name") or "").strip():
         return ""
-    return listing_block_for(l, ipo.get("date"))
+    return summary_listing_block(l)
 
 
 def expected_listing_copy(data):
@@ -1113,7 +1157,7 @@ def expected_listing_copy(data):
     if not body:
         return ""
     name = ((data.get("ipo") or {}).get("listing") or {}).get("name")
-    return share_text(share_title("오늘 상장", [name]), SITE_URL, body)
+    return share_text_bottom(share_title("오늘 상장", [name]), SITE_URL, body)
 
 
 def expected_listing_share_text(data):
@@ -1121,7 +1165,7 @@ def expected_listing_share_text(data):
     if not body:
         return ""
     name = ((data.get("ipo") or {}).get("listing") or {}).get("name")
-    return share_text(share_title("오늘 상장", [name]), SHARE_URL, body)
+    return share_text_bottom(share_title("오늘 상장", [name]), SHARE_URL, body)
 
 
 # ── 종목 카드별 공유 기대값 (app.js cardShareText 와 같은 규칙) ──────────
@@ -1354,8 +1398,10 @@ async def main():
             lines = clip.split("\n")
             results["share_lines"] = len(lines)
             results["share_line_head"] = lines[0]
-            results["share_url_line"] = lines[1] if len(lines) > 1 else ""
-            results["share_blank_line"] = lines[2] if len(lines) > 2 else ""
+            # 링크는 맨 아래(빈 줄 뒤) — 제목·요약이 먼저 읽히고 링크에 미리보기 박스가 붙습니다
+            results["share_url_line"] = lines[-1] if lines else ""
+            results["share_blank_line"] = lines[-2] if len(lines) > 1 else ""
+            results["share_title_blank"] = len(lines) > 1 and lines[1] == ""
             results["share_block_line"] = next((ln for ln in lines if ln.startswith("📌 ")), "")
             results["share_last_line"] = lines[-1]
             results["share_copy_toast"] = await page.inner_text("#toast")
@@ -1367,6 +1413,13 @@ async def main():
             # 공유문 = 청약 정보만 — 현재 data.json 기준 기대값과 정확히 일치해야 함
             results["share_expect"] = expected_copy(DATA)
             results["share_exact"] = clip == results["share_expect"]
+            # 상단 전체 공유는 요약형 — 카톡이 '전체보기'로 접지 않는 450자 이내, 종목당 최대 3줄
+            results["share_chars"] = len(clip)
+            results["share_max_block_lines"] = max(
+                (len(b.strip().split("\n")) for b in clip.split("\n\n")[1:] if b.strip()),
+                default=0)
+            results["share_summary_only"] = not any(
+                s in clip for s in ("확약률", "시총", "수수료", "균등물량", "풀청약", "청약 의견"))
             nxt = IPO.get("next") or {}
             listing = (IPO.get("listing") or {})
             results["share_head_ok"] = bool(re.match(
@@ -1409,12 +1462,15 @@ async def main():
                 results["list_expect"] = expected_listing_copy(DATA)
                 results["list_exact"] = lclip == results["list_expect"]
                 results["list_head_ok"] = (llines[0].startswith("[오늘 상장] ")
-                                            and bool(re.match(r"^📈 \S+ \(\d{1,2}/\d{1,2} 상장\)$",
-                                                              next((ln for ln in llines
-                                                                    if ln.startswith("📈 ")), ""))))
+                                            and next((ln for ln in llines
+                                                      if ln.startswith("📌 ")), "") ==
+                                            "📌 " + str(((IPO.get("listing") or {}).get("name")) or "").strip())
                 results["list_bullets"] = lclip.count("* ")
+                results["list_chars"] = len(lclip)
+                results["list_summary_only"] = not any(
+                    s in lclip for s in ("최종 확약률", "상장일 유통물량"))
                 results["list_last_line"] = llines[-1]
-                results["list_url_line"] = llines[1] if len(llines) > 1 else ""
+                results["list_url_line"] = llines[-1] if llines else ""
                 results["list_url_once"] = (lclip.count(SITE_URL) == 1
                                             and results["list_url_line"] == SITE_URL)
                 results["list_no_subscribe_name"] = not any(
@@ -2164,15 +2220,30 @@ async def main():
             await vpage.wait_for_timeout(350)
             vclip = await vpage.evaluate("navigator.clipboard.readText()")
             results["mock_clipboard"] = vclip
-            results["mock_exact"] = vclip == share_text(share_title("오늘 청약", ["하나에어로다이내믹스", "신영스팩12호"]), SITE_URL, MOCK_COPY.rstrip())
+            results["mock_exact"] = vclip == share_text_bottom(share_title("오늘 청약", ["하나에어로다이내믹스", "신영스팩12호"]), SITE_URL, MOCK_COPY.rstrip())
             results["mock_blocks"] = vclip.count("📌 ")
             results["mock_bullets"] = vclip.count("* ")
-            results["mock_opinion"] = "✅ 청약 의견: 균등 + 비례 풀청약 추천" in vclip
-            results["mock_blank_between"] = "✅ 청약 의견: 균등 + 비례 풀청약 추천\n\n📌 신영스팩12호" in vclip
+            results["mock_chars"] = len(vclip)
+            # 상단 두 버튼은 요약형 — 청약 의견·세부 항목은 나가지 않습니다
+            results["mock_no_opinion"] = "✅ 청약 의견" not in vclip
+            results["mock_blank_between"] = (
+                "* 최소청약: 10주 (28,500원) · 환불일: 11/13\n\n📌 신영스팩12호" in vclip)
             results["mock_dropped_unknown"] = not any(
                 s in vclip for s in ("미정", "확인 필요", "없음", "None"))
             results["mock_url_once"] = (vclip.count(SITE_URL) == 1
-                                        and vclip.split("\n")[1] == SITE_URL)
+                                        and vclip.split("\n")[-1] == SITE_URL)
+            # 같은 mock 에서 종목 카드의 '공유'는 풀 상세(12항목 + 청약 의견) 그대로입니다
+            await vpage.evaluate("navigator.clipboard.writeText('')")
+            await vpage.locator("#sec-ipo .card-share").first.click()
+            await vpage.wait_for_timeout(350)
+            results["mock_card_clipboard"] = await vpage.evaluate("navigator.clipboard.readText()")
+            results["mock_card_bullets"] = results["mock_card_clipboard"].count("* ")
+            results["mock_card_opinion"] = (
+                "✅ 청약 의견: 균등 + 비례 풀청약 추천" in results["mock_card_clipboard"])
+            results["mock_card_full"] = all(
+                f"* {label}:" in results["mock_card_clipboard"]
+                for label in ("공모가", "확약률", "시총", "주관사", "최소청약", "수수료", "균등물량",
+                              "예상 비례경쟁률", "비례 10주", "풀청약", "환불일", "상장일"))
             await vpage.locator("#share").screenshot(
                 path=str(ROOT / "preview-mobile-share-full.png"))
             results["sub_errors"] = v_errors
@@ -2198,7 +2269,7 @@ async def main():
                 boundary[tag] = {
                     "head": bhead,
                     "title": blines[0] if blines else "",
-                    "url": blines[1] if len(blines) > 1 else "",
+                    "url": blines[-1] if blines else "",
                     "exact": bclip == bexpect,
                     "expect_head": bexpect.split("\n")[0],
                     "marker_count": bhead.count("마감"),
@@ -2259,10 +2330,10 @@ async def main():
             await gpage.wait_for_timeout(350)
             gclip = await gpage.evaluate("navigator.clipboard.readText()")
             results["lmock_clipboard"] = gclip
-            results["lmock_exact"] = gclip == share_text(share_title("오늘 상장", ["하나에어로다이내믹스"]), SITE_URL, MOCK_LISTING_COPY.rstrip())
+            results["lmock_exact"] = gclip == share_text_bottom(share_title("오늘 상장", ["하나에어로다이내믹스"]), SITE_URL, MOCK_LISTING_COPY.rstrip())
             results["lmock_bullets"] = gclip.count("* ")
             results["lmock_url_once"] = (gclip.count(SITE_URL) == 1
-                                         and gclip.split("\n")[1] == SITE_URL)
+                                         and gclip.split("\n")[-1] == SITE_URL)
             # 비활성 버튼은 눌러도 복사되지 않음 (이벤트를 직접 보내도 가드가 막음)
             await gpage.evaluate("navigator.clipboard.writeText('')")
             await gpage.locator("#share-sub").dispatch_event("click")
@@ -2294,7 +2365,7 @@ async def main():
             await spage2.locator("#share-listing").click()
             await spage2.wait_for_timeout(350)
             sclip = await spage2.evaluate("navigator.clipboard.readText()")
-            results["lsparse_exact"] = sclip == share_text(share_title("오늘 상장", ["엠비디"]), SITE_URL, MOCK_LISTING_SPARSE.rstrip())
+            results["lsparse_exact"] = sclip == share_text_bottom(share_title("오늘 상장", ["엠비디"]), SITE_URL, MOCK_LISTING_SPARSE.rstrip())
             results["lsparse_dropped"] = not any(
                 s in sclip for s in ("미정", "확인 필요", "None", "undefined"))
             results["sparse_errors"] = s2_errors
@@ -2331,7 +2402,7 @@ async def main():
             await ppage.wait_for_timeout(350)
             pclip = await ppage.evaluate("navigator.clipboard.readText()")
             results["pre_share"] = pclip
-            results["pre_share_exact"] = pclip == share_text(share_title("오늘 상장", ["하나에어로다이내믹스"]), SITE_URL, MOCK_LISTING_PREMARKET.rstrip())
+            results["pre_share_exact"] = pclip == share_text_bottom(share_title("오늘 상장", ["하나에어로다이내믹스"]), SITE_URL, MOCK_LISTING_PREMARKET.rstrip())
             results["pre_share_band_once"] = pclip.count("* 가격제한폭:") == 1
             results["pre_share_no_blank"] = not any(
                 ln.strip() == "*" for ln in pclip.split("\n"))
@@ -2345,7 +2416,7 @@ async def main():
             await bpage.locator("#share-listing").click()
             await bpage.wait_for_timeout(350)
             results["pre_band_day_exact"] = (await bpage.evaluate(
-                "navigator.clipboard.readText()")) == share_text(share_title("오늘 상장", ["하나에어로다이내믹스"]), SITE_URL, MOCK_LISTING_PREMARKET.rstrip())
+                "navigator.clipboard.readText()")) == share_text_bottom(share_title("오늘 상장", ["하나에어로다이내믹스"]), SITE_URL, MOCK_LISTING_PREMARKET.rstrip())
             results["pre_band_errors"] = b_errors
             await bctx.close()
 
@@ -3428,8 +3499,12 @@ async def main():
         'results["share_head_once"]',
         'results["share_url_line"] == SITE_URL',
         'results["share_blank_line"] == ""',
+        'results["share_title_blank"]',
         'results["share_block_line"].startswith("📌 ")',
         'results["share_exact"]',
+        'results["share_chars"] <= 450',
+        'results["share_max_block_lines"] <= 3',
+        'results["share_summary_only"]',
         'results["share_next_fallback"]',
         'results["share_no_summary"]',
         'results["share_no_listing"]',
@@ -3442,7 +3517,9 @@ async def main():
         '"복사" in results["share_fallback_toast"]',
         'not LIST_TODAY or results["list_exact"]',
         'not LIST_TODAY or results["list_head_ok"]',
-        'not LIST_TODAY or results["list_bullets"] == 7',
+        'not LIST_TODAY or results["list_bullets"] == 2',
+        'not LIST_TODAY or results["list_chars"] <= 450',
+        'not LIST_TODAY or results["list_summary_only"]',
         'not LIST_TODAY or results["list_url_line"] == SITE_URL',
         'not LIST_TODAY or results["list_url_once"]',
         'not LIST_TODAY or results["list_no_subscribe_name"]',
@@ -3474,9 +3551,14 @@ async def main():
         'results["next_exact"]',
         'results["next_head"].endswith(" 마감 예정)")',
         'results["next_label"] == "청약 정보 공유"',
-        'results["mock_bullets"] == 15',
-        'results["mock_opinion"]',
+        'results["mock_bullets"] == 4',
+        'results["mock_chars"] <= 450',
+        'results["mock_no_opinion"]',
         'results["mock_blank_between"]',
+        # 같은 날 종목 카드 공유는 풀 상세 12항목 + 청약 의견 그대로
+        'results["mock_card_bullets"] == 12',
+        'results["mock_card_opinion"]',
+        'results["mock_card_full"]',
         'results["mock_dropped_unknown"]',
         'results["mock_url_once"]',
         'results["mock_disabled"] == [False, True]',
@@ -3484,7 +3566,7 @@ async def main():
         'results["ldisabled"] == [True, False]',
         'results["llabels"] == ["오늘 청약 없음", "상장 정보 공유"]',
         'results["lmock_exact"]',
-        'results["lmock_bullets"] == 7',
+        'results["lmock_bullets"] == 2',
         'results["lmock_url_once"]',
         'results["ldisabled_no_copy"]',
         'results["disabled_cursor"] == "default"',
@@ -3543,13 +3625,13 @@ async def main():
         'results["shared_payload"].get("title") is None',   # title 없음 = 안드로이드 공유 시트 첫 줄 중복 방지
         'results["shared_payload"].get("text") == expected_share_text(DATA)',
         'results["shared_payload"].get("text", "").count(SITE_URL) == 1',
-        'results["shared_payload"].get("text", "").split("\\n")[1] == SHARE_URL',
+        'results["shared_payload"].get("text", "").split("\\n")[-1] == SHARE_URL',
         'results["shared_payload"].get("text", "").split("\\n")[0] == expected_title(DATA)',
         'not LIST_TODAY or bool(results["shared_listing_payload"])',
         'not LIST_TODAY or results["shared_listing_payload"].get("url") is None',
         'not LIST_TODAY or results["shared_listing_payload"].get("title") is None',
         'not LIST_TODAY or results["shared_listing_payload"].get("text") == expected_listing_share_text(DATA)',
-        'not LIST_TODAY or results["shared_listing_payload"].get("text", "").split("\\n")[1] == SHARE_URL',
+        'not LIST_TODAY or results["shared_listing_payload"].get("text", "").split("\\n")[-1] == SHARE_URL',
         '"복사" in results["share_reject_toast"]',
         'results["share_reject_clipboard"]',
         'not LIST_TODAY or "복사" in results["list_reject_toast"]',

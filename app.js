@@ -1521,45 +1521,50 @@
    * 카톡 단톡방에 그대로 붙여넣는 두 가지 텍스트 — 청약 정보 / 상장 정보.
    * .share 안의 버튼은 항상 2개 고정이고, 그날 없는 쪽은 이유를 적은 :disabled 로 남습니다.
    *
-   * 1) 청약 정보 — ipo.subscribe[](오늘 청약 종목) 순서대로, 오늘 청약이 없으면 ipo.next.
+   * 상단 버튼(하루 전체)과 종목 카드의 '공유'(1종목)는 포맷이 다릅니다.
+   *   · 상단 = 요약형 — 하루에 2~3종목이 겹쳐도 전체 450자를 넘지 않아 카톡 미리보기 박스가
+   *     '전체보기'로 접히지 않습니다.
+   *   · 카드 = 풀 상세 — 1종목이라 조금 길어도 미리보기 박스가 그대로 뜹니다.
+   *
+   * 1) 상단 청약 정보 — ipo.subscribe[](오늘 청약 종목) 순서대로, 오늘 청약이 없으면 ipo.next.
+   *   종목당 핵심 4개(공모가·주관사·최소청약·환불일)를 두 개씩 ' · '로 묶어 2줄만.
    *
    *   📌 {종목명} ({M/DD} 청약 마감)          — 마감일이 지난 뒤(마감일 당일 16:00 이후 포함)
    *   📌 {종목명} ({M/DD} 16:00 마감)          — 마감일 당일 16:00 이전
    *   📌 {종목명} ({M/DD} 마감 예정)           — 아직 마감일 전
+   *   * 공모가: … · 주관사: …
+   *   * 최소청약: 50주 (412,500원) · 환불일: …
    *
-   *   * 공모가: …  * 확약률: …  * 시총: …  * 주관사: …  * 최소청약: …  * 수수료: …
-   *   * 균등물량: …  * 예상 비례경쟁률: …  * 비례 10주: …  * 풀청약: …
-   *   * 환불일: …  * 상장일: …
+   * 2) 상단 상장 정보 — ipo.listing(오늘 상장 종목)이 있을 때만. 종목당 2줄만.
    *
-   *   ✅ 청약 의견: …
+   *     📌 {종목명}
+   *     * 공모가: … · 시초가: … (…)
+   *     * 종가: … (…)   (종가가 없으면 * 한줄 요약: …)
    *
-   * 2) 상장 정보 — ipo.listing(오늘 상장 종목)이 있을 때만.
+   *   장 시작 전(07:30~09:00)에는 시초·종가가 없으므로
+   *     * 상장 시각: 09:00 · 공모가: …
+   *     * 가격제한폭: …
    *
-   *   📈 {종목명} ({M/DD} 상장)
+   * 3) 종목 카드의 '공유' — 그 종목 1건만 담되 위 요약 대신 전 항목을 씁니다.
+   *     청약: SHARE_FIELDS 12항목 + ✅ 청약 의견 / 상장: LISTING_FIELDS 7항목.
    *
-   *   * 공모가: …  * 시초가: … (…)  * 종가: … (…)  * 최종 확약률: …
-   *   * 상장일 유통물량: …  * 가격제한폭: …  * 한줄 요약: …
+   * 값이 없거나 '미정'·'확인 필요'인 항목은 어느 포맷에서든 줄을 만들지 않습니다.
    *
-   * 값이 없거나 '미정'·'확인 필요'인 항목은 줄을 만들지 않습니다.
-   *
-   * 본문 맨 위에는 제목 줄 하나와 그 바로 아래 링크 한 줄을 둡니다 —
-   *   [오늘 청약] 엔키화이트햇 · 우리투자스팩1호
-   *   https://ipo.mydon.kr/?utm_source=share
-   *   (빈 줄)
-   *   📌 …
-   * 제목(첫 줄)과 링크를 위에 모아 두면 카톡 미리보기·붙여넣기에서 링크가 먼저 보이고,
-   * 종목 카드의 개별 공유도 같은 모양(제목 → 그 종목 페이지 링크 → 본문)을 씁니다.
+   * 링크 위치는 두 가지입니다.
+   *   · 상단 전체 공유(= 요약형) — 제목 → 빈 줄 → 본문 → 빈 줄 → 링크.
+   *     요약이라 카톡에서 접히지 않으므로 내용이 먼저 읽히고, 맨 아래 링크에 미리보기 박스가 붙습니다.
+   *   · 종목 카드의 '공유'(= 풀 상세 1종목) — 제목 → 그 종목 페이지 링크 → 빈 줄 → 본문.
    * navigator.share 가 있으면 공유 시트로 { text } 하나만 넘깁니다. url 필드는 넘기지 않습니다
    * (안드로이드 카카오톡이 url 필드를 링크로 만들지 못하고, iOS 는 text 의 URL 과 url 필드를
    *  두 번 보여 주기 때문입니다).
-   * 미지원(데스크톱 등)이거나 AbortError 이외의 오류면 클립보드 복사본(둘째 줄에 utm 없는 사이트 URL)으로
+   * 미지원(데스크톱 등)이거나 AbortError 이외의 오류면 클립보드 복사본(마지막 줄에 utm 없는 사이트 URL)으로
    * 폴백합니다.
    * title 은 넘기지 않습니다 — 안드로이드 공유 시트가 첫 줄을 'title - text' 로 중복해서
    * 보여 주기 때문입니다(family-morning-brief 와 같은 처리).
    */
   var SITE_URL = 'https://ipo.mydon.kr';
   /* 공유 시트로 넘기는 URL — GA4 유입을 공유 경로로 구분하기 위한 utm 만 붙입니다.
-     url 필드 없이 text 의 제목 줄 바로 아래(둘째 줄)에 이 URL 을 넣습니다
+     url 필드 없이 text 의 마지막 줄(빈 줄 뒤)에 이 URL 을 넣습니다
      (안드로이드 카카오톡에서 링크가 활성화되도록). 복사 폴백은 utm 없는 주소를 씁니다. */
   var SHARE_URL = SITE_URL + '/?utm_source=share';
   var subText = '';
@@ -1622,9 +1627,15 @@
     return '[' + label + '] ' + (list || '공모주');
   }
 
-  /* 제목 줄 + 링크 한 줄 + 빈 줄 + 본문 */
+  /* 제목 줄 + 링크 한 줄 + 빈 줄 + 본문 — 종목 카드(1종목) 전용 */
   function shareText(title, url, body) {
     return title + '\n' + url + '\n\n' + body;
+  }
+
+  /* 제목 + 빈 줄 + 본문 + 빈 줄 + 링크 — 상단 전체 공유(요약형) 전용.
+     내용이 먼저 읽히고 맨 아래 링크에 카톡 미리보기 박스가 붙습니다. */
+  function shareTextBottom(title, url, body) {
+    return title + '\n\n' + body + '\n\n' + url;
   }
 
   /* 공유문 순서·라벨 (data.json 필드명 → 사람이 읽는 이름) */
@@ -1641,6 +1652,15 @@
     ['fullSubscription', '풀청약'],
     ['refundDate', '환불일'],
     ['listingDate', '상장일']
+  ];
+
+  /* 상단 전체 공유용 요약 항목 — 카톡 미리보기 박스가 접히지 않게 위 12항목 대신 이 4개만,
+     두 개씩 ' · '로 묶어 2줄로 내보냅니다. 종목 카드의 개별 공유는 위 SHARE_FIELDS 그대로입니다. */
+  var SUMMARY_FIELDS = [
+    ['ipoPrice', '공모가'],
+    ['brokers', '주관사'],
+    ['minSubscription', '최소청약'],
+    ['refundDate', '환불일']
   ];
 
   /* 상장 정보 공유문 순서·라벨 — 세 번째 값은 괄호에 붙일 등락 필드 */
@@ -1771,7 +1791,7 @@
     return [];
   }
 
-  /* 종목 한 건 — 제목 / 항목 / 청약 의견 */
+  /* 종목 한 건 — 제목 / 항목 / 청약 의견 (종목 카드의 '공유' 전용 풀 상세) */
   function shareBlock(item, isNext) {
     var head = '📌 ' + String(item.name == null ? '' : item.name).trim();
     var close = closeLabel(item, isNext);
@@ -1790,9 +1810,42 @@
     return parts.join('\n\n');
   }
 
-  function shareBody(d) {
+  /* 최소청약 '50주 / 412,500원' → '50주 (412,500원)' — 한 줄에 ' · ' 구분과 섞이지 않게 */
+  function summaryValue(item, key) {
+    var v = shareValue(item, key);
+    if (key === 'minSubscription' && v) {
+      var parts = String(v).split('/');
+      if (parts.length === 2) return parts[0].trim() + ' (' + parts[1].trim() + ')';
+    }
+    return v;
+  }
+
+  /* 항목을 두 개씩 ' · '로 묶어 줄 수를 줄입니다 — 값이 없는 항목은 빼고 남은 것끼리 묶습니다 */
+  function pairLines(pairs) {
+    var vals = pairs.filter(function (p) { return p[1]; });
+    var lines = [], i, j, chunk;
+    for (i = 0; i < vals.length; i += 2) {
+      chunk = [];
+      for (j = i; j < i + 2 && j < vals.length; j++) chunk.push(vals[j][0] + ': ' + vals[j][1]);
+      lines.push('* ' + chunk.join(' · '));
+    }
+    return lines;
+  }
+
+  /* 상단 '청약 정보 공유' — 종목당 공모가·주관사 / 최소청약·환불일 2줄만 */
+  function summaryShareBlock(item, isNext) {
+    var head = '📌 ' + String(item.name == null ? '' : item.name).trim();
+    var close = closeLabel(item, isNext);
+    if (close) head += ' (' + close + ')';
+    var lines = pairLines(SUMMARY_FIELDS.map(function (f) {
+      return [f[1], summaryValue(item, f[0])];
+    }));
+    return lines.length ? head + '\n' + lines.join('\n') : head;
+  }
+
+  function shareSummaryBody(d) {
     return shareItems(d).map(function (it) {
-      return shareBlock(it.item, it.next);
+      return summaryShareBlock(it.item, it.next);
     }).join('\n\n');
   }
 
@@ -1804,7 +1857,7 @@
     return c ? v + ' (' + c + ')' : v;
   }
 
-  /* 상장 종목 한 건 — 제목 / 항목 (fallbackDate: data.json 의 ipo.date) */
+  /* 상장 종목 한 건 — 제목 / 항목 (fallbackDate: data.json 의 ipo.date) — 종목 카드 전용 풀 상세 */
   function listingBlock(l, fallbackDate) {
     var when = mdd(l.date || l.listingDate || fallbackDate || '');
     var head = '📈 ' + String(l.name == null ? '' : l.name).trim() + (when ? ' (' + when + ' 상장)' : '');
@@ -1821,12 +1874,39 @@
     return bullets.length ? head + '\n\n' + bullets.join('\n') : head;
   }
 
+  /* 상단 '상장 정보 공유' — 종목당 2줄.
+     장 중·마감: 공모가·시초가 / 종가(없으면 한줄 요약)
+     장 시작 전: 상장 시각·공모가 / 가격제한폭 */
+  function summaryListingBlock(l) {
+    var head = '📌 ' + String(l.name == null ? '' : l.name).trim();
+    var price = shareValue(l, 'ipoPrice');
+    var lines = [];
+    if (isPreMarket(l)) {
+      lines.push('* ' + ['상장 시각: 09:00', price ? '공모가: ' + price : ''].filter(function (s) {
+        return s;
+      }).join(' · '));
+      var band = shareValue(l, 'priceBand') || bandText(l);
+      if (band) lines.push('* 가격제한폭: ' + band);
+    } else {
+      var open = listingValue(l, 'openPrice', 'openChange');
+      var first = [price ? '공모가: ' + price : '', open ? '시초가: ' + open : ''].filter(function (s) {
+        return s;
+      });
+      if (first.length) lines.push('* ' + first.join(' · '));
+      var close = listingValue(l, 'closePrice', 'closeChange');
+      var summary = shareValue(l, 'shareSummary');
+      if (close) lines.push('* 종가: ' + close);
+      else if (summary) lines.push('* 한줄 요약: ' + summary);
+    }
+    return lines.length ? head + '\n' + lines.join('\n') : head;
+  }
+
   /* 상장 정보 공유문 — ipo.listing 이 오늘 상장이 아니면 빈 문자열 */
   function listingBody(d) {
     var ipo = (d && d.ipo) || {};
     var l = ipo.listing;
     if (!l || !l.hasListing || !has(l.name)) return '';
-    return listingBlock(l, ipo.date);
+    return summaryListingBlock(l);
   }
 
   /* 버튼 상태 — payload 가 없으면 이유 라벨을 단 비활성 버튼으로 */
@@ -1851,21 +1931,22 @@
 
   function setShare(d) {
     var ipo = (d && d.ipo) || {};
-    var body = shareBody(d);
+    /* 상단 두 버튼은 요약형 — 종목이 겹치는 날에도 카톡 미리보기 박스(450자 이내)를 지킵니다 */
+    var body = shareSummaryBody(d);
     var items = shareItems(d);
     /* 제목은 오늘 청약 종목들, 오늘 청약이 없어 다음 청약을 보여 줄 때만 '다음 청약' */
     var label = (ipo.subscribe || []).length ? '오늘 청약' : '다음 청약';
     var title = shareTitle(label, items.map(function (it) { return it.item.name; }));
-    /* 복사 폴백 — 제목 바로 아래 사이트 URL(utm 없음) */
-    subText = body ? shareText(title, SITE_URL, body) : '';
-    /* 공유 시트 — title·url 없이 text 하나만. 제목 바로 아래에 공유 URL 을 직접 넣어야
+    /* 복사 폴백 — 본문 맨 아래(빈 줄 뒤) 사이트 URL(utm 없음) */
+    subText = body ? shareTextBottom(title, SITE_URL, body) : '';
+    /* 공유 시트 — title·url 없이 text 하나만. 맨 아래 줄에 공유 URL 을 직접 넣어야
        안드로이드 카카오톡에서 링크가 활성화됩니다(첫 줄 title 중복도 방지). */
-    subPayload = body ? { text: shareText(title, SHARE_URL, body) } : null;
+    subPayload = body ? { text: shareTextBottom(title, SHARE_URL, body) } : null;
 
     var lbody = listingBody(d);
     var ltitle = lbody ? shareTitle('오늘 상장', [ipo.listing && ipo.listing.name]) : '';
-    listText = lbody ? shareText(ltitle, SITE_URL, lbody) : '';
-    listPayload = lbody ? { text: shareText(ltitle, SHARE_URL, lbody) } : null;
+    listText = lbody ? shareTextBottom(ltitle, SITE_URL, lbody) : '';
+    listPayload = lbody ? { text: shareTextBottom(ltitle, SHARE_URL, lbody) } : null;
 
     shareReady($('share-sub'), subPayload, '청약 정보 공유', '오늘 청약 없음');
     shareReady($('share-listing'), listPayload, '상장 정보 공유', '오늘 상장 없음');

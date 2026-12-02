@@ -284,7 +284,7 @@ async def main():
         clines = clip.split("\n")
         res["share_lines"] = len(clines)
         res["share_clip_head"] = clines[0]
-        res["share_clip_url"] = clines[1] if len(clines) > 1 else ""
+        res["share_clip_url"] = clines[-1] if clines else ""
         res["share_clip_block"] = next((ln for ln in clines if ln.startswith("📌 ")), "")
         res["share_clip_last"] = clines[-1]
         res["share_expect"] = expected_copy(prod_data)
@@ -314,11 +314,12 @@ async def main():
             res["list_exact"] = lclip == res["list_expect"]
             llines = lclip.split("\n")
             res["list_head_ok"] = (llines[0].startswith("[오늘 상장] ")
-                                   and any(ln.startswith("📈 ") and ln.endswith(" 상장)")
-                                           for ln in llines))
+                                   and next((ln for ln in llines if ln.startswith("📌 ")), "")
+                                   == "📌 " + str((((prod_data.get("ipo") or {}).get("listing") or {})
+                                                   .get("name")) or "").strip())
             res["list_bullets"] = lclip.count("* ")
             res["list_clip_last"] = lclip.split("\n")[-1]
-            res["list_clip_url"] = lclip.split("\n")[1] if "\n" in lclip else ""
+            res["list_clip_url"] = lclip.split("\n")[-1] if "\n" in lclip else ""
             res["list_copy_toast"] = await page.inner_text("#toast")
             res["list_copy_label"] = (await page.inner_text("#share-listing .lbl")).strip()
             res["list_privacy_hits"] = [t for t in TERMS + ALWAYS_TERMS if t in lclip]
@@ -1278,7 +1279,7 @@ async def main():
         'res["share_head_ok"]',
         'res["share_head_once"]',
         'res["share_clip_url"] == SITE_URL',
-        'res["native_payload"].get("text", "").split("\\n")[1] == SHARE_URL',
+        'res["native_payload"].get("text", "").split("\\n")[-1] == SHARE_URL',
         # 공유 시트 — url 필드 없이 text 하나, 본문 맨 아래 빈 줄 뒤 공유 URL(카카오톡 링크 활성화)
         'bool(res["native_payload"])',
         'res["native_payload"].get("url") is None',
