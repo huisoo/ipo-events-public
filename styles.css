@@ -471,6 +471,28 @@ html[data-theme="dark"] .share-btn.done{background:var(--green-soft); color:var(
   .share-btn{font-size:12px; padding:10px 6px}
 }
 
+/* 종목 카드별 공유 — 카드 오른쪽 끝의 작은 pill(26px).
+   화면 밀도를 해치지 않게 아이콘 11px + '공유' 두 글자만 두고, 배경은 칩(--bg2)과 같게.
+   .flags · .sc-top · .wk-top · .srow-top 안에서 margin-left:auto 로 오른쪽 끝에 붙습니다. */
+.card-share{
+  flex:none; margin-left:auto; align-self:center;
+  display:inline-flex; align-items:center; gap:3px;
+  min-height:26px; padding:3px 9px 3px 7px;
+  font:inherit; font-size:10.5px; font-weight:600; letter-spacing:-.01em;
+  color:var(--ink3); background:var(--bg2);
+  border:0; border-radius:999px; cursor:pointer; white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .15s ease, color .15s ease;
+}
+.card-share .ico{display:inline-flex; width:11px; height:11px}
+.card-share .ico svg{width:11px; height:11px; display:block}
+.card-share:active{background:var(--line2)}
+.card-share.done{color:var(--green); background:var(--green-soft)}
+.card-share:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+/* 일정 카드(.sc)는 한 줄에 D-day·종목명·스팩 태그가 함께 서므로 조금 더 조입니다 */
+.sc-top .card-share{min-height:24px; padding:2px 7px 2px 6px}
+.wk-top .card-share{min-height:24px}
+
 /* 오늘 상장 포인트 */
 .pts{
   margin:7px 0 8px; padding:0; list-style:none;

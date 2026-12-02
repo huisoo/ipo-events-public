@@ -446,6 +446,50 @@ class GenerateTest(unittest.TestCase):
         self.assertFalse(self.out.exists())
         self.assertFalse(self.sitemap.exists())
 
+    def test_slugs_map_matches_folders(self):
+        """화면(app.js)이 카드 공유에 쓰는 종목명 → slug 표가 실제 폴더와 같아야 합니다."""
+        result = self.run_gen()
+        self.assertTrue(result["slugs"])
+        slugs = json.loads((self.out / "slugs.json").read_text(encoding="utf-8"))
+        self.assertEqual(slugs["엔키화이트햇"], "enkihwaiteuhaet")
+        self.assertEqual(slugs["범한메카텍(구.두산메카텍)"], "beomhanmekatek-gu-dusanmekatek")
+        self.assertEqual(len(slugs), result["records"])
+        for name, slug in slugs.items():
+            self.assertEqual(slug, gen.slugify(name))
+            self.assertTrue((self.out / slug / "index.html").is_file(), name)
+        # 이름·폴더 모두 1:1 — 표가 어긴 종목이 생기면 404 가 나므로
+        self.assertEqual(len(slugs), len(set(slugs.values())))
+        # 같은 data.json 이면 바이트 그대로 (불필요한 커밋 없음)
+        result = self.run_gen()
+        self.assertFalse(result["slugs"])
+
+    def test_slugs_map_follows_collision_suffix(self):
+        """로마자가 겹쳐 '-2' 가 붙은 폴더도 표에 그대로 들어갑니다."""
+        data = json.loads(json.dumps(DATA))
+        for name in ("KTE", "kte"):
+            data["ipo"]["upcoming"]["subscribe"].append(
+                {"name": name, "start": "2026-12-20", "end": "2026-12-21",
+                 "price": "확정 1,000원", "minShares": 10, "brokers": "테스트증권"})
+        self.data_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        self.run_gen()
+        slugs = json.loads((self.out / "slugs.json").read_text(encoding="utf-8"))
+        got = {slugs["KTE"], slugs["kte"]}
+        self.assertEqual(got, {"kte", "kte-2"})
+        for slug in got:
+            self.assertTrue((self.out / slug / "index.html").is_file())
+
+    def test_slugs_map_keeps_history_names(self):
+        """과거 종목도 표에 남겨 어제 상장 종목 카드가 404 나지 않게 합니다."""
+        old_dir = self.out / "oldsrock"
+        old_dir.mkdir(parents=True)
+        (old_dir / "index.html").write_text(
+            '<html><head><meta name="mydon:data-date" content="2026-11-20">'
+            '<meta name="mydon:stock" content="옛종목"></head><body>옛 종목</body></html>',
+            encoding="utf-8")
+        self.run_gen()
+        slugs = json.loads((self.out / "slugs.json").read_text(encoding="utf-8"))
+        self.assertEqual(slugs["옛종목"], "oldsrock")
+
 
 if __name__ == "__main__":
     unittest.main()

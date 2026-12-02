@@ -1071,9 +1071,10 @@ def generate(data_path: str, out_dir: str, sitemap_path: str, insights_path: str
             path = os.path.join(out_dir, entry, "index.html")
             if not os.path.isfile(path) or entry in current:
                 continue
-            history.append({"loc": f"{SITE}/ipo/{entry}/", "lastmod": (
-                page_data_date(path).isoformat() if page_data_date(path) else None),
-                "changefreq": "yearly", "priority": "0.5"})
+            history.append({"slug": entry, "name": page_stock_name(path),
+                            "loc": f"{SITE}/ipo/{entry}/", "lastmod": (
+                                page_data_date(path).isoformat() if page_data_date(path) else None),
+                            "changefreq": "yearly", "priority": "0.5"})
 
     entries = [{"loc": SITE + "/", "lastmod": ref.isoformat(),
                 "changefreq": "daily", "priority": "1.0"}]
@@ -1104,10 +1105,32 @@ def generate(data_path: str, out_dir: str, sitemap_path: str, insights_path: str
         print(f"sitemap.xml 갱신 — URL {len(entries)}개")
     else:
         print("sitemap.xml 변화 없음")
+
+    # ── slug 표: 화면(app.js)이 종목 카드를 개별 공유할 때 쓰는 {종목명: slug}.
+    # 로마자가 겹쳐 '-2' 가 붙은 폴더까지 실제 주소 그대로라 404 가 나지 않습니다.
+    slug_map = {rec["name"]: rec["slug"] for rec in records}
+    for item in history:
+        if item.get("name"):
+            slug_map.setdefault(item["name"], item["slug"])
+    slug_map = dict(sorted(slug_map.items()))
+    slug_path = os.path.join(out_dir, "slugs.json")
+    slug_body = json.dumps(slug_map, ensure_ascii=False, indent=1) + "\n"
+    old_slugs = None
+    if os.path.exists(slug_path):
+        with open(slug_path, encoding="utf-8") as fp:
+            old_slugs = fp.read()
+    slugs_written = old_slugs != slug_body
+    if slugs_written and not dry_run:
+        with open(slug_path, "w", encoding="utf-8") as fp:
+            fp.write(slug_body)
+    if slugs_written:
+        print(f"slugs.json 갱신 — 종목 {len(slug_map)}개")
+
     if dry_run:
         print("--dry-run: 파일을 쓰지 않았습니다.")
     return {"written": written, "kept": kept, "removed": 0,
-            "records": len(records), "history": len(history), "sitemap": sitemap_written}
+            "records": len(records), "history": len(history), "sitemap": sitemap_written,
+            "slugs": slugs_written}
 
 
 def main() -> int:

@@ -18,12 +18,17 @@ data.json 을 로컬 HTTP 로 띄워 확인합니다(파일 직접 열면 fetch 
   오른쪽 `상장 정보 공유`(ipo.listing.hasListing 일 때, 없으면 `:disabled` + `오늘 상장 없음`).
   두 버튼 44px 이상·같은 줄·같은 폭·글자 잘림 없음·아이콘은 이모지가 아닌 인라인 SVG,
   주 액션은 블루 솔리드·보조 액션은 화이트/1px 실선, 비활성은 커서 default + 흐린 회색 배경,
-  navigator.share 로 {text} 하나만 전달(title·url 필드 없음 = 안드로이드 공유 시트 첫 줄 중복 방지,
-  text 맨 아래에 빈 줄 하나(\n\n) 띄운 공유 URL 포함 = 안드로이드 카카오톡 링크 활성화),
+  navigator.share 로 {text} 하나만 전달(title·url 필드 없음 = 안드로이드 공유 시트 첫 줄 중복 방지),
+  **제목 첫 줄 바로 아래(둘째 줄)에 공유 URL** = 안드로이드 카카오톡 링크 활성화,
   미지원(헤드리스)·AbortError 이외 오류 시 클립보드에 해당 정보 포맷
-  (청약: 📌 {종목} ({M/DD} 16:00 마감 | {M/DD} 청약 마감 | {M/DD} 마감 예정) / * 항목 12개 / ✅ 청약 의견,
-   상장: 📈 {종목} ({M/DD} 상장) / * 항목 7개 — URL 앞 빈 줄 하나, 마지막 줄이 사이트 URL) · 토스트 · 라벨 '복사됐어요' 되돌림,
+  (**[오늘 청약] {종목} → 사이트 URL → 빈 줄 → 📌 {종목} ({M/DD} 16:00 마감 | {M/DD} 청약 마감 | {M/DD} 마감 예정) / * 항목 12개 / ✅ 청약 의견,
+   상장: [오늘 상장] {종목} → URL → 📈 {종목} ({M/DD} 상장) / * 항목 7개**) · 토스트 · 라벨 '복사됐어요' 되돌림,
   AbortError(사용자가 닫음)에는 아무 것도 하지 않음
+- 종목 카드별 공유(.card-share): 오늘 청약·오늘 상장·다가오는 청약 카드마다 작은 `공유` 버튼(24~32px,
+  이모지 아닌 SVG, 카드 오른쪽 끝 안쪽). 누르면 그 종목 1건만 — 제목 아래 그 종목 페이지 URL
+  (`https://ipo.mydon.kr/ipo/{slug}/`, slug 는 ipo/slugs.json) — 이 클립보드/공유 시트로 나가고,
+  그 주소가 로컬 `ipo/{slug}/index.html` 과 200 응답·같은 `<meta name="mydon:stock">` 인지 확인(404 없음).
+  slugs.json 을 끊어도 생성기 규칙으로 같은 주소, 페이지가 없는 종목은 홈 주소로 나감
 - 청약 마감 경계: 마감일 당일 16:00 이전이면 '(M/DD 16:00 마감)', 16:00 이후(포함)에는
   버튼을 그대로 둔 채 '(M/DD 청약 마감)' — '마감'이 두 번 겹치지 않음(브라우저 시각 고정 검증)
 - 공유문 포맷: 풀 필드 mock 2건(빈 줄 구분·정확한 문자열 일치), 값이 없는 항목은 줄 생략,
@@ -818,6 +823,21 @@ def week_empty_day(body):
     return body
 
 
+def stranger_day(body):
+    """아직 종목 페이지가 없는 종목 — 개별 공유는 404 대신 홈으로 보냅니다."""
+    body = json.loads(json.dumps(body))
+    ipo = body.setdefault("ipo", {})
+    ipo["listing"] = {"hasListing": False}
+    ipo["next"] = {}
+    ipo["subscribe"] = [{
+        "name": "테스트미등록종목", "dayBadge": "1일차", "price": "10,000원",
+        "period": "12/01(월)~12/02(화)", "closeDate": "2026-12-02",
+        "closeDateLabel": "12/02", "brokers": "테스트증권", "refund": "12/04(금)",
+        "ipoPrice": "10,000원",
+    }]
+    return body
+
+
 def close_today_day(body):
     """마감일이 오늘(TODAY)인 청약 1건 — closeNote 에 '16:00 마감 완료' 가 적힌 실제 모양.
     16:00 경계 문구를 브라우저 시각만 바꿔 가며 검증할 때 씁니다."""
@@ -996,15 +1016,32 @@ def expected_body(data, now=None):
     return "\n\n".join(share_block(it, is_next, now) for it, is_next in share_items(data))
 
 
+def share_title(label, names):
+    """공유문 첫 줄 — '[오늘 청약] 엔키화이트햇 · 우리투자스팩1호' (app.js shareTitle)."""
+    listed = [str(n).strip() for n in names if n]
+    return f"[{label}] " + (" · ".join(listed) or "공모주")
+
+
+def share_text(title, url, body):
+    """제목 줄 + 링크 한 줄 + 빈 줄 + 본문 (app.js shareText)."""
+    return f"{title}\n{url}\n\n{body}"
+
+
+def expected_title(data):
+    ipo = data.get("ipo") or {}
+    label = "오늘 청약" if ipo.get("subscribe") else "다음 청약"
+    return share_title(label, [it.get("name") for it, _ in share_items(data)])
+
+
 def expected_copy(data, now=None):
     body = expected_body(data, now)
-    return f"{body}\n\n{SITE_URL}" if body else ""
+    return share_text(expected_title(data), SITE_URL, body) if body else ""
 
 
 def expected_share_text(data, now=None):
-    """공유 시트(navigator.share) 로 건네는 text — url 필드 없이 본문 + 빈 줄 + 공유 URL."""
+    """공유 시트(navigator.share) 로 건네는 text — url 필드 없이 제목 줄 + 공유 URL + 본문."""
     body = expected_body(data, now)
-    return f"{body}\n\n{SHARE_URL}" if body else ""
+    return share_text(expected_title(data), SHARE_URL, body) if body else ""
 
 
 # ── 상장 정보 공유문 기대값 (app.js 의 listingBody 와 같은 규칙) ──────────
@@ -1048,12 +1085,11 @@ def listing_band(item):
     return f"{math.floor(n * 0.6):,}원 ~ {n * 4:,}원 (60~400%)"
 
 
-def listing_block(data):
-    ipo = data.get("ipo") or {}
-    l = ipo.get("listing") or {}
-    if not l.get("hasListing") or not str(l.get("name") or "").strip():
+def listing_block_for(l, fallback_date=None):
+    """상장 종목 한 건의 본문 — app.js listingBlock(l, fallbackDate)."""
+    if not str(l.get("name") or "").strip():
         return ""
-    when = mdd(l.get("date") or l.get("listingDate") or ipo.get("date") or "")
+    when = mdd(l.get("date") or l.get("listingDate") or fallback_date or "")
     head = "📈 " + str(l.get("name")).strip() + (f" ({when} 상장)" if when else "")
     bullets = ["* 상장 시각: 09:00 (장 시작 전)"] if listing_pre(l) else []
     for key, label, chg in LISTING_FIELDS:
@@ -1064,21 +1100,69 @@ def listing_block(data):
     return head + ("\n\n" + "\n".join(bullets) if bullets else "")
 
 
+def listing_block(data):
+    ipo = data.get("ipo") or {}
+    l = ipo.get("listing") or {}
+    if not l.get("hasListing"):
+        return ""
+    return listing_block_for(l, ipo.get("date"))
+
+
 def expected_listing_copy(data):
     body = listing_block(data)
-    return f"{body}\n\n{SITE_URL}" if body else ""
+    if not body:
+        return ""
+    name = ((data.get("ipo") or {}).get("listing") or {}).get("name")
+    return share_text(share_title("오늘 상장", [name]), SITE_URL, body)
 
 
 def expected_listing_share_text(data):
     body = listing_block(data)
-    return f"{body}\n\n{SHARE_URL}" if body else ""
+    if not body:
+        return ""
+    name = ((data.get("ipo") or {}).get("listing") or {}).get("name")
+    return share_text(share_title("오늘 상장", [name]), SHARE_URL, body)
+
+
+# ── 종목 카드별 공유 기대값 (app.js cardShareText 와 같은 규칙) ──────────
+# slug 는 생성기(scripts/generate_ipo_pages.py)의 규칙과 ipo/slugs.json 을 그대로 씁니다.
+sys.path.insert(0, str(ROOT / "scripts"))
+from generate_ipo_pages import slugify as page_slugify  # noqa: E402
+
+SLUGS = {}
+_slug_file = ROOT / "ipo" / "slugs.json"
+if _slug_file.exists():
+    SLUGS = json.loads(_slug_file.read_text(encoding="utf-8"))
+
+
+def stock_slug(name):
+    """종목명 → 페이지 slug. 표에 있으면 그 값(로마자 충돌 -2 포함), 없으면 생성기 규칙."""
+    return SLUGS.get(name) or page_slugify(name)
+
+
+def item_share_url(name, share=True):
+    base = f"{SITE_URL}/ipo/{stock_slug(name)}/" if name else f"{SITE_URL}/"
+    return base + ("?utm_source=share" if share else "")
+
+
+def expected_item_copy(item, label, listing=False):
+    body = listing_block_for(item, None) if listing else share_block(item, True)
+    title = share_title(label, [item.get("name")])
+    return share_text(title, item_share_url(item.get("name"), False), body)
+
+
+def expected_item_share_text(item, label, listing=False):
+    body = listing_block_for(item, None) if listing else share_block(item, True)
+    title = share_title(label, [item.get("name")])
+    return share_text(title, item_share_url(item.get("name")), body)
 
 
 async def open_page(browser, inject=None, path=None, init_script=None, mutate=None,
-                    pin=True, clock=None, **ctx_kw):
+                    pin=True, clock=None, block=None, **ctx_kw):
     """pin=True(기본)면 수집일(평일)로 날짜를 고정해 연다 — 실제 요일과 무관하게 평일 화면을 검증.
     pin=False 면 파라미터 없이 실제 KST 날짜로 열어 프로덕션과 같은 동작을 본다.
-    clock(datetime)을 주면 브라우저 시각을 그 시각으로 고정한다(16:00 경계 검증용)."""
+    clock(datetime)을 주면 브라우저 시각을 그 시각으로 고정한다(16:00 경계 검증용).
+    block=[url 패턴] 은 그 요청을 끊습니다(ipo/slugs.json 없이도 동작하는지 확인용)."""
     if path is None:
         path = ""
     if pin and DAY_PARAM not in path:
@@ -1106,6 +1190,12 @@ async def open_page(browser, inject=None, path=None, init_script=None, mutate=No
         # Date.now()·new Date() 만 고정하고 타이머는 그대로 — app.js 는 Date.now()+9h 로 KST 를 봅니다.
         await page.clock.install(time=clock)
         await page.clock.set_fixed_time(clock)
+
+    if block:
+        async def _abort(route):
+            await route.abort()
+        for pat in block:
+            await page.route(pat, _abort)
 
     if inject or mutate:
         async def handler(route):
@@ -1264,6 +1354,9 @@ async def main():
             lines = clip.split("\n")
             results["share_lines"] = len(lines)
             results["share_line_head"] = lines[0]
+            results["share_url_line"] = lines[1] if len(lines) > 1 else ""
+            results["share_blank_line"] = lines[2] if len(lines) > 2 else ""
+            results["share_block_line"] = next((ln for ln in lines if ln.startswith("📌 ")), "")
             results["share_last_line"] = lines[-1]
             results["share_copy_toast"] = await page.inner_text("#toast")
             results["share_copy_label"] = (await page.inner_text("#share-sub .lbl")).strip()
@@ -1277,12 +1370,14 @@ async def main():
             nxt = IPO.get("next") or {}
             listing = (IPO.get("listing") or {})
             results["share_head_ok"] = bool(re.match(
-                r"^📌 \S+ \(\d{1,2}/\d{1,2} (?:\d{2}:\d{2} 마감|청약 마감)", clip))
-            results["share_head_once"] = lines[0].count("마감") == 1
+                r"^\[(?:오늘|다음) 청약\] \S", lines[0]))
+            results["share_head_once"] = results["share_block_line"].count("마감") == 1
             if not (IPO.get("subscribe")) and nxt.get("name"):
                 # 청약 없는 날은 다음 청약을 폴백으로, '마감 예정' 표기
                 results["share_next_fallback"] = (
-                    clip.startswith(f"📌 {nxt['name']} (") and "예정" in lines[0])
+                    lines[0] == f"[다음 청약] {nxt['name']}"
+                    and results["share_block_line"].startswith(f"📌 {nxt['name']} (")
+                    and "예정" in results["share_block_line"])
             else:
                 results["share_next_fallback"] = True
             # 전체 요약·상장·철회 문구는 빠져야 합니다
@@ -1313,12 +1408,15 @@ async def main():
                 results["list_clipboard"] = lclip
                 results["list_expect"] = expected_listing_copy(DATA)
                 results["list_exact"] = lclip == results["list_expect"]
-                results["list_head_ok"] = bool(
-                    re.match(r"^📈 \S+ \(\d{1,2}/\d{1,2} 상장\)$", llines[0]))
+                results["list_head_ok"] = (llines[0].startswith("[오늘 상장] ")
+                                            and bool(re.match(r"^📈 \S+ \(\d{1,2}/\d{1,2} 상장\)$",
+                                                              next((ln for ln in llines
+                                                                    if ln.startswith("📈 ")), ""))))
                 results["list_bullets"] = lclip.count("* ")
                 results["list_last_line"] = llines[-1]
+                results["list_url_line"] = llines[1] if len(llines) > 1 else ""
                 results["list_url_once"] = (lclip.count(SITE_URL) == 1
-                                            and lclip.endswith("\n\n" + SITE_URL))
+                                            and results["list_url_line"] == SITE_URL)
                 results["list_no_subscribe_name"] = not any(
                     str(it.get("name")) in lclip for it, _ in share_items(DATA))
                 results["list_copy_toast"] = await page.inner_text("#toast")
@@ -1347,6 +1445,110 @@ async def main():
                 await page.evaluate("navigator.clipboard.readText()")) == clip
             results["share_fallback_label"] = (
                 await page.inner_text("#share-sub .lbl")).strip()
+
+            # ── 종목 카드별 공유 — 카드 오른쪽 끝 작은 '공유' 버튼 ──────────────
+            # 제목 바로 아래 그 종목 페이지(ipo/{slug}/) URL 이 들어가고, 본문은 그 종목 1건만.
+            subs_today = IPO.get("subscribe") or []
+            list_today = bool((IPO.get("listing") or {}).get("hasListing"))
+            results["card_share_count"] = await page.locator("#sec-ipo .card-share").count()
+            results["card_share_expect_count"] = len(subs_today) + (1 if list_today else 0)
+            results["card_share_ui"] = await page.evaluate("""(() => {
+                const b = document.querySelector('#sec-ipo .card-share');
+                if (!b) return null;
+                const r = b.getBoundingClientRect();
+                const card = b.closest('.hero'), cr = card.getBoundingClientRect();
+                const lbl = b.querySelector('.lbl'), cs = getComputedStyle(b);
+                return {
+                    h: Math.round(r.height), text: b.textContent.replace(/\\s+/g, ' ').trim(),
+                    svg: b.querySelectorAll('svg').length, type: b.getAttribute('type'),
+                    fit: lbl ? lbl.scrollWidth <= lbl.clientWidth + 1 : false,
+                    inside: r.left >= cr.left - 1 && r.right <= cr.right + 1,
+                    right_gap: Math.round(cr.right - r.right),
+                    bg: cs.backgroundColor, cursor: cs.cursor,
+                    aria: b.getAttribute('aria-label') || ''
+                };
+            })()""")
+            first_item = subs_today[0] if subs_today else (IPO.get("listing") or {})
+            first_label = "오늘 청약" if subs_today else "오늘 상장"
+            results["card_first_name"] = first_item.get("name")
+            await page.evaluate("navigator.clipboard.writeText('')")
+            await page.locator("#sec-ipo .card-share").first.click()
+            await page.wait_for_timeout(350)
+            cclip = await page.evaluate("navigator.clipboard.readText()")
+            results["card_clipboard"] = cclip
+            results["card_expect"] = expected_item_copy(first_item, first_label,
+                                                       listing=not subs_today)
+            results["card_exact"] = cclip == results["card_expect"]
+            results["card_title"] = cclip.split("\n")[0] if cclip else ""
+            results["card_url"] = cclip.split("\n")[1] if cclip else ""
+            results["card_url_expect"] = item_share_url(first_item.get("name"), False)
+            results["card_one_block"] = (cclip.count("📌 ") + cclip.count("📈 ")) == 1
+            results["card_no_other_names"] = not any(
+                str(it.get("name")) in cclip for it, _ in share_items(DATA)
+                if str(it.get("name")) != str(first_item.get("name")))
+            results["card_label_after"] = (
+                await page.inner_text("#sec-ipo .card-share .lbl")).strip()
+            await page.wait_for_timeout(1900)
+            results["card_label_back"] = (
+                await page.inner_text("#sec-ipo .card-share .lbl")).strip()
+            # 링크가 실제 페이지(200)이고 그 페이지의 종목명과 같은지 — 로컬 생성본으로 확인
+            slug = stock_slug(first_item.get("name"))
+            results["card_slug_has_page"] = (ROOT / "ipo" / slug / "index.html").exists()
+            resp = await page.request.get(f"{BASE}ipo/{slug}/")
+            results["card_page_status"] = resp.status
+            results["card_page_stock"] = (
+                f'<meta name="mydon:stock" content="{first_item.get("name")}"' in (await resp.text()))
+            await page.locator("#sec-ipo .hero").first.screenshot(
+                path=str(ROOT / "preview-mobile-card-share.png"))
+
+            # 아직 페이지가 없는 종목 — 404 대신 홈 주소로 보냅니다
+            uctx, upage, u_errors = await open_page(browser, mutate=stranger_day)
+            await upage.wait_for_timeout(250)
+            await upage.evaluate("navigator.clipboard.writeText('')")
+            await upage.locator("#sec-ipo .card-share").first.click()
+            await upage.wait_for_timeout(320)
+            uclip = await upage.evaluate("navigator.clipboard.readText()")
+            results["noslug_clipboard"] = uclip
+            results["noslug_url"] = uclip.split("\n")[1] if uclip else ""
+            results["noslug_ok"] = (results["noslug_url"] == SITE_URL + "/"
+                                    and uclip.startswith("[오늘 청약] 테스트미등록종목\n"))
+            results["noslug_errors"] = u_errors
+            await uctx.close()
+
+            # ipo/slugs.json 을 못 받아도 생성기와 같은 규칙으로 주소를 만듭니다(표 없을 때의 폴백)
+            fctx, fpage, f_errors = await open_page(browser, block=["**/ipo/slugs.json*"])
+            await fpage.wait_for_timeout(250)
+            await fpage.evaluate("navigator.clipboard.writeText('')")
+            await fpage.locator("#sec-ipo .card-share").first.click()
+            await fpage.wait_for_timeout(320)
+            fclip = await fpage.evaluate("navigator.clipboard.readText()")
+            results["slugless_url"] = fclip.split("\n")[1] if fclip else ""
+            results["slugless_ok"] = (results["slugless_url"] == results["card_url_expect"])
+            await fctx.close()
+
+            # 전체 일정 탭의 종목 카드 — 다가오는 청약도 그 종목 1건만 공유
+            schctx, schpage, sch_errors = await open_page(browser, path="?tab=schedule")
+            await schpage.wait_for_timeout(300)
+            up_sorted = sorted((IPO.get("upcoming") or {}).get("subscribe") or [],
+                               key=lambda x: str(x.get("start") or "9999"))
+            sch_name = (await schpage.inner_text("#sch-subscribe .sc .sc-name")).strip()
+            sch_item = next((it for it in up_sorted
+                             if str(it.get("name")).strip() == sch_name), None)
+            results["sch_card_name"] = sch_name
+            results["sch_card_share_count"] = await schpage.locator(
+                "#sch-subscribe .card-share").count()
+            results["sch_card_expect_count"] = len(up_sorted)
+            await schpage.evaluate("navigator.clipboard.writeText('')")
+            await schpage.locator("#sch-subscribe .card-share").first.click()
+            await schpage.wait_for_timeout(320)
+            sclip = await schpage.evaluate("navigator.clipboard.readText()")
+            results["sch_card_clipboard"] = sclip
+            results["sch_card_expect"] = expected_item_copy(sch_item, "청약") if sch_item else ""
+            results["sch_card_exact"] = sclip == results["sch_card_expect"]
+            results["sch_card_title"] = sclip.split("\n")[0] if sclip else ""
+            results["sch_card_url"] = sclip.split("\n")[1] if sclip else ""
+            results["sch_card_errors"] = sch_errors
+            await schctx.close()
 
             # ── 상단 4탭: 기본은 오늘 요약, ?tab=schedule / ?tab=insights / ?tab=benefits ──
             results["tabs_visible"] = await page.locator("#tabs").is_visible()
@@ -1901,6 +2103,14 @@ async def main():
                 results["shared_listing_payload"] = await spage.evaluate("window.__shared")
                 results["stub_list_label"] = (
                     await spage.inner_text("#share-listing .lbl")).strip()
+            # 카드별 공유도 공유 시트(text 하나)로 — 그 종목 1건 + 종목 페이지 URL
+            await spage.evaluate("window.__shared = null")
+            if await spage.locator("#sec-ipo .card-share").count():
+                await spage.locator("#sec-ipo .card-share").first.click()
+                await spage.wait_for_timeout(300)
+                results["shared_card_payload"] = await spage.evaluate("window.__shared")
+                results["shared_card_label"] = (
+                    await spage.inner_text("#sec-ipo .card-share .lbl")).strip()
             results["stub_errors"] = s_errors
             await sctx.close()
 
@@ -1954,7 +2164,7 @@ async def main():
             await vpage.wait_for_timeout(350)
             vclip = await vpage.evaluate("navigator.clipboard.readText()")
             results["mock_clipboard"] = vclip
-            results["mock_exact"] = vclip == f"{MOCK_COPY.rstrip()}\n\n{SITE_URL}"
+            results["mock_exact"] = vclip == share_text(share_title("오늘 청약", ["하나에어로다이내믹스", "신영스팩12호"]), SITE_URL, MOCK_COPY.rstrip())
             results["mock_blocks"] = vclip.count("📌 ")
             results["mock_bullets"] = vclip.count("* ")
             results["mock_opinion"] = "✅ 청약 의견: 균등 + 비례 풀청약 추천" in vclip
@@ -1962,7 +2172,7 @@ async def main():
             results["mock_dropped_unknown"] = not any(
                 s in vclip for s in ("미정", "확인 필요", "없음", "None"))
             results["mock_url_once"] = (vclip.count(SITE_URL) == 1
-                                        and vclip.endswith("\n\n" + SITE_URL))
+                                        and vclip.split("\n")[1] == SITE_URL)
             await vpage.locator("#share").screenshot(
                 path=str(ROOT / "preview-mobile-share-full.png"))
             results["sub_errors"] = v_errors
@@ -1982,10 +2192,13 @@ async def main():
                 await bpage.locator("#share-sub").click()
                 await bpage.wait_for_timeout(300)
                 bclip = await bpage.evaluate("navigator.clipboard.readText()")
-                bhead = bclip.split("\n")[0] if bclip else ""
+                blines = bclip.split("\n") if bclip else []
+                bhead = next((ln for ln in blines if ln.startswith("📌 ")), "")
                 bexpect = expected_copy(close_today_day(json.loads(json.dumps(DATA))), when)
                 boundary[tag] = {
                     "head": bhead,
+                    "title": blines[0] if blines else "",
+                    "url": blines[1] if len(blines) > 1 else "",
                     "exact": bclip == bexpect,
                     "expect_head": bexpect.split("\n")[0],
                     "marker_count": bhead.count("마감"),
@@ -2007,7 +2220,7 @@ async def main():
             await npage.wait_for_timeout(300)
             nclip = await npage.evaluate("navigator.clipboard.readText()")
             nexpect = expected_copy(next_only_day(json.loads(json.dumps(DATA))), kst_at(15, 59))
-            results["next_head"] = nclip.split("\n")[0] if nclip else ""
+            results["next_head"] = next((ln for ln in nclip.split("\n") if ln.startswith("📌 ")), "")
             results["next_exact"] = nclip == nexpect
             results["next_expected"] = nexpect.split("\n")[0]
             results["next_errors"] = n_errors
@@ -2046,10 +2259,10 @@ async def main():
             await gpage.wait_for_timeout(350)
             gclip = await gpage.evaluate("navigator.clipboard.readText()")
             results["lmock_clipboard"] = gclip
-            results["lmock_exact"] = gclip == f"{MOCK_LISTING_COPY.rstrip()}\n\n{SITE_URL}"
+            results["lmock_exact"] = gclip == share_text(share_title("오늘 상장", ["하나에어로다이내믹스"]), SITE_URL, MOCK_LISTING_COPY.rstrip())
             results["lmock_bullets"] = gclip.count("* ")
             results["lmock_url_once"] = (gclip.count(SITE_URL) == 1
-                                         and gclip.endswith("\n\n" + SITE_URL))
+                                         and gclip.split("\n")[1] == SITE_URL)
             # 비활성 버튼은 눌러도 복사되지 않음 (이벤트를 직접 보내도 가드가 막음)
             await gpage.evaluate("navigator.clipboard.writeText('')")
             await gpage.locator("#share-sub").dispatch_event("click")
@@ -2081,7 +2294,7 @@ async def main():
             await spage2.locator("#share-listing").click()
             await spage2.wait_for_timeout(350)
             sclip = await spage2.evaluate("navigator.clipboard.readText()")
-            results["lsparse_exact"] = sclip == f"{MOCK_LISTING_SPARSE.rstrip()}\n\n{SITE_URL}"
+            results["lsparse_exact"] = sclip == share_text(share_title("오늘 상장", ["엠비디"]), SITE_URL, MOCK_LISTING_SPARSE.rstrip())
             results["lsparse_dropped"] = not any(
                 s in sclip for s in ("미정", "확인 필요", "None", "undefined"))
             results["sparse_errors"] = s2_errors
@@ -2118,7 +2331,7 @@ async def main():
             await ppage.wait_for_timeout(350)
             pclip = await ppage.evaluate("navigator.clipboard.readText()")
             results["pre_share"] = pclip
-            results["pre_share_exact"] = pclip == f"{MOCK_LISTING_PREMARKET.rstrip()}\n\n{SITE_URL}"
+            results["pre_share_exact"] = pclip == share_text(share_title("오늘 상장", ["하나에어로다이내믹스"]), SITE_URL, MOCK_LISTING_PREMARKET.rstrip())
             results["pre_share_band_once"] = pclip.count("* 가격제한폭:") == 1
             results["pre_share_no_blank"] = not any(
                 ln.strip() == "*" for ln in pclip.split("\n"))
@@ -2132,7 +2345,7 @@ async def main():
             await bpage.locator("#share-listing").click()
             await bpage.wait_for_timeout(350)
             results["pre_band_day_exact"] = (await bpage.evaluate(
-                "navigator.clipboard.readText()")) == f"{MOCK_LISTING_PREMARKET.rstrip()}\n\n{SITE_URL}"
+                "navigator.clipboard.readText()")) == share_text(share_title("오늘 상장", ["하나에어로다이내믹스"]), SITE_URL, MOCK_LISTING_PREMARKET.rstrip())
             results["pre_band_errors"] = b_errors
             await bctx.close()
 
@@ -3203,8 +3416,9 @@ async def main():
         'results["share_lines"] >= 3',
         'results["share_head_ok"]',
         'results["share_head_once"]',
-        'results["share_last_line"] == SITE_URL',
-        'results["share_clipboard"].endswith("\\n\\n" + SITE_URL)',
+        'results["share_url_line"] == SITE_URL',
+        'results["share_blank_line"] == ""',
+        'results["share_block_line"].startswith("📌 ")',
         'results["share_exact"]',
         'results["share_next_fallback"]',
         'results["share_no_summary"]',
@@ -3219,7 +3433,7 @@ async def main():
         'not LIST_TODAY or results["list_exact"]',
         'not LIST_TODAY or results["list_head_ok"]',
         'not LIST_TODAY or results["list_bullets"] == 7',
-        'not LIST_TODAY or results["list_last_line"] == SITE_URL',
+        'not LIST_TODAY or results["list_url_line"] == SITE_URL',
         'not LIST_TODAY or results["list_url_once"]',
         'not LIST_TODAY or results["list_no_subscribe_name"]',
         'not LIST_TODAY or not results["list_privacy_hits"]',
@@ -3319,12 +3533,13 @@ async def main():
         'results["shared_payload"].get("title") is None',   # title 없음 = 안드로이드 공유 시트 첫 줄 중복 방지
         'results["shared_payload"].get("text") == expected_share_text(DATA)',
         'results["shared_payload"].get("text", "").count(SITE_URL) == 1',
-        'results["shared_payload"].get("text", "").endswith("\\n\\n" + SHARE_URL)',
+        'results["shared_payload"].get("text", "").split("\\n")[1] == SHARE_URL',
+        'results["shared_payload"].get("text", "").split("\\n")[0] == expected_title(DATA)',
         'not LIST_TODAY or bool(results["shared_listing_payload"])',
         'not LIST_TODAY or results["shared_listing_payload"].get("url") is None',
         'not LIST_TODAY or results["shared_listing_payload"].get("title") is None',
         'not LIST_TODAY or results["shared_listing_payload"].get("text") == expected_listing_share_text(DATA)',
-        'not LIST_TODAY or results["shared_listing_payload"].get("text", "").endswith("\\n\\n" + SHARE_URL)',
+        'not LIST_TODAY or results["shared_listing_payload"].get("text", "").split("\\n")[1] == SHARE_URL',
         '"복사" in results["share_reject_toast"]',
         'results["share_reject_clipboard"]',
         'not LIST_TODAY or "복사" in results["list_reject_toast"]',
@@ -3342,6 +3557,41 @@ async def main():
         'results["desktop_share_labels"] == ["청약 정보 공유", "상장 정보 공유"]',
         'results["desktop_share_disabled"] == [False, False]',
         'results["desktop_share_fit"]',
+        'results["card_share_count"] == results["card_share_expect_count"]',
+        'results["card_share_count"] >= 1',
+        'results["card_share_ui"]["text"] == "공유"',
+        'results["card_share_ui"]["svg"] == 1',
+        'results["card_share_ui"]["type"] == "button"',
+        '24 <= results["card_share_ui"]["h"] <= 32',
+        'results["card_share_ui"]["fit"]',
+        'results["card_share_ui"]["inside"]',
+        '0 <= results["card_share_ui"]["right_gap"] <= 20',
+        'results["card_share_ui"]["cursor"] == "pointer"',
+        'results["card_first_name"] in results["card_share_ui"]["aria"]',
+        'results["card_exact"]',
+        'results["card_title"] == share_title(first_label, [results["card_first_name"]])',
+        'results["card_url"] == results["card_url_expect"]',
+        'results["card_url"].endswith("/ipo/" + stock_slug(results["card_first_name"]) + "/")',
+        'results["card_one_block"]',
+        'results["card_no_other_names"]',
+        'results["card_label_after"] == "복사됐어요"',
+        'results["card_label_back"] == "공유"',
+        'results["card_slug_has_page"]',
+        'results["card_page_status"] == 200',
+        'results["card_page_stock"]',
+        'results["noslug_url"] == SITE_URL + "/"',
+        'results["noslug_ok"]',
+        'not results["noslug_errors"]',
+        'results["slugless_ok"]',
+        'results["sch_card_share_count"] == results["sch_card_expect_count"]',
+        'results["sch_card_exact"]',
+        'results["sch_card_title"] == share_title("청약", [results["sch_card_name"]])',
+        'results["sch_card_url"].endswith("/ipo/" + stock_slug(results["sch_card_name"]) + "/")',
+        'not results["sch_card_errors"]',
+        'not LIST_TODAY or results["shared_card_payload"].get("url") is None',
+        'results["shared_card_payload"].get("text") == expected_item_share_text(first_item, first_label, listing=not subs_today)',
+        'results["shared_card_payload"].get("text", "").split("\\n")[1] == results["card_url"] + "?utm_source=share"',
+        'results["shared_card_label"] == "공유"',
         'not results["stub_errors"]',
         'not results["reject_errors"]',
         'results["hero_count"] == 1',

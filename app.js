@@ -596,7 +596,8 @@
     var flags = '<span class="flag' + (day ? ' ' + day.cls : '') + '">' + esc(flagText) + '</span>' +
       (listingToday
         ? '<span class="flag is-list-on">오늘 상장 1건</span>'
-        : '<span class="flag is-off">오늘 상장 없음</span>');
+        : '<span class="flag is-off">오늘 상장 없음</span>') +
+      cardShare(s, 'sub', '오늘 청약');
 
     return '<article class="hero">' +
         '<div class="flags">' + flags + '</div>' +
@@ -664,6 +665,7 @@
     return '<article class="hero is-list">' +
         '<div class="flags"><span class="flag is-list">오늘 상장</span>' +
           (badge ? '<span class="flag is-soft">' + esc(badge) + '</span>' : '') +
+          cardShare(l, 'list', '오늘 상장') +
         '</div>' +
         '<div class="hname">' + esc(l.name) +
           (has(l.code) ? '<span class="hmarket">' + esc(l.code) + '</span>' : '') +
@@ -768,6 +770,7 @@
           (has(it.start) ? '<span class="wk-when">' + esc(dayRange(it)) + '</span>' : '') +
           '<b class="wk-name">' + esc(it.name) + '</b>' +
           (it.spac ? '<span class="wk-tag">스팩</span>' : '') +
+          cardShare(it, 'sub', '청약') +
         '</div>' +
         (mid ? '<div class="wk-mid">' + mid + '</div>' : '') +
         (sub.length ? '<div class="wk-sub">' + sub.join(' · ') + '</div>' : '') +
@@ -837,6 +840,7 @@
           '<div class="srow-top">' +
             '<span class="k is-list">직전 영업일(' + esc(when) + ') 상장</span>' +
             '<b>' + esc(l.name) + '</b>' +
+            cardShare(l, 'list', '상장') +
           '</div>' +
           (flow.length ? '<div class="d">' + flow.join(' · ') + '</div>' : '') +
           (facts.length ? '<div class="d">' + facts.join(' · ') + '</div>' : '') +
@@ -1196,6 +1200,7 @@
           (dd ? '<span class="sc-dd' + (dd.cls ? ' ' + dd.cls : '') + '">' + esc(dd.text) + '</span>' : '') +
           '<span class="sc-name">' + esc(item.name) + '</span>' +
           (item.spac ? '<span class="sc-tag">스팩</span>' : '') +
+          cardShare(item, isList ? 'list' : 'sub', isList ? '상장' : '청약') +
         '</div>' +
         '<div class="sc-mid">' +
           '<span class="sc-when">' + esc(when) + '</span>' +
@@ -1536,24 +1541,91 @@
    *   * 상장일 유통물량: …  * 가격제한폭: …  * 한줄 요약: …
    *
    * 값이 없거나 '미정'·'확인 필요'인 항목은 줄을 만들지 않습니다.
-   * navigator.share 가 있으면 공유 시트로 { text } 하나만 넘깁니다 — text 맨 아래에 빈 줄
-   * 하나(\n\n)를 띄우고 공유 URL(utm_source=share)을 직접 넣습니다. url 필드는 넘기지 않습니다
+   *
+   * 본문 맨 위에는 제목 줄 하나와 그 바로 아래 링크 한 줄을 둡니다 —
+   *   [오늘 청약] 엔키화이트햇 · 우리투자스팩1호
+   *   https://ipo.mydon.kr/?utm_source=share
+   *   (빈 줄)
+   *   📌 …
+   * 제목(첫 줄)과 링크를 위에 모아 두면 카톡 미리보기·붙여넣기에서 링크가 먼저 보이고,
+   * 종목 카드의 개별 공유도 같은 모양(제목 → 그 종목 페이지 링크 → 본문)을 씁니다.
+   * navigator.share 가 있으면 공유 시트로 { text } 하나만 넘깁니다. url 필드는 넘기지 않습니다
    * (안드로이드 카카오톡이 url 필드를 링크로 만들지 못하고, iOS 는 text 의 URL 과 url 필드를
    *  두 번 보여 주기 때문입니다).
-   * 미지원(데스크톱 등)이거나 AbortError 이외의 오류면 클립보드 복사본(마지막 줄에 사이트 URL)으로
+   * 미지원(데스크톱 등)이거나 AbortError 이외의 오류면 클립보드 복사본(둘째 줄에 utm 없는 사이트 URL)으로
    * 폴백합니다.
    * title 은 넘기지 않습니다 — 안드로이드 공유 시트가 첫 줄을 'title - text' 로 중복해서
    * 보여 주기 때문입니다(family-morning-brief 와 같은 처리).
    */
   var SITE_URL = 'https://ipo.mydon.kr';
   /* 공유 시트로 넘기는 URL — GA4 유입을 공유 경로로 구분하기 위한 utm 만 붙입니다.
-     공유 시트에는 url 필드 없이 text 본문 맨 아래에 이 URL 을 넣어 보냅니다
-     (안드로이드 카카오톡에서 링크가 활성화되도록). 복사 폴백은 utm 없는 SITE_URL 을 씁니다. */
+     url 필드 없이 text 의 제목 줄 바로 아래(둘째 줄)에 이 URL 을 넣습니다
+     (안드로이드 카카오톡에서 링크가 활성화되도록). 복사 폴백은 utm 없는 주소를 씁니다. */
   var SHARE_URL = SITE_URL + '/?utm_source=share';
   var subText = '';
   var subPayload = null;
   var listText = '';
   var listPayload = null;
+
+  /* 종목별 페이지 slug 표 — scripts/generate_ipo_pages.py 가 ipo/slugs.json 으로 만들어 둔
+     {종목명: slug} 를 그대로 씁니다. 로마자가 겹쳐 '-2' 가 붙은 폴더까지 실제와 100% 같습니다.
+     표를 못 받았을 때만 생성기와 같은 규칙으로 계산하고, 표에 없는 종목은 홈으로 보냅니다(404 방지). */
+  var SLUGS = null;
+
+  /* 국어의 로마자 표기(간이) — scripts/generate_ipo_pages.py 의 romanize_ko·slugify 와 같은 규칙.
+     표(ipo/slugs.json)를 못 받은 경우의 폴백으로만 씁니다. */
+  var SLUG_CHO = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+  var SLUG_JUNG = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe',
+    'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
+  var SLUG_JONG = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'p', 'l', 'l', 'p',
+    'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
+
+  function slugifyKo(name) {
+    var s = String(name == null ? '' : name), raw = '', i, ch;
+    for (i = 0; i < s.length; i++) {
+      var code = s.charCodeAt(i);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        var n = code - 0xAC00;
+        raw += SLUG_CHO[Math.floor(n / 588)] + SLUG_JUNG[Math.floor((n % 588) / 28)] +
+          SLUG_JONG[n % 28];
+      } else {
+        raw += s.charAt(i);
+      }
+    }
+    raw = raw.toLowerCase();
+    var kept = '';
+    for (i = 0; i < raw.length; i++) {
+      ch = raw.charAt(i);
+      kept += (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') ? ch : '-';
+    }
+    var slug = kept.replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+    slug = slug.slice(0, 80).replace(/-+$/, '');
+    return slug || 'stock';
+  }
+
+  /* 종목명 → 페이지 주소. share=true 면 GA4 유입 구분용 utm 을 붙입니다. */
+  function stockUrl(name, share) {
+    var slug = '';
+    if (SLUGS) {
+      slug = Object.prototype.hasOwnProperty.call(SLUGS, name) ? SLUGS[name] : '';
+    } else {
+      slug = slugifyKo(name);
+    }
+    var base = slug ? SITE_URL + '/ipo/' + slug + '/' : SITE_URL + '/';
+    return share ? base + '?utm_source=share' : base;
+  }
+
+  /* 제목 줄 — '[오늘 청약] 엔키화이트햇 · 우리투자스팩1호' */
+  function shareTitle(label, names) {
+    var list = (names || []).filter(function (n) { return has(n); })
+      .map(function (n) { return String(n).trim(); }).join(' · ');
+    return '[' + label + '] ' + (list || '공모주');
+  }
+
+  /* 제목 줄 + 링크 한 줄 + 빈 줄 + 본문 */
+  function shareText(title, url, body) {
+    return title + '\n' + url + '\n\n' + body;
+  }
 
   /* 공유문 순서·라벨 (data.json 필드명 → 사람이 읽는 이름) */
   var SHARE_FIELDS = [
@@ -1732,13 +1804,10 @@
     return c ? v + ' (' + c + ')' : v;
   }
 
-  /* 상장 정보 공유문 — ipo.listing 이 오늘 상장이 아니면 빈 문자열 */
-  function listingBody(d) {
-    var ipo = (d && d.ipo) || {};
-    var l = ipo.listing;
-    if (!l || !l.hasListing || !has(l.name)) return '';
-    var when = mdd(l.date || l.listingDate || ipo.date || '');
-    var head = '📈 ' + String(l.name).trim() + (when ? ' (' + when + ' 상장)' : '');
+  /* 상장 종목 한 건 — 제목 / 항목 (fallbackDate: data.json 의 ipo.date) */
+  function listingBlock(l, fallbackDate) {
+    var when = mdd(l.date || l.listingDate || fallbackDate || '');
+    var head = '📈 ' + String(l.name == null ? '' : l.name).trim() + (when ? ' (' + when + ' 상장)' : '');
 
     var bullets = [];
     /* 장 시작 전 — 시초·종가가 없어 아래에 가격 줄이 없으므로 상장 시각을 먼저 적습니다 */
@@ -1750,6 +1819,14 @@
       if (v) bullets.push('* ' + f[1] + ': ' + v);
     });
     return bullets.length ? head + '\n\n' + bullets.join('\n') : head;
+  }
+
+  /* 상장 정보 공유문 — ipo.listing 이 오늘 상장이 아니면 빈 문자열 */
+  function listingBody(d) {
+    var ipo = (d && d.ipo) || {};
+    var l = ipo.listing;
+    if (!l || !l.hasListing || !has(l.name)) return '';
+    return listingBlock(l, ipo.date);
   }
 
   /* 버튼 상태 — payload 가 없으면 이유 라벨을 단 비활성 버튼으로 */
@@ -1773,19 +1850,60 @@
   }
 
   function setShare(d) {
+    var ipo = (d && d.ipo) || {};
     var body = shareBody(d);
-    /* 복사 폴백 — 본문 맨 아래에 빈 줄 하나 띄우고 사이트 URL */
-    subText = body ? body + '\n\n' + SITE_URL : '';
-    /* 공유 시트 — title·url 없이 text 하나만. 본문 맨 아래에 빈 줄 하나 띄우고 공유 URL 을
-       직접 넣어야 안드로이드 카카오톡에서 링크가 활성화됩니다(첫 줄 title 중복도 방지). */
-    subPayload = body ? { text: body + '\n\n' + SHARE_URL } : null;
+    var items = shareItems(d);
+    /* 제목은 오늘 청약 종목들, 오늘 청약이 없어 다음 청약을 보여 줄 때만 '다음 청약' */
+    var label = (ipo.subscribe || []).length ? '오늘 청약' : '다음 청약';
+    var title = shareTitle(label, items.map(function (it) { return it.item.name; }));
+    /* 복사 폴백 — 제목 바로 아래 사이트 URL(utm 없음) */
+    subText = body ? shareText(title, SITE_URL, body) : '';
+    /* 공유 시트 — title·url 없이 text 하나만. 제목 바로 아래에 공유 URL 을 직접 넣어야
+       안드로이드 카카오톡에서 링크가 활성화됩니다(첫 줄 title 중복도 방지). */
+    subPayload = body ? { text: shareText(title, SHARE_URL, body) } : null;
 
     var lbody = listingBody(d);
-    listText = lbody ? lbody + '\n\n' + SITE_URL : '';
-    listPayload = lbody ? { text: lbody + '\n\n' + SHARE_URL } : null;
+    var ltitle = lbody ? shareTitle('오늘 상장', [ipo.listing && ipo.listing.name]) : '';
+    listText = lbody ? shareText(ltitle, SITE_URL, lbody) : '';
+    listPayload = lbody ? { text: shareText(ltitle, SHARE_URL, lbody) } : null;
 
     shareReady($('share-sub'), subPayload, '청약 정보 공유', '오늘 청약 없음');
     shareReady($('share-listing'), listPayload, '상장 정보 공유', '오늘 상장 없음');
+  }
+
+  /* ── 종목 카드별 공유 ──────────────────────
+   * 카드마다 작은 '공유' 버튼(.card-share)을 두고, 누르면 그 종목 한 건만 담은 공유문을
+   * 제목 바로 아래 그 종목 페이지 URL(ipo/{slug}/?utm_source=share)과 함께 보냅니다.
+   * 카드가 다시 그려져도 버튼이 가리키는 종목을 잃지 않도록 목록에 쌓아 두고 인덱스로 찾습니다. */
+  var CARD_ITEMS = [];
+  var CARD_SHARE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
+    ' stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>';
+
+  /* kind: 'sub'(청약) | 'list'(상장), label: 제목에 쓸 이름표 */
+  function cardShare(item, kind, label) {
+    if (!item || !has(item.name)) return '';
+    var i = CARD_ITEMS.push({ item: item, listing: kind === 'list', label: label }) - 1;
+    return '<button type="button" class="card-share" data-share-card="' + i + '"' +
+      ' data-label="공유"' +
+      ' aria-label="' + esc(String(item.name).trim() + ' ' + label + ' 정보 공유하기') + '"' +
+      ' title="이 종목만 공유">' +
+      '<span class="ico" aria-hidden="true">' + CARD_SHARE_ICON + '</span>' +
+      '<span class="lbl">공유</span></button>';
+  }
+
+  /* 카드 한 종목의 공유문 — 제목 바로 아래 그 종목 페이지 URL */
+  function cardShareText(entry) {
+    var item = entry.item || {};
+    var name = String(item.name == null ? '' : item.name).trim();
+    var body = entry.listing ? listingBlock(item) : shareBlock(item, true);
+    var title = shareTitle(entry.label, [name]);
+    return {
+      copy: shareText(title, stockUrl(name, false), body),
+      payload: { text: shareText(title, stockUrl(name, true), body) },
+      url: stockUrl(name, true),
+      what: entry.listing ? '상장 정보' : '청약 정보'
+    };
   }
 
   /* 버튼 라벨을 잠깐 바꿔 복사 피드백 */
@@ -1810,6 +1928,37 @@
       flashLabel(btn, '복사됐어요');
     });
   }
+
+  /* 종목 카드의 '공유' — 그 종목 1건만. 공유 시트가 없거나 실패하면 같은 버튼이 복사로 폴백 */
+  document.addEventListener('click', function (e) {
+    var cbtn = e.target.closest ? e.target.closest('.card-share') : null;
+    if (!cbtn) return;
+    var entry = CARD_ITEMS[Number(cbtn.getAttribute('data-share-card'))];
+    if (!entry) return;
+    var s = cardShareText(entry);
+    if (!s.payload || !s.payload.text) return;
+
+    if (typeof gtag === 'function') {
+      gtag('event', 'share_click', {
+        share_type: entry.listing ? 'listing' : 'subscribe', share_scope: 'item'
+      });
+    }
+
+    if (!navigator.share) { shareFallback(cbtn, s.copy, '이 종목 정보'); return; }
+    var cp;
+    try {
+      cp = navigator.share(s.payload);
+    } catch (err) {
+      shareFallback(cbtn, s.copy, '이 종목 정보');
+      return;
+    }
+    if (cp && cp.then) {
+      cp.then(function () { /* 공유 시트로 넘겼어요 */ }, function (err) {
+        if (err && err.name === 'AbortError') return;  /* 사용자가 닫음 — 조용히 */
+        shareFallback(cbtn, s.copy, '이 종목 정보', '공유가 안 돼서 이 종목 정보를 복사했어요');
+      });
+    }
+  });
 
   document.addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('#share .share-btn') : null;
@@ -2321,6 +2470,12 @@
     .then(function (r) { return r.ok ? r.json() : null; })
     .catch(function () { return null; });
 
+  /* 종목명 → ipo/{slug} 표. 없어도 화면은 그대로 뜨고(생성기와 같은 규칙으로 계산),
+     받은 표에 없는 종목만 홈으로 보냅니다. */
+  var pSlugs = fetch('ipo/slugs.json' + stamp)
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .catch(function () { return null; });
+
   fetch('insights.json' + stamp)
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(renderInsights)
@@ -2332,9 +2487,10 @@
     .then(renderMarket)
     .catch(function () { renderMarket(null); });
 
-  Promise.all([pData, pFeeds])
+  Promise.all([pData, pFeeds, pSlugs])
     .then(function (res) {
       FEEDS = res[1];
+      SLUGS = (res[2] && typeof res[2] === 'object') ? res[2] : null;
       render(res[0]);
     })
     .catch(fail);

@@ -65,6 +65,9 @@
 순서대로, 오늘 청약이 없으면 `ipo.next`(다음 청약)를 같은 포맷으로 만듭니다.
 
 ```
+[오늘 청약] 하나에어로다이내믹스 · 신영스팩12호
+https://ipo.mydon.kr   ← 복사본은 사이트 URL / 공유 시에는 ?utm_source=share URL
+
 📌 {종목명} ({M/DD} 마감[ 예정])
 
 * 공모가: 5,700원
@@ -81,18 +84,19 @@
 * 상장일: 11/20
 
 ✅ 청약 의견: 균등 + 비례 풀청약 추천
-
-https://ipo.mydon.kr   ← 복사본은 사이트 URL / 공유 시에는 ?utm_source=share URL
 ```
 
+- **제목(첫 줄) 바로 아래에 링크 한 줄**을 두고, 그다음 빈 줄부터 종목별 내용이 이어집니다.
+  제목은 `[오늘 청약] {종목명}`(여러 개면 ` · `로 연결)이고, 오늘 청약이 없어 `ipo.next`를
+  내보내는 날만 `[다음 청약]`입니다. 카톡에서 링크가 맨 위에 보여 눌러 들어오기 쉽습니다.
 - 종목이 여러 개면 빈 줄 하나로 구분해 이어 붙입니다.
 - 항목은 위 **순서와 라벨 그대로** 나가고, 값이 비었거나 `미정`·`확인 필요`로 적힌 항목은
   **줄을 만들지 않습니다**(숫자를 지어내지 않음). 그래서 수요예측 전 종목은 공모가·주관사·환불일
   정도만 나옵니다.
 - `청약 의견`(`opinion`)도 없으면 `✅` 줄을 뺍니다.
-- 클립보드 복사본은 본문 맨 아래에 빈 줄 하나(`\n\n`)를 띄우고 마지막 줄에 사이트 URL이 붙습니다.
-  `navigator.share`는 `title`·`url` 필드 없이 `{ text }` 하나만 넘기고, `text` 맨 아래에
-  같은 방식으로 공유 URL(`https://ipo.mydon.kr/?utm_source=share`)을 직접 넣습니다. 안드로이드 카카오톡이 `url`
+- 클립보드 복사본은 제목 바로 아래(둘째 줄)에 사이트 URL(`https://ipo.mydon.kr`)을 넣습니다.
+  `navigator.share`는 `title`·`url` 필드 없이 `{ text }` 하나만 넘기고, 같은 자리에
+  공유 URL(`https://ipo.mydon.kr/?utm_source=share`)을 직접 넣습니다. 안드로이드 카카오톡이 `url`
   필드를 링크로 만들지 못해 링크가 비활성으로 보이던 문제를 이렇게 막고, iOS에서도 링크가 두 번
   보이지 않습니다.
 - 버튼은 **두 개 고정**(`청약 정보 공유` | `상장 정보 공유`, 2열 그리드·높이 44px 이상)입니다.
@@ -107,6 +111,9 @@ https://ipo.mydon.kr   ← 복사본은 사이트 URL / 공유 시에는 ?utm_so
 `ipo.listing.hasListing` 이 `true`인 날에만 나갑니다(오늘 상장 종목 1건).
 
 ```
+[오늘 상장] 하나에어로다이내믹스
+https://ipo.mydon.kr   ← 복사본은 사이트 URL / 공유 시에는 ?utm_source=share URL
+
 📈 {종목명} ({M/DD} 상장)
 
 * 공모가: 5,700원
@@ -116,8 +123,6 @@ https://ipo.mydon.kr   ← 복사본은 사이트 URL / 공유 시에는 ?utm_so
 * 상장일 유통물량: 17.30% (약 175억)
 * 가격제한폭: 3,420원 ~ 22,800원 (60~400%)
 * 한줄 요약: 장 초반 +98% 급등 후 마감 · 12/5 15일 확약 물량 주의
-
-https://ipo.mydon.kr   ← 복사본은 사이트 URL / 공유 시에는 ?utm_source=share URL
 ```
 
 **장 시작 전(07:30~09:00, 시초가 전)** 에는 시초가·종가 줄이 아예 없으므로 그 앞에 상장 시각을 적고,
@@ -140,7 +145,27 @@ https://ipo.mydon.kr   ← 복사본은 사이트 URL / 공유 시에는 ?utm_so
 - `openPrice`·`closePrice`·`earlyPrice` 가 모두 비어 있으면 **장 시작 전**으로 보고
   `* 상장 시각: 09:00 (장 시작 전)` 한 줄과, `priceBand` 가 비었을 때만 공모가에서 계산한 가격제한폭을 넣습니다
   (계산값은 `app.js` `bandText` · `check_render.py` `listing_band` 가 같은 규칙).
-- 공유 시트 `text`에는 URL을 넣지 않고 `url` 필드로 넘깁니다(미리보기 중복 방지).
+- 공유 시트 `text`에는 `title`·`url` 필드를 넣지 않고, 제목 바로 아래 줄에 URL을 직접 넣습니다(미리보기 중복 방지).
+
+#### 종목 카드 공유(`.card-share`)
+
+오늘 청약·오늘 상장·다가오는 청약·직전 영업일 상장 카드의 오른쪽 끝에 작은 `공유` 버튼(pill, 높이 24~26px)이 붙습니다.
+누르면 **그 종목 1건만** 담은 공유문을 그 종목의 SEO 페이지 주소와 함께 내보냅니다.
+
+```
+[오늘 청약] 엔키화이트햇
+https://ipo.mydon.kr/ipo/enkihwaiteuhaet/   ← 공유 시에는 ?utm_source=share
+
+📌 엔키화이트햇 (12/02 16:00 마감)
+…
+```
+
+- 제목표는 카드 위치에 따라 `[오늘 청약]` · `[오늘 상장]` · `[청약]` · `[상장]`입니다.
+- 링크는 `https://ipo.mydon.kr/ipo/{slug}/` — slug 는 `ipo/slugs.json`(생성기가 만드는 `종목명 → 폴더` 표)을
+  그대로 씀니다. 표를 못 받으면 `generate_ipo_pages.py` 와 같은 로마자 규칙으로 계산하고,
+  표에 없는 종목(아직 페이지가 없는 종목)은 404 대신 `https://ipo.mydon.kr/` 로 보냅니다.
+- 클릭 시 `navigator.share({ text })`, 미지원·오류면 같은 버튼이 복사로 폴백합니다(라벨 `복사됐어요`).
+- GA4 에는 `share_click` 이벤트의 `share_type`(subscribe/listing)과 `share_scope: 'item'` 으로 남깁니다.
 
 ### 청약 정보 필드(`ipo.subscribe[]` · `ipo.next`)
 
@@ -373,7 +398,7 @@ BROWSABLE 딥링크가 확인된 앱(2026-11-21 기준 — 근거는 `handoffs/�
 | `manifest.webmanifest` | `name` `마이돈 — 오늘의 공모주 1분 요약` · `short_name` `마이돈 공모주` · `start_url`/`scope` `/` · `display` `standalone` · `background_color` `#f4f6f8` · `theme_color` `#3182f6` · 아이콘 192·512(`purpose: any`) |
 | `sw.js` | 설치 조건용 fetch 핸들러 하나. **network-first(사실상 패스스루)** 이고 `caches.open`/`addAll`/`cache.put` 을 쓰지 않는다 — 옛 HTML·`data.json` 이 기기에 고정되면 하루 종일 어제 요약이 뜨기 때문. 오프라인일 때만 안내 한 장을 돌려준다 |
 | `icons/icon-192.png` · `icons/icon-512.png` · `icons/apple-touch-icon.png` | `#3182f6` 꽉 찬 배경 + 흰 막대 3개(헤더 브랜드 마크와 같은 모양). 글자를 넣지 않아 작은 크기에서도 깨지지 않는다 — `python3 scripts/generate_icons.py` 로 다시 만든다 |
-| `_headers` | `/manifest.webmanifest`·`/sw.js` 는 60초(`must-revalidate`), `/icons/*` 는 7일 캐시 |
+| `_headers` | `/`·`/index.html`·`/app.js`·`/styles.css`·`/data.json`·`/ipo/slugs.json` 는 60초(`must-revalidate`), `/manifest.webmanifest`·`/sw.js` 도 60초, `/icons/*` 는 7일 캐시 |
 
 화면에는 `오늘 요약` 탭 하단(`.ben-link` 아래·`블로그 배너 퍼가기` 위)에 **얇은 한 줄**로만 둡니다.
 
@@ -433,6 +458,9 @@ python3 -m unittest discover -s scripts -p "test_*.py"   # 테스트(생성기 4
 
 - **주소**: `https://ipo.mydon.kr/ipo/{slug}/` — slug 는 종목명을 국어의 로마자 표기로 바꾼 ASCII
   (`엔키화이트햇` → `enkihwaiteuhaet`). 표기가 같은 다른 종목이 생기면 `-2` 를 붙입니다.
+- **slug 표**: 생성기가 `ipo/slugs.json`(`{"엔키화이트햇": "enkihwaiteuhaet", …}`)을 함께 씁니다.
+  화면(`app.js`)은 종목 카드의 개별 공유 주소를 이 표에서 바로 꺼내 써서, 로마자 충돌로 `-2` 가 붙은
+  폴더까지 실제 주소와 100% 같게 만듭니다(표가 없으면 같은 규칙으로 계산, 표에 없는 종목은 홈으로).
 - **히스토리 보존**: 이번 `data.json` 에 없는 과거 종목 폴더는 **지우지 않습니다**(검색 유입 404 방지).
   그 페이지는 `sitemap.xml` 에도 남고, `lastmod` 는 페이지에 박힌 기준일(`meta name="mydon:data-date"`)을 그대로 씁니다.
 - **바이트 동일**: 같은 `data.json`·`insights.json` 이면 결과 HTML 이 완전히 같아 커밋이 생기지 않습니다.
@@ -482,11 +510,20 @@ python3 check_render.py
 **정보 공유 바(`.share`)** 도 함께 검사합니다. 히어로와 철회·출처 사이 위치, **2버튼 고정**
 (`청약 정보 공유` | `상장 정보 공유`)의 2열 그리드(같은 줄·같은 폭·높이 44px 이상·글자 잘림 없음),
 왼쪽 `--sun-soft`/`--sun`·오른쪽 `--blue-soft`/`--blue` 색,
-`navigator.share` 로 `{ text }` 전달(`text` 맨 아래 빈 줄 뒤 공유 URL 포함 · `title`·`url` 필드 없음 · 카카오톡 링크 활성화),
+`navigator.share` 로 `{ text }` 전달(제목 첫 줄 바로 아래 공유 URL · `title`·`url` 필드 없음 · 카카오톡 링크 활성화),
 미지원(헤드리스)·`AbortError` 이외 오류 시 같은 버튼이 **각 포맷과 정확히 일치하는**
 클립보드(현재 `data.json` 기준 기대값과 문자열 동일 · URL 1회 · 개인정보 0건)로 폴백하며
 토스트와 라벨 `복사됐어요` 되돌림까지 동작하는지, `AbortError`(사용자가 닫음)에는 조용한지 —
 모바일·다크·데스크톱에서 확인합니다.
+
+**종목 카드 공유(`.card-share`)** 도 검사합니다. 오늘 청약·오늘 상장·다가오는 청약 카드마다 버튼이
+1개씩(카드 수와 같음), 높이 24~32px·이모지 아닌 인라인 SVG·`공유` 두 글자·카드 오른쪽 끝에서 주지 말고 안쪽,
+글자 잘림 없음, `aria-label` 에 종목명과 제목표 포합. 누르면 **그 종목 1건만** 담은 문장이
+제목(`[오늘 청약] {종목}`) · 둘째 줄 그 종목 페이지 주소(`/ipo/{slug}/`) · 빈 줄 · `📌` 본문 순서로
+클립보드에 들어가고, 그 주소가 **로컬 `ipo/{slug}/index.html` 과 `200` 응답**이며 페이지의
+`<meta name="mydon:stock">` 도 같은 종목인지 확인합니다(404 없음). `ipo/slugs.json` 요청을 끊어도 생성기와 같은 규칙으로
+같은 주소가 나오고, 페이지가 없는 종목 mock 은 홈(`https://ipo.mydon.kr/`)으로 나가는지,
+공유 시트 스텁에는 카드 문장이 그대로 `{ text }` 로 가는지도 검사합니다.
 
 풀 필드 mock 2건(12항목 + 청약 의견, 빈 줄 구분, 값이 빠진 종목)으로 청약 공유문을,
 상장 mock 3건(7항목 · 값이 빠진 종목 · **장 시작 전 상장 예정**)으로 상장 공유문을 **고정 문자열과 대조**하고,
