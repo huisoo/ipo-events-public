@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-02",
-  "updatedAt": "2026-12-03T09:10:18+09:00",
+  "updatedAt": "2026-12-03T15:21:00+09:00",
   "windowDays": 14,
   "indices": [
     {
@@ -133,8 +133,8 @@
       "name": "신영스팩12호",
       "date": "2026-12-03",
       "ipoPrice": 2000,
-      "open": null,
-      "openChange": null,
+      "open": 2400,
+      "openChange": 20.0,
       "close": null,
       "closeChange": null,
       "spac": true
