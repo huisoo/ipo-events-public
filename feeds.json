@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-03T15:21:00+09:00",
+ "updated_at": "2026-12-03T17:58:31+09:00",
  "channels": [
   {
    "name": "공모주한잔",
@@ -143,7 +143,7 @@
     "period": "2026.12.01~12.02",
     "price_fixed": "16,500",
     "price_band": "13,000~16,500",
-    "competition": "",
+    "competition": "523.63:1",
     "brokers": "신영증권"
    },
    {
@@ -151,7 +151,7 @@
     "period": "2026.12.02~12.03",
     "price_fixed": "2,000",
     "price_band": "2,000~2,000",
-    "competition": "",
+    "competition": "145.33",
     "brokers": "우리투자증권"
    },
    {
