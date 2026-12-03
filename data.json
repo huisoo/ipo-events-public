@@ -1,51 +1,20 @@
 {
-  "date": "2026-12-02",
-  "dateLabel": "2026년 12월 2일 수요일",
-  "updatedLabel": "07:45",
+  "date": "2026-12-03",
+  "dateLabel": "2026년 12월 3일 목요일",
+  "updatedLabel": "09:12",
   "draft": false,
-  "draftNote": "공모주 07:45 기준 · 증권사 혜택 11/21 확인",
+  "draftNote": "공모주 09:12 기준 · 증권사 혜택 11/21 확인",
   "benefitsAsOf": "2026-11-21",
   "ipo": {
-    "date": "2026-12-02",
-    "dateLabel": "2026년 12월 2일 수요일",
-    "updatedAt": "2026-12-02T07:45:00+09:00",
-    "updatedLabel": "07:45",
+    "date": "2026-12-03",
+    "dateLabel": "2026년 12월 3일 목요일",
+    "updatedAt": "2026-12-03T09:12:30+09:00",
+    "updatedLabel": "09:12",
     "subscribe": [
-      {
-        "name": "엔키화이트햇",
-        "market": "코스닥 · 오펜시브 보안",
-        "dayBadge": "2일차 · 마감",
-        "price": "16,500원",
-        "priceNote": "밴드 상단 확정",
-        "period": "12/1(화) ~ 12/2(수)",
-        "brokers": "신영증권",
-        "refund": "12/04(금)",
-        "listing": "12/11(금) 예정",
-        "minEqual": {
-          "shares": "50주",
-          "deposit": "412,500원",
-          "basis": "신영증권 최소 50주 × 16,500원 × 증거금률 50%"
-        },
-        "closeDate": "2026-12-02",
-        "closeDateLabel": "12/02",
-        "closeNote": "",
-        "ipoPrice": "16,500원",
-        "lockupRate": "1.78%",
-        "marketCap": "1,749억",
-        "minSubscription": "50주 / 412,500원",
-        "fee": "2,000원",
-        "equalShares": "21.3만 주",
-        "expectedProRata": "",
-        "proRata10Shares": "",
-        "fullSubscription": "1억 4,025만 원",
-        "refundDate": "12/04",
-        "listingDate": "12/11",
-        "opinion": "균등만 청약 · 비례 패스 (2일차 마감 · 최종 경쟁률은 16시 이후 공개)"
-      },
       {
         "name": "우리투자스팩1호",
         "market": "코스닥 · 스팩(기업인수목적)",
-        "dayBadge": "1일차",
+        "dayBadge": "2일차 · 마감",
         "price": "2,000원",
         "priceNote": "단일가 확정",
         "period": "12/2(수) ~ 12/3(목)",
@@ -71,7 +40,7 @@
         "fullSubscription": "2억 4,000만 원 (온라인 12만주)",
         "refundDate": "12/07",
         "listingDate": "12/14",
-        "opinion": "균등 무난 · 기관 1,150:1, 스팩은 2024년 이후 97%가 시초가 공모가 상회"
+        "opinion": "균등 무난 · 1일차 경쟁률 1:1(비례 1.05:1), 오늘 16시 마감"
       }
     ],
     "cancelled": [
@@ -82,37 +51,40 @@
       }
     ],
     "listing": {
-      "hasListing": false
+      "hasListing": true,
+      "name": "신영스팩12호",
+      "date": "2026-12-03",
+      "brokers": "신영증권",
+      "ipoPrice": "2,000원",
+      "openPrice": "2,400원",
+      "openChange": "+20%",
+      "closePrice": "",
+      "closeChange": "",
+      "lockupRate": "13.54%",
+      "floatSummary": "88.36% (약 112.3억)",
+      "priceBand": "1,200원 ~ 8,000원 (60~400%)",
+      "shareSummary": "스팩 단독 상장 · 상장 첫날 VI 미적용",
+      "points": [
+        "물량·확약: 첫날 유통 88.36%(약 112.3억) · 최종 확약 13.54%",
+        "주의할 점: 청약 최종 비례 506.49:1 · 6개월 확약(63.4만 주) 외 전량 유통"
+      ],
+      "earlyPrice": "2,450원",
+      "earlyChange": "+22.50%",
+      "code": "0231Y0",
+      "market": "코스닥"
     },
     "hanjan": {
-      "channel": "공모주한잔",
-      "channelUrl": "https://www.youtube.com/@공모주한잔",
-      "items": [
-        {
-          "name": "엔키화이트햇",
-          "equal": "청약",
-          "proportional": "패스",
-          "video": {
-            "title": "[오늘의 공모주] 엔키화이트햇 (정보보안 테마가 살렸다!)",
-            "url": "https://www.youtube.com/watch?v=o5tCGaqzdIw",
-            "date": "2026-11-30"
-          }
-        }
-      ],
-      "note": "기관 933:1·확약 1.78%는 무난하지만 상장일 유통 664억이 부담 — 비례는 건너뛰고 균등만 짧게 하라고 했어요. 유사 조건 시초 수익확률 72%·평균 +41%지만 최근 수급이 나빠 기대치는 낮춰 잡으라고 합니다.",
-      "video": {
-        "title": "[오늘의 공모주] 엔키화이트햇 (정보보안 테마가 살렸다!)",
-        "url": "https://www.youtube.com/watch?v=o5tCGaqzdIw",
-        "date": "2026-11-30"
-      }
+      "equal": "영상 없음",
+      "proportional": "영상 없음",
+      "note": "오늘 청약(우리투자스팩1호) 분석 영상 미업로드",
+      "channelUrl": "https://www.youtube.com/@공모주한잔"
     },
     "gongmorin": {
-      "channel": "공모주투자의법칙(공주)",
       "channelUrl": "https://www.youtube.com/@공모주투자의법칙",
-      "note": "엔키화이트햇·우리투자스팩1호 분석·종합점수 영상 미업로드(최신 11/20 하나에어로다이내믹스 상장일) · 12/2 [공모주 경쟁률] 라이브도 미개시",
       "live": {
-        "on": true,
-        "url": "https://www.youtube.com/@공모주투자의법칙/streams"
+        "on": false,
+        "url": "https://www.youtube.com/@공모주투자의법칙/streams",
+        "label": "공모주린이 라이브 탭"
       }
     },
     "next": {
@@ -511,5 +483,6 @@
     "\"혜택\" 탭의 증권사·금융 혜택은 계좌를 만든 뒤 앱·홈페이지에서 이벤트를 직접 신청해야 지급되는 경우가 많아요. 개설 직후 신청 화면까지 확인하세요.",
     "이벤트의 혜택·마감일·보상 한도는 각 사 사정으로 예고 없이 바뀔 수 있으니 가입 전 공식 페이지에서 확인하세요.",
     "마감일이 지난 이벤트는 화면에서 자동으로 숨겨집니다."
-  ]
+  ],
+  "updatedAt": "2026-12-03T09:12:30+09:00"
 }
