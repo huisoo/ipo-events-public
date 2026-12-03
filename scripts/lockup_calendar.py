@@ -699,10 +699,20 @@ def merge_stocks(previous: dict, fresh: dict, today: dt.date) -> tuple[dict, boo
             keep["stale"] = True
             merged[name] = keep
             continue
+        if old and _same_stock(old, new):
+            merged[name] = old          # fetchedAt 만 다른 경우 — 파일을 바꾸지 않습니다(커밋 노이즈 방지)
+            continue
         merged[name] = new
     changed = json.dumps(before, sort_keys=True, ensure_ascii=False) != json.dumps(
         merged, sort_keys=True, ensure_ascii=False)
     return merged, changed
+
+
+def _same_stock(old: dict, new: dict) -> bool:
+    """fetchedAt 만 다르고 내용이 같은지 — 매일 같은 값을 다시 커밋하지 않게."""
+    a = {k: v for k, v in old.items() if k != "fetchedAt"}
+    b = {k: v for k, v in new.items() if k != "fetchedAt"}
+    return json.dumps(a, sort_keys=True, ensure_ascii=False) == json.dumps(b, sort_keys=True, ensure_ascii=False)
 
 
 def write_lockup(path: str | Path, payload: dict) -> bool:
@@ -818,6 +828,16 @@ def build_lockup(previous: dict, items: list[dict], today: dt.date, now: dt.date
         "calendar": calendar,
         "stale": stale,
     }
+    # 종목·일정이 같으면 updatedAt 도 지난 값을 그대로 둡니다(파일이 바뀌지 않아 커밋도 없음).
+    body = {k: v for k, v in payload.items() if k not in ("updatedAt", "asOf")}
+    prev_body = {k: v for k, v in (previous or {}).items() if k not in ("updatedAt", "asOf")}
+    if prev_body and json.dumps(body, sort_keys=True, ensure_ascii=False) == json.dumps(
+            prev_body, sort_keys=True, ensure_ascii=False):
+        payload["updatedAt"] = (previous or {}).get("updatedAt") or payload["updatedAt"]
+        payload["asOf"] = (previous or {}).get("asOf") or payload["asOf"]
+        changed = False
+    else:
+        changed = True
     return payload, changed, notes
 
 
