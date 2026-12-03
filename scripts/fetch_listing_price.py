@@ -29,6 +29,12 @@
 등락률은 공모가 기준(상장일 기준가 = 공모가)으로 직접 계산합니다. 공모가를 주지 않으면
 data.json 의 ipo.listing.ipoPrice('5,700원' 표기도 인식)를 쓰고, 그마저 없으면 네이버의
 기준가(sv)를 대신 사용합니다(결과에 basis 로 표시).
+
+시세 출처
+  · 1차 — polling.finance.naver.com 실시간(시초가 ov · 현재가 nv · 고저).
+  · 폴백 — m.stock.naver.com/api/stock/{code}/basic (현재가만 · 시초가 없음).
+    폴링이 막힌 환경에서도 close 모드는 반영되고, open 모드는 시초가가 없어 건너뜁니다.
+  · 시세를 아예 못 받으면 --if-needed 실행은 exit 0 으로 조용히 끝납니다(다음 실행에서 재시도).
 """
 
 from __future__ import annotations
@@ -46,39 +52,61 @@ import urllib.request
 KST = dt.timezone(dt.timedelta(hours=9))
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 REALTIME_URL = "https://polling.finance.naver.com/api/realtime?query=SERVICE_ITEM:{code}"
+BASIC_URL = "https://m.stock.naver.com/api/stock/{code}/basic"      # 폴백 — 현재가만(시초가 없음)
 BANNER_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "generate_banner.py")
 
 
+def _json_from_url(url: str, timeout: int = 20, headers: dict | None = None) -> dict:
+    req = urllib.request.Request(
+        url, headers={"User-Agent": UA, "Accept-Language": "ko-KR,ko;q=0.9", **(headers or {})})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read()
+    text = None
+    for enc in ("utf-8", "euc-kr", "cp949"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        text = raw.decode("utf-8", "replace")
+    return json.loads(text)
+
+
+def fetch_basic(code: str, timeout: int = 20) -> dict:
+    """모바일 시세 폴백 — 현재가(nv)·시장상태만 줍니다(시초가 ov 는 없음)."""
+    payload = _json_from_url(BASIC_URL.format(code=code), timeout, {"Accept": "application/json"})
+    price = parse_won(payload.get("closePrice"))
+    if not price:
+        raise ValueError(f"모바일 시세에 현재가가 없습니다: {str(payload)[:200]}")
+    return {"cd": code, "nm": (payload.get("stockName") or "").strip(), "nv": price,
+            "ms": payload.get("marketStatus") or "",
+            "source": "m.stock.naver.com/api/stock/{code}/basic (폴백)"}
+
+
 def fetch_realtime(code: str, timeout: int = 20, tries: int = 3) -> dict:
-    """SERVICE_ITEM:{code} → datas[0] (ov 시초가 · nv 현재가 · hv 고가 · lv 저가 · sv 기준가)."""
+    """SERVICE_ITEM:{code} → datas[0] (ov 시초가 · nv 현재가 · hv 고가 · lv 저가 · sv 기준가).
+
+    실시간 폴링이 계속 실패하면 모바일 시세(현재가만)로 한 번 더 시도합니다.
+    """
     last: Exception | None = None
     for attempt in range(tries):
         try:
-            req = urllib.request.Request(
-                REALTIME_URL.format(code=code),
-                headers={"User-Agent": UA, "Referer": "https://finance.naver.com",
-                         "Accept-Language": "ko-KR,ko;q=0.9"})
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                raw = resp.read()
-            text = None
-            for enc in ("utf-8", "euc-kr", "cp949"):
-                try:
-                    text = raw.decode(enc)
-                    break
-                except UnicodeDecodeError:
-                    continue
-            if text is None:
-                text = raw.decode("utf-8", "replace")
-            payload = json.loads(text)
+            payload = _json_from_url(REALTIME_URL.format(code=code), timeout,
+                                     {"Referer": "https://finance.naver.com"})
             datas = ((payload.get("result") or {}).get("areas") or [{}])[0].get("datas") or []
             if not datas:
-                raise ValueError(f"시세 데이터가 비어 있습니다: {text[:200]}")
+                raise ValueError(f"시세 데이터가 비어 있습니다: {str(payload)[:200]}")
             return datas[0]
         except Exception as exc:  # noqa: BLE001
             last = exc
             if attempt < tries - 1:
                 time.sleep(1.5 * (attempt + 1))
-    raise RuntimeError(f"네이버 실시간 시세 요청 실패({code}): {last}")
+    # 폴링이 계속 실패하면 모바일 시세(현재가)로 한 번 더 — 종가 모드는 이것만으로도 반영됩니다.
+    try:
+        return fetch_basic(code, timeout)
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(f"네이버 실시간 시세 요청 실패({code}): {last} / 폴백도 실패: {exc}")
 
 
 def parse_won(value) -> int | None:
@@ -126,7 +154,7 @@ def snapshot(item: dict, ipo_price: int | None) -> dict:
         "low": won(low),
         "lowChange": pct(low, base),
         "marketStatus": item.get("ms", ""),
-        "source": "polling.finance.naver.com SERVICE_ITEM",
+        "source": item.get("source") or "polling.finance.naver.com SERVICE_ITEM",
     }
 
 
@@ -299,7 +327,14 @@ def main() -> int:
     if not ipo_price:
         print("공모가를 못 읽었습니다. --ipo-price 를 주면 등락률을 직접 계산합니다.", file=sys.stderr)
 
-    item = fetch_realtime(code)
+    try:
+        item = fetch_realtime(code)
+    except Exception as exc:  # noqa: BLE001 — Actions 에서 네이버 일시 장에는 실패로 보이지 않게
+        if args.if_needed:
+            print(f"시세를 못 받았습니다({exc}) — 이번 실행은 건너뜀 (exit 0)")
+            return 0
+        print(f"시세 조회 실패: {exc}", file=sys.stderr)
+        return 1
     snap = snapshot(item, ipo_price)
 
     warnings: list[str] = []

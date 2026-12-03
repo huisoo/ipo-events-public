@@ -201,5 +201,49 @@ class HelperTest(unittest.TestCase):
         self.assertFalse(flp.update_points(item, "종가 1,000원"))     # 같은 줄이면 변화 없음
 
 
+class FallbackTest(unittest.TestCase):
+    """실시간 폴링이 막힌 환경(또는 일시 장에)에서도 종가 모드는 동작해야 합니다."""
+
+    def test_fetch_realtime_falls_back_to_mobile(self):
+        def fake(url, timeout=20, headers=None):
+            if "polling" in url:
+                raise OSError("blocked")
+            return {"closePrice": "1,872", "stockName": "신영스팩12호", "marketStatus": "CLOSE"}
+
+        with mock.patch.object(flp, "_json_from_url", fake), \
+                mock.patch.object(flp.time, "sleep", lambda *_: None):
+            item = flp.fetch_realtime("0231Y0")
+        self.assertEqual(item["nv"], 1872)
+        self.assertIsNone(item.get("ov"))
+        self.assertIn("basic", item["source"])
+
+    def test_fetch_realtime_raises_when_both_fail(self):
+        def fake(url, **kw):
+            raise OSError("blocked")
+        with mock.patch.object(flp, "_json_from_url", fake), \
+                mock.patch.object(flp.time, "sleep", lambda *_: None):
+            with self.assertRaises(RuntimeError):
+                flp.fetch_realtime("0231Y0")
+
+    def test_main_skips_when_quote_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "data.json"
+            path.write_text(json.dumps({"date": TODAY.isoformat(),
+                                        "ipo": {"listing": listing()}}, ensure_ascii=False),
+                            encoding="utf-8")
+            before = path.read_text(encoding="utf-8")
+
+            def boom(code, **kw):
+                raise RuntimeError("네이버 실시간 시세 요청 실패")
+
+            for extra, want in ((["--if-needed"], 0), ([], 1)):
+                argv = ["x", "--mode", "close", "--apply-data", *extra, "--data", str(path)]
+                with mock.patch.object(sys, "argv", argv), \
+                        mock.patch.object(flp, "fetch_realtime", boom), \
+                        redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    self.assertEqual(flp.main(), want)
+            self.assertEqual(path.read_text(encoding="utf-8"), before)
+
+
 if __name__ == "__main__":
     unittest.main()
