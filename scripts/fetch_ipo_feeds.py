@@ -45,6 +45,12 @@ market.json (공모주 시장 수급 온도계)
   --sync-data 로 받은 신규상장 표(`?o=nw`)를 scripts/fetch_market.py 에 넘겨
   시장 온도계용 market.json 도 함께 갱신합니다(독립 파일 · 실패해도 피드 갱신은 계속).
   단독 실행: python3 scripts/fetch_market.py [--dry-run|--no-index|--no-listings]
+
+lockup.json (상장 후 보호예수·의무보유 해제 일정)
+  --sync-data 에서 38 종목 상세 페이지(`?o=v&no=`)의 `4.공모후 유통가능 물량` 표와
+  `수요예측결과`(기간별 의무보유확약)를 scripts/lockup_calendar.py 로 파싱해 lockup.json 을
+  갱신합니다. 상세 HTML 은 data.json 병합과 공유해 한 번만 받습니다(실패해도 나머지는 계속).
+  단독 실행: python3 scripts/lockup_calendar.py [--dry-run|--no-fetch]
 """
 
 from __future__ import annotations
@@ -420,6 +426,76 @@ def fetch_detail(no: str) -> dict:
     except Exception as exc:  # noqa: BLE001 — 상세 페이지 실패는 전체를 막지 않게
         print(f"  ! 상세 페이지(no={no}) 실패: {exc}", file=sys.stderr)
         return {}
+
+
+# 같은 실행에서 parse_detail 과 보호예수 표 파싱이 상세 페이지를 두 번 받지 않게 하는 캐시.
+_DETAIL_HTML: dict[str, str] = {}
+
+
+def detail_html(no: str) -> str:
+    """38 상세 페이지 HTML — 실행 중 한 번만 요청합니다(실패는 빈 문자열로 기억)."""
+    if not no:
+        return ""
+    if no in _DETAIL_HTML:
+        return _DETAIL_HTML[no]
+    try:
+        _DETAIL_HTML[no] = decode_kr(http(DETAIL_URL.format(no=no), timeout=20, tries=2))
+        time.sleep(0.4)          # 38 서버를 배려하는 간격
+    except Exception as exc:  # noqa: BLE001 — 상세 실패가 전체를 막지 않게
+        print(f"  ! 상세 페이지(no={no}) 실패: {exc}", file=sys.stderr)
+        _DETAIL_HTML[no] = ""
+    return _DETAIL_HTML[no]
+
+
+def fetch_detail_shared(no: str) -> dict:
+    """detail_html 캐시를 쓰는 fetch_detail — 보호예수 수집과 HTML 을 공유합니다."""
+    html = detail_html(no)
+    return parse_detail(html) if html else {}
+
+
+def sync_lockup(here: str, data: dict, link_nos: dict[str, str], now: dt.datetime,
+                dry_run: bool = False, recent: list[dict] | None = None) -> dict:
+    """38 상세의 보호예수 표 → lockup.json. 실패해도 일정·배너·페이지 생성은 계속합니다."""
+    try:
+        from lockup_calendar import (build_lockup, data_items, load_previous,
+                                     parse_lockup_tables, write_lockup)
+    except Exception as exc:  # noqa: BLE001
+        print(f"보호예수 모듈을 불러오지 못했습니다: {exc}", file=sys.stderr)
+        return {}
+
+    path = os.path.join(here, "lockup.json")
+    previous = load_previous(path)
+    items = data_items(data, link_nos, previous, extra=recent)
+
+    def detail_fn(no: str):
+        html = detail_html(no)
+        if not html:
+            return {}, {"state": "pending"}
+        return parse_detail(html), parse_lockup_tables(html)
+
+    try:
+        payload, changed, notes = build_lockup(previous, items, now.date(), now, detail_fn)
+    except Exception as exc:  # noqa: BLE001 — 보호예수 실패가 피드·일정 갱신을 막지 않게
+        print(f"보호예수 수집 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return {}
+    for note in notes:
+        print(f"  {note}")
+    if not changed:
+        print(f"  · lockup.json 변화 없음 — 종목 {len(payload.get('stocks') or {})}개")
+        return payload
+    if dry_run:
+        print(f"  · (dry-run) lockup.json 은 쓰지 않음 — 종목 {len(payload.get('stocks') or {})}개")
+        return payload
+    write_lockup(path, payload)
+    print(f"  · lockup.json 갱신 — 종목 {len(payload.get('stocks') or {})}개 · "
+          f"일정 {len(payload.get('calendar') or [])}건")
+    # 워크플로의 git add 목록에 lockup.json 이 없습니다(Pickle GitHub App 에 workflows 권한이
+    # 없어 워크플로 파일을 고칠 수 없습니다). Actions 실행에서만 직접 스테이징합니다.
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        subprocess.run(["git", "-C", here, "add", "--", "lockup.json"],
+                       check=False, capture_output=True)
+    return payload
+
 
 
 def merge_by_name(old_items: list, new_items: list, base_keys: list,
@@ -1126,7 +1202,8 @@ def main() -> int:
             print(f"  ! {channel['name']} RSS 실패: {exc}", file=sys.stderr)
 
     try:
-        parsed = parse_38(decode_kr(http(SCHEDULE_URL)))
+        sched_html = decode_kr(http(SCHEDULE_URL))
+        parsed = parse_38(sched_html)
         schedule_ok = True
         full_schedule = parsed["schedule"]      # 마감 종목까지 포함(주관사 매칭용)
         print(f"  · 38커뮤니케이션: 청약일정 {len(parsed['schedule'])}건, 신규상장 {len(parsed['listings'])}건")
@@ -1143,6 +1220,11 @@ def main() -> int:
             nw_html = decode_kr(http(NEW_LISTING_URL))
             nw_listings = parse_new_listings(nw_html)
             link_nos = detail_nos(nw_html)
+            # 청약일정 표(?o=k)에도 상세 링크가 있습니다 — 상장 전(청약 예정) 종목의 보호예수
+            # 표를 읽으려면 이 번호가 필요합니다. 신규상장 표에 이미 있으면 그쪽을 씁니다.
+            if schedule_ok:
+                for name, no in detail_nos(sched_html).items():
+                    link_nos.setdefault(name, no)
             print(f"  · 신규상장 표(?o=nw): {len(nw_listings)}건")
         except Exception as exc:  # noqa: BLE001 — 표를 못 읽으면 상장 예정은 기존 값 유지
             nw_listings = None
@@ -1296,7 +1378,8 @@ def main() -> int:
                 data = None
             if data is not None:
                 changed, notes = sync_ipo_data(data, full_schedule, nw_listings, link_nos,
-                                               now.date(), now=now)
+                                               now.date(), now=now,
+                                               fetch_detail_fn=fetch_detail_shared)
                 if notes:
                     print("\n== data.json 병합 ==")
                     for note in notes:
@@ -1316,6 +1399,13 @@ def main() -> int:
                         print("banner.png 는 --no-banner 로 그대로 뒀습니다.")
                     else:
                         regenerate_banner(here)
+
+                # ------------------------------------------------ 보호예수 해제 캘린더 (lockup.json)
+                # 상세 페이지 HTML 은 위 sync_ipo_data 와 공유합니다(한 번만 요청).
+                # 실패해도 feeds·data·banner·종목 페이지 갱신은 계속합니다.
+                print("\n== 보호예수 해제 일정 ==")
+                sync_lockup(here, data, link_nos, now, dry_run=args.dry_run,
+                            recent=nw_listings)
 
     # ------------------------------------------------ 종목별 SEO 페이지(ipo/) + sitemap.xml
     # data.json·insights.json 이 같으면 페이지도 그대로입니다(바이트 동일 — 커밋 없음).

@@ -169,10 +169,12 @@ def _fill(rec: dict, values: dict, source: str) -> None:
         rec["sources"].append(source)
 
 
-def build_records(data: dict, ref: dt.date | None = None) -> tuple[list[dict], dt.date, dict]:
+def build_records(data: dict, ref: dt.date | None = None,
+                  lockup: dict | None = None) -> tuple[list[dict], dt.date, dict]:
     """data.json → (종목 레코드 목록, 기준일, ipo 블록).
 
     여러 목록에 같은 종목이 나오면 먼저 나온(더 자세한) 값을 남기고 빈 칸만 채웁니다.
+    lockup 은 lockup.json 의 stocks — 이름이 같은 종목에 보호예수 해제 일정을 붙입니다.
     """
     ipo = (data or {}).get("ipo") or {}
     ref_day = ref or parse_day(ipo.get("date")) or dt.date.today()
@@ -308,9 +310,12 @@ def build_records(data: dict, ref: dt.date | None = None) -> tuple[list[dict], d
         }, "cancelled")
 
     out = []
+    stocks = (lockup or {}).get("stocks") or {}
     for name in order:
         rec = enrich(records[name], ref_day)
         if rec:
+            if stocks.get(name):
+                rec["lockup_calendar"] = stocks[name]
             out.append(rec)
     return out, ref_day, ipo
 
@@ -487,6 +492,9 @@ def build_description(rec: dict) -> str:
         parts.append(f"상장일 {rec['listing_label']}")
     if rec["status"]["key"].startswith("cancel"):
         parts.append("청약 철회")
+    lk = rec.get("lockup_calendar") or {}
+    if lk.get("state") == "ok" and lk.get("restrictedShares") and lk.get("totalShares"):
+        parts.append(f"상장 후 보호예수 {lk.get('restrictedRate')}% 묶임(해제 일정)")
     if not parts:
         return f"{name} 공모주 청약·상장 일정을 마이돈에서 정리했습니다."
     head = f"{name} 공모주" if rec.get("start") else f"{name}"
@@ -532,6 +540,24 @@ def faq_pairs(rec: dict, ref: dt.date) -> list[tuple[str, str]]:
             out.append((f"{name} 상장일은?", f"{when} 상장했습니다."))
         else:
             out.append((f"{name} 상장일은?", f"{when} 상장 예정입니다."))
+    lk = rec.get("lockup_calendar") or {}
+    if lk.get("state") == "ok" and lk.get("restrictedShares"):
+        events = [e for e in (lk.get("events") or []) if e.get("kind") != "float"]
+        if events:
+            first = events[0]
+            day = parse_day(first.get("date"))
+            if day:
+                out.append((f"{name} 보호예수 해제일은?",
+                            f"가장 가까운 해제는 {fmt_full(day)} {first['label']} "
+                            f"{int(first['shares']):,}주입니다. "
+                            "공시된 매각제한기간을 상장일에 더해 계산했고, 실제 반환일은 달라질 수 있습니다."))
+        floatable = lk.get("floatableShares")
+        if floatable:
+            rate = lk.get("floatableRate")
+            out.append((f"{name} 상장 후 유통가능 물량은?",
+                        f"공모후 {int(lk['totalShares']):,}주 중 {int(lk['restrictedShares']):,}주"
+                        f"({lk.get('restrictedRate')}%)가 보호예수로 묶여 있고, 상장일 유통가능 물량은 "
+                        f"{int(floatable):,}주" + (f"({rate}%)" if rate else "") + "입니다."))
     return out
 
 
@@ -616,6 +642,25 @@ font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
 .note{margin:16px 2px 0;font-size:11px;line-height:1.65;color:var(--ink3)}
 .note b{font-weight:600;color:var(--ink2)}
 .src{margin:6px 2px 0;font-size:10.5px;color:var(--ink3)}
+/* 상장 후 보호예수(의무보유) 해제 일정 — 일정은 경고가 아니라 중립 색으로 */
+.lkc{margin:8px 0 0;padding:13px 14px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.lk-sum{margin:0;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.lk-sum b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.lk{list-style:none;margin:11px 0 0;padding:0;border-top:1px solid var(--line)}
+.lk-e{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:baseline;column-gap:8px;
+  padding:8px 0 7px;border-bottom:1px solid var(--line)}
+.lk-e-d{font-size:11.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lk-e-l{font-size:12px;line-height:1.45;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-e-t{display:inline-block;margin-left:4px;font-size:9.5px;font-weight:600;border-radius:4px;
+  padding:0 4px;vertical-align:1px;background:var(--bg2);color:var(--ink3);white-space:nowrap}
+.lk-e-t.is-commit{border:1px dashed var(--line2);background:transparent}
+.lk-e-t.is-float{background:var(--blue-soft);color:var(--blue-deep)}
+.lk-e-q{font-size:11.5px;font-weight:600;color:var(--ink2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lk-e-q i{font-style:normal;display:block;font-size:10.5px;font-weight:500;color:var(--ink3)}
+.lk-e-n{grid-column:2 / span 2;margin-top:1px;font-size:10px;line-height:1.4;color:var(--ink3)}
+.lk-e.is-float .lk-e-d,.lk-e.is-float .lk-e-q{color:var(--blue-deep)}
+.lk-f{margin:10px 0 0;font-size:10.5px;line-height:1.55;color:var(--ink3)}
+.lk-f b{font-weight:600;color:var(--ink2)}
 .foot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--ink3)}
 .foot a{color:var(--ink3)}
 @media (min-width:520px){body{font-size:15px}}
@@ -680,6 +725,100 @@ def matching_insights(insights: dict, name: str) -> list[dict]:
         })
     hits.sort(key=lambda h: h["published"], reverse=True)
     return hits[:2]
+
+
+def _num_text(value) -> str:
+    try:
+        return f"{int(value):,}"
+    except (TypeError, ValueError):
+        return str(value or "")
+
+
+def _shares_short(value) -> str:
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return ""
+    if n >= 100000000:
+        return f"{round(n / 10000000) / 10:g}억"
+    if n >= 10000:
+        return f"{round(n / 10000):,}만"
+    return f"{n:,}"
+
+
+def _lk_date(day: dt.date, ref: dt.date) -> str:
+    """타임라인 날짜 — 같은 해면 '12/11(금)', 다음 해면 '27.1.11(월)'."""
+    md = f"{day.month}/{day.day}({'월화수목금토일'[day.weekday()]})"
+    return md if day.year == ref.year else f"{str(day.year)[2:]}.{day.month}.{day.day}({'월화수목금토일'[day.weekday()]})"
+
+
+def lockup_card(rec: dict, ref: dt.date) -> str:
+    """상장 후 보호예수(의무보유) 해제 일정 카드 — 확인된 값이 있을 때만."""
+    lk = rec.get("lockup_calendar") or {}
+    state = lk.get("state")
+    if not state:
+        return ""
+    head = '<h2 class="sh">상장 후 보호예수(의무보유) 해제 일정</h2>'
+    if state == "pending":
+        return (head + '<p class="note">공모가가 확정되면 상장 후 보호예수 해제 일정을 함께 정리해 드려요. '
+                '공모주 청약 일정은 위에서 확인할 수 있습니다.</p>')
+    if state == "none":
+        return head + '<p class="note">보호예수(의무보유) 대상이 없는 종목이에요(스팩·리츠 등).</p>'
+
+    total = lk.get("totalShares")
+    restricted = lk.get("restrictedShares")
+    floatable = lk.get("floatableShares")
+    if not restricted:
+        return head + '<p class="note">주주별 해제 일정은 확인 중이에요.</p>'
+
+    if total:
+        summary = (f"공모후 <b>{_num_text(total)}</b>주 중 <b>{_num_text(restricted)}</b>주"
+                   f"({lk.get('restrictedRate')}%)가 묶여 있어요")
+        if floatable:
+            summary += f" · 상장일 유통가능 <b>{_num_text(floatable)}</b>주({lk.get('floatableRate')}%)"
+    else:
+        summary = f"매각제한 <b>{_num_text(restricted)}</b>주가 묶여 있어요"
+
+    events = [e for e in (lk.get("events") or []) if e.get("date")]
+    rows = []
+    for ev in events:
+        day = parse_day(ev.get("date"))
+        if not day:
+            continue
+        tag = {"float": "is-float", "commit": "is-commit"}.get(ev.get("kind"), "")
+        qty = _shares_short(ev.get("shares"))
+        pct = f"<i>{ev['rate']}%</i>" if ev.get("rate") is not None else ""
+        note = f"<span class=\"lk-e-n\">{e(ev.get('dateNote'))}</span>" if ev.get("dateNote") else ""
+        rows.append(
+            f"<li class=\"lk-e {tag}\">"
+            f"<span class=\"lk-e-d\">{e(_lk_date(day, ref))}</span>"
+            f"<span class=\"lk-e-l\">{e(ev.get('label'))}</span>"
+            f"<span class=\"lk-e-q\">{e(qty)} 주{pct}</span>{note}</li>")
+
+    body = f'<p class="lk-sum">{summary}</p>'
+    if rows:
+        body += f'<ul class="lk">{"".join(rows)}</ul>'
+    elif lk.get("listingDate"):
+        body += '<p class="note">확인된 해제 일정이 아직 없어요.</p>'
+    else:
+        periods = []
+        for h in lk.get("holders") or []:
+            label = h.get("group") or ""
+            per = str(h.get("periodLabel") or "").lstrip("~≈약 ")
+            if label and per and per not in periods:
+                periods.append(f"{label} {per}")
+        tail = (". 공시된 매각제한기간은 " + ", ".join(periods[:4]) + "입니다.") if periods else "."
+        body += '<p class="note">상장일이 확정되면 날짜와 함께 보여 드려요' + tail + "</p>"
+
+    if lk.get("unconfirmedShares"):
+        body += (f'<p class="lk-f">일부 주주 일정은 확인 중이에요(' 
+                 f'{_num_text(lk["unconfirmedShares"])}주).</p>')
+    body += ('<p class="lk-f">해제일은 공시된 매각제한기간을 상장일에 더해 계산한 값이에요. '
+             '실제 반환일은 휴일·회사 사정으로 달라질 수 있어요. '
+             '<b>확약</b>은 수요예측 때 확약한 신청수량이라 실제 배정과 다를 수 있고, '
+             '우리사주조합은 예탁일 기준이라 날짜를 계산하지 않았어요.'
+             + (" 지난 수집값이에요." if lk.get("stale") else "") + '</p>')
+    return head + f'<div class="lkc">{body}</div>'
 
 
 def render_page(rec: dict, ref: dt.date, ipo: dict, related: list[dict],
@@ -846,6 +985,7 @@ def render_page(rec: dict, ref: dt.date, ipo: dict, related: list[dict],
                     if summary_inner.strip() else "")
     spec_head = f'<h2 class="sh">청약 정보</h2>{spec}' if spec else ""
     extra_head = f'<h2 class="sh">종목 정보</h2>{spec2}' if spec2 else ""
+    lockup_html = lockup_card(rec, ref)
 
     html = f"""<!DOCTYPE html>
 <html lang="ko">
@@ -924,6 +1064,7 @@ gtag('config', '{GA_ID}');
 
   {spec_head}
   {extra_head}
+  {lockup_html}
   {opinion_html}
   {cancel_html}
   {faq_html}
@@ -1007,7 +1148,7 @@ def build_sitemap(entries: list[dict], root_lastmod: str, old_dates: dict[str, s
 
 # ────────────────────────────────────────────── 실행
 def generate(data_path: str, out_dir: str, sitemap_path: str, insights_path: str,
-             dry_run: bool = False) -> dict:
+             dry_run: bool = False, lockup_path: str | None = None) -> dict:
     with open(data_path, encoding="utf-8") as fp:
         data = json.load(fp)
     insights = {}
@@ -1018,7 +1159,17 @@ def generate(data_path: str, out_dir: str, sitemap_path: str, insights_path: str
         except (OSError, ValueError):
             insights = {}
 
-    records, ref, ipo = build_records(data)
+    # 보호예수 해제 일정(lockup.json) — 없어도 페이지는 그대로 나옵니다.
+    lockup = {}
+    lockup_file = lockup_path or os.path.join(os.path.dirname(os.path.abspath(data_path)), "lockup.json")
+    if lockup_file and os.path.exists(lockup_file):
+        try:
+            with open(lockup_file, encoding="utf-8") as fp:
+                lockup = json.load(fp)
+        except (OSError, ValueError):
+            lockup = {}
+
+    records, ref, ipo = build_records(data, lockup=lockup)
     if not records:
         print("종목이 없습니다 — 페이지를 만들지 않습니다.", file=sys.stderr)
         return {"written": 0, "kept": 0, "removed": 0, "records": 0}

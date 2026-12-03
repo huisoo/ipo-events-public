@@ -195,6 +195,25 @@ font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
 .note{margin:16px 2px 0;font-size:11px;line-height:1.65;color:var(--ink3)}
 .note b{font-weight:600;color:var(--ink2)}
 .src{margin:6px 2px 0;font-size:10.5px;color:var(--ink3)}
+/* 상장 후 보호예수(의무보유) 해제 일정 — 일정은 경고가 아니라 중립 색으로 */
+.lkc{margin:8px 0 0;padding:13px 14px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.lk-sum{margin:0;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.lk-sum b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.lk{list-style:none;margin:11px 0 0;padding:0;border-top:1px solid var(--line)}
+.lk-e{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:baseline;column-gap:8px;
+  padding:8px 0 7px;border-bottom:1px solid var(--line)}
+.lk-e-d{font-size:11.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lk-e-l{font-size:12px;line-height:1.45;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-e-t{display:inline-block;margin-left:4px;font-size:9.5px;font-weight:600;border-radius:4px;
+  padding:0 4px;vertical-align:1px;background:var(--bg2);color:var(--ink3);white-space:nowrap}
+.lk-e-t.is-commit{border:1px dashed var(--line2);background:transparent}
+.lk-e-t.is-float{background:var(--blue-soft);color:var(--blue-deep)}
+.lk-e-q{font-size:11.5px;font-weight:600;color:var(--ink2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lk-e-q i{font-style:normal;display:block;font-size:10.5px;font-weight:500;color:var(--ink3)}
+.lk-e-n{grid-column:2 / span 2;margin-top:1px;font-size:10px;line-height:1.4;color:var(--ink3)}
+.lk-e.is-float .lk-e-d,.lk-e.is-float .lk-e-q{color:var(--blue-deep)}
+.lk-f{margin:10px 0 0;font-size:10.5px;line-height:1.55;color:var(--ink3)}
+.lk-f b{font-weight:600;color:var(--ink2)}
 .foot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--ink3)}
 .foot a{color:var(--ink3)}
 @media (min-width:520px){body{font-size:15px}}
@@ -230,6 +249,8 @@ font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
   <section class="card" aria-label="요약"><div class="lead"><b>희망 7,500~10,500원</b></div><p class="lead-sub">청약 12/16(수) ~ 12/17(목)</p><div class="dep"><div class="dep-k">균등 최소 청약 증거금</div><div class="dep-v"><b>약 105,000원</b><em>20주</em></div><p class="dep-b">희망가 상단 · 증권신고서 최소 20주 · 증거금 50% 기준</p></div></section>
 
   <h2 class="sh">청약 정보</h2><dl class="dl"><div class="row"><dt>청약 기간</dt><dd>12/16(수) ~ 12/17(목)</dd></div><div class="row"><dt>주관사</dt><dd>한국투자증권</dd></div><div class="row"><dt>공모가</dt><dd>희망 7,500~10,500원</dd></div><div class="row"><dt>환불일</dt><dd>12/21(월)</dd></div></dl>
+  
+  <h2 class="sh">상장 후 보호예수(의무보유) 해제 일정</h2><p class="note">공모가가 확정되면 상장 후 보호예수 해제 일정을 함께 정리해 드려요. 공모주 청약 일정은 위에서 확인할 수 있습니다.</p>
 
   <h2 class="sh">자주 묻는 질문</h2><div class="faq"><div class="faq-i"><p class="faq-q">이나인페이 공모주 청약 일정은?</p><p class="faq-a">2026년 12월 16일(수)부터 2026년 12월 17일(목)까지 청약합니다. 주관사는 한국투자증권입니다.</p></div><div class="faq-i"><p class="faq-q">이나인페이 공모가는?</p><p class="faq-a">공모가는 희망 7,500~10,500원입니다.</p></div><div class="faq-i"><p class="faq-q">이나인페이 최소 청약 증거금은?</p><p class="faq-a">최소 증거금은 약 105,000원입니다. 희망가 상단 · 증권신고서 최소 20주 · 증거금 50% 기준.</p></div><div class="faq-i"><p class="faq-q">이나인페이 청약 증거금 환불일은?</p><p class="faq-a">2026년 12월 21일(월)에 환불됩니다.</p></div></div>
   

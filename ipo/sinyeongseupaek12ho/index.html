@@ -179,6 +179,25 @@ font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
 .note{margin:16px 2px 0;font-size:11px;line-height:1.65;color:var(--ink3)}
 .note b{font-weight:600;color:var(--ink2)}
 .src{margin:6px 2px 0;font-size:10.5px;color:var(--ink3)}
+/* 상장 후 보호예수(의무보유) 해제 일정 — 일정은 경고가 아니라 중립 색으로 */
+.lkc{margin:8px 0 0;padding:13px 14px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.lk-sum{margin:0;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.lk-sum b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.lk{list-style:none;margin:11px 0 0;padding:0;border-top:1px solid var(--line)}
+.lk-e{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:baseline;column-gap:8px;
+  padding:8px 0 7px;border-bottom:1px solid var(--line)}
+.lk-e-d{font-size:11.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lk-e-l{font-size:12px;line-height:1.45;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-e-t{display:inline-block;margin-left:4px;font-size:9.5px;font-weight:600;border-radius:4px;
+  padding:0 4px;vertical-align:1px;background:var(--bg2);color:var(--ink3);white-space:nowrap}
+.lk-e-t.is-commit{border:1px dashed var(--line2);background:transparent}
+.lk-e-t.is-float{background:var(--blue-soft);color:var(--blue-deep)}
+.lk-e-q{font-size:11.5px;font-weight:600;color:var(--ink2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lk-e-q i{font-style:normal;display:block;font-size:10.5px;font-weight:500;color:var(--ink3)}
+.lk-e-n{grid-column:2 / span 2;margin-top:1px;font-size:10px;line-height:1.4;color:var(--ink3)}
+.lk-e.is-float .lk-e-d,.lk-e.is-float .lk-e-q{color:var(--blue-deep)}
+.lk-f{margin:10px 0 0;font-size:10.5px;line-height:1.55;color:var(--ink3)}
+.lk-f b{font-weight:600;color:var(--ink2)}
 .foot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--ink3)}
 .foot a{color:var(--ink3)}
 @media (min-width:520px){body{font-size:15px}}
@@ -215,6 +234,7 @@ font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
 
   <h2 class="sh">청약 정보</h2><dl class="dl"><div class="row"><dt>공모가</dt><dd>2,000원</dd></div><div class="row"><dt>상장일</dt><dd>12/3(목)</dd></div></dl>
   <h2 class="sh">종목 정보</h2><dl class="dl"><div class="row"><dt>의무보유확약</dt><dd>13.54%</dd></div><div class="row"><dt>상장일 유통물량</dt><dd>88.36% (약 112.3억)</dd></div></dl>
+  <h2 class="sh">상장 후 보호예수(의무보유) 해제 일정</h2><p class="note">보호예수(의무보유) 대상이 없는 종목이에요(스팩·리츠 등).</p>
 
   <h2 class="sh">자주 묻는 질문</h2><div class="faq"><div class="faq-i"><p class="faq-q">신영스팩12호 공모가는?</p><p class="faq-a">공모가는 2,000원입니다.</p></div><div class="faq-i"><p class="faq-q">신영스팩12호 상장일은?</p><p class="faq-a">2026년 12월 3일(목) 상장했습니다.</p></div></div>
   <h2 class="sh">관련 영상·블로그 요약</h2><div class="ins"><div class="ins-i"><div class="ins-top"><span class="v">영상</span><span>경제적자유민족</span><span>2026-11-23</span></div><p class="ins-t"><a href="https://www.youtube.com/watch?v=gLyRjIZGclE" target="_blank" rel="noopener noreferrer">신영스팩 12호, 공모주 청약 전 마지막 체크 ㅣ 11월 24일(화) ~ 25일(수) 청약 ↗</a></p><ul><li>신영스팩 12호는 수요예측 결과가 무난하고 모집 규모도 일반적인 수준이지만, 최근 공모주 시장 상황이 좋지 않아 청약에 신중할 필요가 있습니다.</li><li>최근 기관 투자자들의 수요예측 참여가 저조하고 상장 후 시세가 공모가를 밑도는 등 공모주 전반의 분위기가 침체되어 있습니다.</li></ul></div></div><p class="note">위 요약은 외부 채널이 공개한 내용을 그대로 옮긴 참고 자료이며, 마이돈의 의견이나 투자 권유가 아닙니다.</p>

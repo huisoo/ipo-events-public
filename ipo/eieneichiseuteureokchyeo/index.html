@@ -171,6 +171,25 @@ font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
 .note{margin:16px 2px 0;font-size:11px;line-height:1.65;color:var(--ink3)}
 .note b{font-weight:600;color:var(--ink2)}
 .src{margin:6px 2px 0;font-size:10.5px;color:var(--ink3)}
+/* 상장 후 보호예수(의무보유) 해제 일정 — 일정은 경고가 아니라 중립 색으로 */
+.lkc{margin:8px 0 0;padding:13px 14px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.lk-sum{margin:0;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.lk-sum b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.lk{list-style:none;margin:11px 0 0;padding:0;border-top:1px solid var(--line)}
+.lk-e{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:baseline;column-gap:8px;
+  padding:8px 0 7px;border-bottom:1px solid var(--line)}
+.lk-e-d{font-size:11.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lk-e-l{font-size:12px;line-height:1.45;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-e-t{display:inline-block;margin-left:4px;font-size:9.5px;font-weight:600;border-radius:4px;
+  padding:0 4px;vertical-align:1px;background:var(--bg2);color:var(--ink3);white-space:nowrap}
+.lk-e-t.is-commit{border:1px dashed var(--line2);background:transparent}
+.lk-e-t.is-float{background:var(--blue-soft);color:var(--blue-deep)}
+.lk-e-q{font-size:11.5px;font-weight:600;color:var(--ink2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lk-e-q i{font-style:normal;display:block;font-size:10.5px;font-weight:500;color:var(--ink3)}
+.lk-e-n{grid-column:2 / span 2;margin-top:1px;font-size:10px;line-height:1.4;color:var(--ink3)}
+.lk-e.is-float .lk-e-d,.lk-e.is-float .lk-e-q{color:var(--blue-deep)}
+.lk-f{margin:10px 0 0;font-size:10.5px;line-height:1.55;color:var(--ink3)}
+.lk-f b{font-weight:600;color:var(--ink2)}
 .foot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--ink3)}
 .foot a{color:var(--ink3)}
 @media (min-width:520px){body{font-size:15px}}

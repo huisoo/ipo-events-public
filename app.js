@@ -1356,9 +1356,199 @@
 
   var lastIpo = null;
 
+  /* ── 상장 후 보호예수(의무보유) 해제 (lockup.json) ─────
+   * 전체 일정 탭 안의 [청약·상장 | 보호예수 해제] 세그먼트와 오늘 요약의 D-7 한 줄.
+   * lockup.json 이 없거나 8일 넘게 낡았으면 세그먼트·띠를 숨깁니다(기존 화면 그대로).
+   * 표시는 사실(날짜·수량·비율)만 — 매도 압력 같은 표현은 쓰지 않습니다.
+   */
+  var LOCKUP = null;
+  var LOCKUP_MAX_AGE = 8;          /* 일 — 주말·휴일을 넘겨도 되는 여유 */
+  var LOCKUP_WEEKS = 12;
+  var LOCKUP_NUDGE_DAYS = 7;
+  var schedView = 'schedule';
+
+  function lockupUsable(data, today) {
+    if (!data || !data.calendar) return null;
+    var asOf = parseDay(data.asOf);
+    if (asOf && (today - asOf) / 86400000 > LOCKUP_MAX_AGE) return null;
+    return data;
+  }
+
+  function comma(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function sharesShort(n) {
+    n = Number(n) || 0;
+    if (n >= 100000000) return (Math.round(n / 10000000) / 10) + '억';
+    if (n >= 10000) return comma(Math.round(n / 10000)) + '만';
+    return comma(n);
+  }
+
+  function lockupItems(data, today) {
+    return (data.calendar || []).filter(function (c) {
+      var d = parseDay(c.date);
+      return d && d >= today;
+    }).slice().sort(function (a, b) {
+      return String(a.date).localeCompare(String(b.date)) || String(a.name).localeCompare(String(b.name));
+    });
+  }
+
+  /* 해제 일정에서 '오늘(D-day)'에 보여 줄 요약 한 줄 */
+  function lockupByDate(items, limit) {
+    var byDate = {};
+    items.forEach(function (c) {
+      var k = c.date;
+      (byDate[k] = byDate[k] || []).push(c);
+    });
+    return Object.keys(byDate).sort().slice(0, limit).map(function (k) {
+      return { date: k, items: byDate[k] };
+    });
+  }
+
+  function lockupTag(kind) {
+    if (kind === 'commit') return '<span class="lk-tag is-commit" title="수요예측 때 확약한 신청수량이에요. 실제 배정은 경쟁률에 따라 줄 수 있어요.">확약</span>';
+    if (kind === 'float') return '<span class="lk-tag is-float">유통</span>';
+    return '<span class="lk-tag">보호예수</span>';
+  }
+
+  function lockupRow(c) {
+    var qty = sharesShort(c.shares) + ' 주';
+    var pct = c.rate == null ? '' : '<span class="lk-pct">' + Number(c.rate).toFixed(1) + '%</span>';
+    var inner = '<div class="lk-top"><span class="lk-name">' + esc(c.name) + '</span>' +
+        lockupTag(c.kind) + '</div>' +
+      '<div class="lk-meta">' + esc(c.label) + ' · ' + esc(qty) + pct + '</div>' +
+      (c.dateNote ? '<div class="lk-note2">' + esc(c.dateNote) + '</div>' : '');
+    return c.slug
+      ? '<li class="lk-item"><a class="lk-a" href="/ipo/' + encodeURIComponent(c.slug) + '/">' + inner + '</a></li>'
+      : '<li class="lk-item">' + inner + '</li>';
+  }
+
+  /* 날짜별로 묶어 한 날 여러 종목·이벤트를 함께 보여 줍니다 */
+  function lockupList(items) {
+    return lockupByDate(items, 1000).map(function (g) {
+      var short = shortDay(g.date);
+      var m = short.match(/^(\d+\/\d+)\((.*)\)$/);
+      return '<li class="lk-day"><span class="lk-date"><b>' + esc(m ? m[1] : short) + '</b><i>' +
+        esc(m ? m[2] : '') + '</i></span><ul class="lk-items">' +
+        g.items.map(lockupRow).join('') + '</ul></li>';
+    }).join('');
+  }
+
+  function lockupSection(data, today) {
+    var live = lockupUsable(data, today);
+    if (!live) {
+      return '<div class="empty">보호예수 해제 일정을 모으고 있어요.</div>';
+    }
+    var items = lockupItems(live, today);
+    if (!items.length) {
+      return '<div class="sch-head">' +
+          '<span class="sch-kicker">상장 후</span>' +
+          '<h2 class="sch-h">보호예수(의무보유) 해제</h2>' +
+        '</div>' +
+        '<div class="empty">앞으로 확인된 보호예수 해제 일정이 없어요.</div>' +
+        '<p class="lk-foot">공시된 매각제한기간을 상장일에 더해 계산하며, 실제 반환일은 휴일·회사 사정으로 달라질 수 있어요.</p>';
+    }
+
+    var limit = new Date(today.getTime() + LOCKUP_WEEKS * 7 * 86400000);
+    var near = items.filter(function (c) { return parseDay(c.date) <= limit; });
+    var far = items.filter(function (c) { return parseDay(c.date) > limit; });
+    var names = {};
+    near.forEach(function (c) { names[c.name] = 1; });
+
+    var html = '<div class="sch-head">' +
+        '<span class="sch-kicker">상장 후</span>' +
+        '<h2 class="sch-h">보호예수 해제 <b>' + near.length + '</b>건</h2>' +
+        '<p class="sch-n">앞으로 ' + LOCKUP_WEEKS + '주 · ' + Object.keys(names).length + '종목 · 공시된 매각제한기간 기준</p>' +
+      '</div>';
+    html += near.length
+      ? '<ul class="lk-list">' + lockupList(near) + '</ul>'
+      : '<div class="empty">앞으로 ' + LOCKUP_WEEKS + '주 안에 해제 일정이 없어요.</div>';
+
+    if (far.length) {
+      html += '<details class="lk-more"><summary><span>이후 ' + far.length + '건 더 보기</span>' +
+        '<span class="lk-chev" aria-hidden="true"></span></summary>' +
+        '<ul class="lk-list is-far">' + lockupList(far) + '</ul></details>';
+    }
+
+    if (live.stale) {
+      html += '<p class="lk-foot">지난 수집값이에요 — 다음 갱신에서 다시 확인합니다.</p>';
+    }
+    html += '<p class="lk-foot">해제일은 공시된 매각제한기간을 상장일에 더해 계산한 값이에요. ' +
+      '실제 반환일은 휴일·회사 사정으로 달라질 수 있어요. ' +
+      '<b>확약</b>은 수요예측 때 확약한 신청수량이라 실제 배정과 다를 수 있습니다.</p>';
+    return html;
+  }
+
+  /* 오늘 요약 — D-7 이내 해제가 있을 때만 한 줄 */
+  function renderLockupNudge(data, today) {
+    var el = $('lockup-nudge');
+    if (!el) return;
+    var live = lockupUsable(data, today);
+    var items = live ? lockupItems(live, today).filter(function (c) {
+      return c.dday != null && c.dday <= LOCKUP_NUDGE_DAYS;
+    }) : [];
+    if (!items.length) { el.hidden = true; el.innerHTML = ''; return; }
+    var first = items[0];
+    var g = lockupByDate(items, 1)[0] || { items: [first] };
+    var qty = g.items.reduce(function (n, c) { return n + (Number(c.shares) || 0); }, 0);
+    var names = {};
+    g.items.forEach(function (c) { names[c.name] = 1; });
+    var label = first.kind === 'commit' ? '확약' : first.kind === 'float' ? '상장일 유통가능' : '보호예수 해제';
+    var when = first.dday <= 0 ? '오늘' : 'D-' + first.dday;
+    el.innerHTML = '<span class="lkn-k">보호예수 해제</span>' +
+      '<b class="lkn-d">' + esc(when) + '</b>' +
+      '<span class="lkn-t">' + esc(Object.keys(names).join('·')) + ' ' +
+      esc(sharesShort(qty)) + ' 주 <span class="lkn-l">' + esc(label) + '</span></span>' +
+      '<span class="lkn-arrow" aria-hidden="true">›</span>';
+    el.hidden = false;
+  }
+
+  function setSegBtns() {
+    var seg = $('sched-seg');
+    if (!seg) return;
+    Array.prototype.forEach.call(seg.querySelectorAll('[data-view]'), function (b) {
+      var on = b.getAttribute('data-view') === schedView;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function setScheduleView(view, opts) {
+    schedView = view === 'lockup' && LOCKUP ? 'lockup' : 'schedule';
+    setSegBtns();
+    renderSchedule();
+    if (!(opts && opts.silent)) {
+      var q = ['tab=schedule'];
+      var fixed = urlParam('date');
+      if (fixed) q.unshift('date=' + encodeURIComponent(fixed));
+      if (schedView === 'lockup') q.push('view=lockup');
+      try { history.replaceState(null, '', location.pathname + '?' + q.join('&')); } catch (e) { /* noop */ }
+    }
+    if (!(opts && opts.noScroll)) {
+      try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
+    }
+  }
+
+  function renderLockup(data) {
+    var today = todayDay();
+    LOCKUP = lockupUsable(data, today);
+    var seg = $('sched-seg');
+    if (seg) seg.hidden = !LOCKUP;
+    if (LOCKUP && LOCKUP.windowWeeks) LOCKUP_WEEKS = LOCKUP.windowWeeks;
+    if (LOCKUP && LOCKUP.nudgeDays != null) LOCKUP_NUDGE_DAYS = LOCKUP.nudgeDays;
+    renderLockupNudge(LOCKUP, today);
+    schedView = (urlParam('view') === 'lockup' && LOCKUP) ? 'lockup' : schedView;
+    setSegBtns();
+    if (lastIpo) renderSchedule();
+  }
+
   /* 범위·스팩 칩을 누를 때 전체 일정 본문만 다시 그립니다(탭·스크롤 유지) */
   function renderSchedule() {
-    $('schedule-body').innerHTML = scheduleSection(lastIpo, todayDay());
+    if (!lastIpo) return;
+    $('schedule-body').innerHTML = schedView === 'lockup'
+      ? lockupSection(LOCKUP, todayDay())
+      : scheduleSection(lastIpo, todayDay());
   }
 
   /* ── 렌더 ─────────────────────────────── */
@@ -1393,7 +1583,9 @@
     $('ipo-body').innerHTML = ipoSection(d.ipo, today);
     $('ipo-foot').innerHTML = ipoFoot(d.ipo, today);
     lastIpo = d.ipo;
-    $('schedule-body').innerHTML = scheduleSection(d.ipo, today);
+    if (urlParam('view') === 'lockup' && LOCKUP) schedView = 'lockup';
+    setSegBtns();
+    renderSchedule();
 
     /* 2레벨: 혜택 탭으로 가는 한 줄 배너 — 증권사·금융 혜택 건수만 적습니다 */
     $('ben-count').textContent = liveSec;
@@ -1456,7 +1648,18 @@
     if (!(opts && opts.noScroll)) {
       try { window.scrollTo(0, 0); } catch (e) { /* noop */ }
     }
+    if (name === 'schedule') renderSchedule();
   }
+
+  /* 전체 일정 안의 세그먼트(청약·상장 / 보호예수 해제) */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-view]') : null;
+    if (!btn || btn.hasAttribute('data-tab')) return;   /* data-tab 은 아래 탭 핸들러가 처리 */
+    e.preventDefault();
+    var view = btn.getAttribute('data-view');
+    if (view === schedView) return;
+    setScheduleView(view);
+  });
 
   document.addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('[data-tab]') : null;
@@ -1465,6 +1668,7 @@
     if (TABS.indexOf(name) < 0) return;
     e.preventDefault();
     setTab(name);
+    if (btn.getAttribute('data-view') === 'lockup') setScheduleView('lockup');
   });
 
   /* 혜택 탭 필터 칩 — 누르면 같은 데이터로 즉시 다시 그립니다 */
@@ -2563,6 +2767,12 @@
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(renderMarket)
     .catch(function () { renderMarket(null); });
+
+  /* 보호예수 해제 캘린더 — 독립 fetch. 없거나 낡았으면 세그먼트·띠를 숨긴다. */
+  fetch('lockup.json' + stamp)
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(renderLockup)
+    .catch(function () { renderLockup(null); });
 
   Promise.all([pData, pFeeds, pSlugs])
     .then(function (res) {

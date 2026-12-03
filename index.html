@@ -60,7 +60,7 @@ gtag('config', 'G-HEM23030KG');
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261202-share-summary">
+<link rel="stylesheet" href="styles.css?v=20261203-lockup">
 <!-- 구조화 데이터 — 검색엔진이 사이트 이름·성격(무료 웹 앱·금융 정보)을 읽게 한다.
      화면에는 아무 영향이 없고, 값은 위 title·description 과 같은 내용만 담는다. -->
 <script type="application/ld+json">
@@ -163,6 +163,10 @@ gtag('config', 'G-HEM23030KG');
         <div id="ipo-body"></div>
       </section>
 
+      <!-- D-7 이내 보호예수 해제가 있을 때만 보이는 한 줄 띠 (없으면 hidden) -->
+      <a class="lk-nudge" id="lockup-nudge" href="?tab=schedule&amp;view=lockup"
+        data-tab="schedule" data-view="lockup" hidden></a>
+
       <!-- 정보 공유 — 카톡 단톡방에 붙여넣기 좋은 청약 정보 / 상장 정보
            버튼은 항상 2개 고정(2열). 없는 쪽은 이유를 적은 비활성 버튼으로 남깁니다.
            공유 시트가 있으면 공유, 없거나 실패하면 링크까지 클립보드로 복사 -->
@@ -242,7 +246,14 @@ gtag('config', 'G-HEM23030KG');
     </section>
 
     <section class="panel" id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
-      <h2 class="sr-only">전체 일정 · 균등 최소증거금 · 청약 예정 · 상장 예정</h2>
+      <h2 class="sr-only">전체 일정 · 보호예수 해제 · 균등 최소증거금 · 청약 예정 · 상장 예정</h2>
+      <!-- 전체 일정 안의 세그먼트: 청약·상장 / 상장 후 보호예수 해제 (lockup.json) -->
+      <div class="seg" id="sched-seg" role="group" aria-label="전체 일정 보기 전환" hidden>
+        <button type="button" class="seg-btn is-on" data-view="schedule"
+          aria-pressed="true">청약·상장</button>
+        <button type="button" class="seg-btn" data-view="lockup"
+          aria-pressed="false">보호예수 해제</button>
+      </div>
       <div id="schedule-body"></div>
     </section>
 
@@ -301,6 +312,6 @@ gtag('config', 'G-HEM23030KG');
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261203-actions-refresh"></script>
+<script src="app.js?v=20261203-lockup"></script>
 </body>
 </html>
