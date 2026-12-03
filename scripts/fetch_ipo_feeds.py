@@ -428,7 +428,215 @@ def fetch_detail(no: str) -> dict:
         return {}
 
 
-# 같은 실행에서 parse_detail 과 보호예수 표 파싱이 상세 페이지를 두 번 받지 않게 하는 캐시.
+def _cell_after(cells: list[str], label: str) -> str:
+    """표 한 행에서 label 바로 다음 칸 — 값이 비었으면 빈 문자열(다음 라벨을 값으로 쓰지 않게)."""
+    for i, cell in enumerate(cells):
+        if cell == label:
+            return cells[i + 1] if i + 1 < len(cells) else ""
+    return ""
+
+
+def _int_from(text: str) -> int | None:
+    """'19,000 원'·'1,400,000 주' → 19000 · 1400000."""
+    m = re.search(r"\d[\d,]*", text or "")
+    if not m:
+        return None
+    try:
+        return int(m.group(0).replace(",", ""))
+    except ValueError:
+        return None
+
+
+def parse_spec(html: str) -> dict:
+    """38 종목 상세 페이지 → 상세 스펙(확정공모가·주관사·확약률·최소청약주수).
+
+    값이 표에 없거나 아직 확정 전('-')이면 그 키를 넣지 않습니다(추정 금지).
+    · competition  기관경쟁률 '173.42:1' — 수요예측이 끝나야 채워집니다.
+    · lockupRate   의무보유확약 '0.57%' — 경쟁률이 있을 때(수요예측 종료)만 신뢰합니다.
+    · ipoPrice     확정공모가(원) — 확정 전이면 없음.
+    · brokers      주간사 '유진투자증권 · 신영증권'.
+    · minShares    일반청약자 '최저 : 10 주' — 표에 숫자가 있을 때만.
+    · totalShares  총공모주식수(공모 물량, 상장 후 총주식수가 아님).
+    """
+    try:
+        parser = _Tables()
+        parser.feed(html)
+    except Exception:  # noqa: BLE001 — 깨진 HTML 이 일정 수집을 막지 않게
+        return {}
+    out: dict = {}
+    competition = ""
+    rate = ""
+    for table in parser.tables:
+        rows = [[clean(c) for c in row] for row in table]
+        for cells in rows:
+            if not any(cells):
+                continue
+            if "ipoPrice" not in out and "확정공모가" in cells:
+                value = _cell_after(cells, "확정공모가")
+                m = re.match(r"^([\d,]+)\s*원?$", value or "")
+                if m:
+                    out["ipoPrice"] = int(m.group(1).replace(",", ""))
+            if "brokers" not in out and "주간사" in cells:
+                brokers = brokers_label(_cell_after(cells, "주간사"))
+                if brokers:
+                    out["brokers"] = brokers
+            if "totalShares" not in out and "총공모주식수" in cells:
+                shares = _int_from(_cell_after(cells, "총공모주식수"))
+                if shares:
+                    out["totalShares"] = shares
+            if not competition and "기관경쟁률" in cells:
+                value = _cell_after(cells, "기관경쟁률")
+                if re.fullmatch(r"[\d.,]+\s*:\s*1", value or ""):
+                    competition = value
+            if not rate and "의무보유확약" in cells:
+                value = _cell_after(cells, "의무보유확약")
+                if re.fullmatch(r"[\d.]+\s*%", value or ""):
+                    rate = value.replace(" ", "")
+            if "minShares" not in out:
+                for cell in cells:
+                    m = re.match(r"^최저\s*:\s*([\d,]+)\s*주$", cell)
+                    if m:
+                        shares = int(m.group(1).replace(",", ""))
+                        if shares > 1:
+                            out["minShares"] = shares
+                        break
+    # 0.00% 는 수요예측이 끝난 뒤(경쟁률이 있는 표)에만 의미가 있습니다.
+    if rate and (competition or not rate.startswith("0.00")):
+        out["lockupRate"] = rate
+    if competition:
+        out["competition"] = competition
+    return out
+
+
+def shares_label(count: int | None) -> str:
+    """2167869 → '216.8만 주' · 123456789 → '1.2억 주'."""
+    if not count:
+        return ""
+    if count >= 100_000_000:
+        return f"{count / 100_000_000:.1f}억 주"
+    if count >= 10_000:
+        return f"{count / 10_000:.1f}만 주"
+    return f"{count:,}주"
+
+
+def float_summary(spec: dict, table: dict, price_text) -> str:
+    """보호예수 표의 유통가능 물량 + 확정공모가 → '36.81% (216.8만 주 · 약 412억)'."""
+    shares = (table or {}).get("floatableShares")
+    rate = (table or {}).get("floatableRate")
+    if not shares or rate is None:
+        return ""
+    label = shares_label(shares)
+    # '2,000원'처럼 확정가일 때만 금액을 계산합니다('희망 20,000~24,000원'은 제외).
+    fixed = re.fullmatch(r"\s*([\d,]+)\s*원\s*", str(price_text or ""))
+    price = int(fixed.group(1).replace(",", "")) if fixed else None
+    price = price or (spec or {}).get("ipoPrice")
+    if not price:
+        return f"{rate:.2f}% ({label})" if label else f"{rate:.2f}%"
+    value = shares * price
+    eok = f"{value / 100_000_000:.1f}".removesuffix(".0")
+    if value >= 10_000_000_000:        # 100억 이상은 정수로 — '약 412억'
+        eok = f"{value / 100_000_000:.0f}"
+    return f"{rate:.2f}% ({label} · 약 {eok}억)" if label else f"{rate:.2f}% (약 {eok}억)"
+
+
+def fetch_spec_shared(no: str) -> dict:
+    """detail_html 캐시를 쓰는 parse_spec — 보호예수 수집과 HTML 을 공유합니다."""
+    html = detail_html(no)
+    return parse_spec(html) if html else {}
+
+
+def enrich_specs(data: dict, link_nos: dict[str, str], html_fn=None,
+                 detail_fn=None) -> tuple[bool, list[str]]:
+    """오늘 청약·다음 청약·전체 일정·오늘 상장의 빈 상세 필드를 38 상세 페이지로 채웁니다.
+
+    채우는 것: 확약률(lockupRate) · 상장일 유통물량(floatSummary) · 주관사(brokers) ·
+    최소청약주수(minShares) · 확정공모가(ipoPrice).
+    · 이미 값이 있는 항목은 절대 덮어쓰지 않습니다(수동·다른 루틴이 채운 값 보존).
+    · minShares 는 38 표에 숫자가 있을 때만 — 없으면 '미확인'으로 남겨 둡니다.
+    반환: (내용이 바뀌었는지, 로그 줄)
+    """
+    ipo = (data or {}).get("ipo") or {}
+    up = ipo.get("upcoming") if isinstance(ipo.get("upcoming"), dict) else {}
+    listing = ipo.get("listing") if isinstance(ipo.get("listing"), dict) else {}
+    next_item = ipo.get("next") if isinstance(ipo.get("next"), dict) else {}
+
+    targets: list[tuple[dict, tuple[str, ...], str]] = []
+    for it in ipo.get("subscribe") or []:
+        if isinstance(it, dict):
+            targets.append((it, ("ipoPrice", "brokers", "lockupRate", "minShares"), "오늘 청약"))
+    if next_item.get("name"):
+        targets.append((next_item, ("ipoPrice", "brokers", "lockupRate", "minShares"), "다음 청약"))
+    for it in up.get("subscribe") or []:
+        if isinstance(it, dict):
+            targets.append((it, ("brokers", "lockupRate", "minShares"), "청약 예정"))
+    for it in up.get("listing") or []:
+        if isinstance(it, dict):
+            targets.append((it, ("brokers",), "상장 예정"))
+    if listing.get("hasListing") and listing.get("name"):
+        targets.append((listing, ("brokers", "lockupRate", "floatSummary"), "오늘 상장"))
+
+    html_fn = html_fn or detail_html
+    if detail_fn is None:
+        try:
+            from lockup_calendar import parse_lockup_tables as detail_fn  # noqa: N813
+        except Exception:  # noqa: BLE001 — 보호예수 모듈이 없어도 확약률·주관사는 채웁니다
+            detail_fn = lambda _html: {}  # noqa: E731
+
+    specs: dict[str, dict] = {}
+    tables: dict[str, dict] = {}
+    notes: list[str] = []
+    changed = False
+    seen: set[tuple[int, str]] = set()
+    for item, keys, where in targets:
+        name = str(item.get("name") or "").strip()
+        if not name or not any(not item.get(k) for k in keys):
+            continue
+        no = link_nos.get(name, "")
+        if not no:
+            continue
+        if no not in specs:
+            html = html_fn(no) or ""
+            specs[no] = parse_spec(html) if html else {}
+            try:
+                tables[no] = detail_fn(html) if html else {}
+            except Exception:  # noqa: BLE001
+                tables[no] = {}
+        spec = specs[no]
+        if not spec and not tables.get(no):
+            continue
+        filled: dict[str, str] = {}
+        if "ipoPrice" in keys and not item.get("ipoPrice"):
+            price = spec.get("ipoPrice")
+            if price:
+                filled["ipoPrice"] = f"{price:,}원"
+        if "brokers" in keys and not item.get("brokers"):
+            if spec.get("brokers"):
+                filled["brokers"] = spec["brokers"]
+        if "lockupRate" in keys and not item.get("lockupRate"):
+            if spec.get("lockupRate"):
+                filled["lockupRate"] = spec["lockupRate"]
+        if "minShares" in keys and not item.get("minShares"):
+            if isinstance(spec.get("minShares"), int) and spec["minShares"] > 1:
+                filled["minShares"] = spec["minShares"]
+        if "floatSummary" in keys and not item.get("floatSummary"):
+            summary = float_summary(spec, tables.get(no) or {},
+                                    item.get("ipoPrice") or spec.get("ipoPrice"))
+            if summary:
+                filled["floatSummary"] = summary
+        if not filled:
+            continue
+        marker = (id(item), name)
+        if marker in seen:
+            continue
+        seen.add(marker)
+        item.update(filled)
+        changed = True
+        notes.append(f"상세 보강({where}) {name}: " +
+                     " · ".join(f"{k}={v}" for k, v in filled.items()))
+    return changed, notes
+
+
+# 같은 실행에서 parse_detail·parse_spec·보호예수 표 파싱이 상세 페이지를 두 번 받지 않게 하는 캐시.
 _DETAIL_HTML: dict[str, str] = {}
 
 
@@ -489,8 +697,9 @@ def sync_lockup(here: str, data: dict, link_nos: dict[str, str], now: dt.datetim
     write_lockup(path, payload)
     print(f"  · lockup.json 갱신 — 종목 {len(payload.get('stocks') or {})}개 · "
           f"일정 {len(payload.get('calendar') or [])}건")
-    # 워크플로의 git add 목록에 lockup.json 이 없습니다(Pickle GitHub App 에 workflows 권한이
-    # 없어 워크플로 파일을 고칠 수 없습니다). Actions 실행에서만 직접 스테이징합니다.
+    # 워크플로 YAML 의 `git add` 목록에 lockup.json 이 들어가지만, 그 YAML 이 아직 적용되지 않은
+    # 저장소에서도 커밋에 빠지지 않게 Actions 실행에서는 직접 스테이징합니다(Pickle GitHub App 에
+    # workflows 권한이 없어 워크플로 파일은 손으로 적용합니다).
     if os.environ.get("GITHUB_ACTIONS") == "true":
         subprocess.run(["git", "-C", here, "add", "--", "lockup.json"],
                        check=False, capture_output=True)
@@ -1123,9 +1332,8 @@ def touch_sitemap_lastmod(here: str, day: str) -> bool:
 def regenerate_ipo_pages(here: str) -> dict:
     """generate_ipo_pages.py 로 종목별 SEO 페이지(ipo/)와 sitemap.xml 을 다시 만듭니다.
 
-    워크플로 파일(.github/workflows)은 Pickle GitHub App 의 workflows 권한이 없어
-    여기서 부릅니다 — 워크플로는 이 스크립트를 이미 실행하므로 결과는 같습니다.
-    Actions 실행에서는 새로 쓴 페이지를 직접 스테이징합니다(커밋은 워크플로가 합니다).
+    페이지 생성은 별도 워크플로 단계가 아니라 이 수집 실행 안에서 일어납니다(같은 상세 HTML·data.json
+    을 쓰고, 워크플로 YAML 은 손으로 적용하기 때문). Actions 실행에서는 새로 쓴 페이지를 직접 스테이징합니다.
     """
     try:
         from generate_ipo_pages import generate as generate_pages
@@ -1173,6 +1381,8 @@ def main() -> int:
                     help="data.json 의 오늘 날짜·오늘 청약·오늘 상장 + ipo.upcoming·ipo.next·ipo.nextListing 을 38 최신 표로 병합 갱신")
     ap.add_argument("--no-banner", action="store_true", help="--sync-data 로 data.json 을 고친 뒤에도 banner.png 를 다시 만들지 않음")
     ap.add_argument("--insights", action="store_true", help="수집한 YouTube 영상으로 insights.json 갱신")
+    ap.add_argument("--no-enrich", action="store_true",
+                    help="38 상세 페이지로 빈 상세 필드(확약률·유통물량·주관사·최소청약주수)를 채우지 않음")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -1246,9 +1456,8 @@ def main() -> int:
                 previous_market = {}
             market = build_market(previous_market, nw_listings or [], now)
             if write_market(market_path, market):
-                # 워크플로의 `git add` 목록에는 market.json 이 없습니다(Pickle GitHub App 에
-                # workflows 권한이 없어 워크플로 파일을 고칠 수 없었습니다). Actions 실행에서만
-                # 직접 스테이징해 커밋에 포함되게 합니다. 권한이 생기면 워크플로 목록으로 옮기세요.
+                # 워크플로 YAML 의 `git add` 목록에 market.json 이 들어가지만, 그 YAML 이 아직
+                # 적용되지 않은 저장소에서도 커밋에 빠지지 않게 Actions 실행에서는 직접 스테이징합니다.
                 if os.environ.get("GITHUB_ACTIONS") == "true":
                     subprocess.run(["git", "-C", here, "add", "--", "market.json"],
                                    check=False, capture_output=True)
@@ -1380,9 +1589,19 @@ def main() -> int:
                 changed, notes = sync_ipo_data(data, full_schedule, nw_listings, link_nos,
                                                now.date(), now=now,
                                                fetch_detail_fn=fetch_detail_shared)
+                # 오늘 청약·다음 청약·전체 일정·오늘 상장의 빈 상세 필드(확약률·유통물량·
+                # 주관사·최소청약주수)를 38 상세 페이지로 보강합니다. 이미 채워진 값은 그대로 둡니다.
+                enrich_notes: list[str] = []
+                if not args.no_enrich:
+                    enriched, enrich_notes = enrich_specs(data, link_nos)
+                    changed = changed or enriched
                 if notes:
                     print("\n== data.json 병합 ==")
                     for note in notes:
+                        print(f"  {note}")
+                if enrich_notes:
+                    print("\n== 상세 스펙 보강 ==")
+                    for note in enrich_notes:
                         print(f"  {note}")
                 if not changed:
                     print("\ndata.json 바뀐 내용 없음 — 쓰지 않습니다.")

@@ -680,6 +680,37 @@ python3 scripts/fetch_ipo_feeds.py --sync-data --dry-run
   (`--no-banner` 로 생략). 두 파일은 항상 같은 커밋에 넣습니다.
 - 38 청약일정 표를 못 읽은 실행은 `data.json` 을 손대지 않고 건너뜁니다(빈 일정으로 덮는 사고 방지).
 
+### 상세 스펙 자동 보강 (`enrich_specs`)
+
+같은 실행에서 38 종목 상세 페이지(`?o=v&no=`)를 읽어, **비어 있는** 상세 필드만 채웁니다.
+대상은 오늘 청약(`ipo.subscribe`)·다음 청약(`ipo.next`)·전체 일정(`ipo.upcoming.subscribe`·`listing`)·오늘 상장(`ipo.listing`)입니다.
+
+| 필드 | 출처(38 상세) | 채우는 조건 |
+| --- | --- | --- |
+| `lockupRate` | 수요예측결과 `의무보유확약` | 기관경쟁률이 있을 때(수요예측 종료)만 — 수요예측 전 `0.00%` 는 쓰지 않음 |
+| `floatSummary` | `4.공모후 유통가능 물량` 합계 + 확정공모가 | 예: `36.81% (216.8만 주 · 약 412억)` — 확정공모가가 없으면 수량만 |
+| `brokers` | 공모사항 `주간사` | `한국투자증권 · 유한타증권` 형태 |
+| `minShares` | 일반청약자 `최저 : N 주` | 표에 숫자가 있을 때만(`-`면 미확인으로 둠) |
+| `ipoPrice` | 공모사항 `확정공모가` | 확정 전(`-`)이면 쓰지 않음 |
+
+- **기존 값은 절대 덮어쓰지 않습니다.** 07:30 루틴·사람이 채운 `lockupRate`·`floatSummary`·`brokers`·`minShares` 가 있으면 그대로 둡니다.
+- 상세 HTML 은 `data.json` 병합·보호예수 수집과 같은 캐시를 써서 한 번만 받습니다(실패하면 그 종목만 건너뜀).
+- `--no-enrich` 를 붙이면 이 단계를 생략합니다(예전 동작과 같은 실행).
+
+### GitHub Actions에 적용된 워크플로
+
+`.github/workflows/` 두 파일이 38 수집과 상장 시세를 담당합니다.
+(Pickle GitHub App 에 `workflows` 권한이 없어 이 저장소의 자동화는 워크플로 파일을 직접 푸시하지 못하고,
+GitHub 웹에서 붙여넣어 적용합니다. 스크립트가 필요 시 `git add` 하는 이유도 같습니다.)
+
+| 파일 | 실행 시각(KST) | 하는 일 |
+| --- | --- | --- |
+| `update-ipo-feeds.yml` | 평일 06:13 · 16:13 | `fetch_ipo_feeds.py --sync-data --insights` → `feeds.json`·`data.json`·`banner.png`·`insights.json`·`lockup.json`·`market.json`·`ipo/`·`sitemap.xml` |
+| `update-listing-price.yml` | 평일 09:07(시초가) · 15:40(종가) | `fetch_listing_price.py --mode open/close --apply-data --banner --pages --if-needed` → `data.json`·`banner.png`·`ipo/`·`sitemap.xml` |
+
+- 두 워크플로는 같은 `concurrency.group: ipo-data-write` 로 묶여 동시에 푸시하지 않습니다.
+- 시세 워크플로는 `--if-needed` 로 오늘 상장이 없거나 이미 값이 채워졌으면 실패 없이 끝납니다(`exit 0`).
+
 ### 공모주 인사이트
 
 기존 워크플로가 공모주한잔·공모주투자의법칙의 YouTube RSS 응답을 재사용하고, 인사이트용으로 주식애소리·경제적자유민족·소유보다 경험(아이언)을 추가 수집해 `insights.json`을 갱신합니다. 슈엔슈 채널은 공모주 외 영상도 올리므로 제목에 `공모주`·`청약`이 있는 영상만 인사이트로 넘깁니다(`CHANNELS` 의 `insight_keywords`). 인사이트 탭에는 게시 후 7일 이내 영상과 블로그 글을 **최신순 한 목록**으로 합쳐 보여 주고, 목록 위 `[전체 · 유튜브 · 블로그]` 칩으로 매체만 걸러 봅니다. 카드마다 `YouTube` / `네이버 블로그` 배지가 붙고, 그 영상·글들의 종합 요약이 위에 표시됩니다. 상장일 주가 흐름을 종일 켜 두는 **LIVE 2시간 이상 영상은 인사이트에서 제외**합니다(제목의 `LIVE`·`라이브`·`실시간`, 설명란의 라이브 표시, YouTube API 의 라이브 여부로 판단, `LIVE_DURATION_LIMIT`). 라이브는 RSS로 길이가 잡히지 않는 경우가 많아 길이를 모르는 라이브도 제외하고, 길이가 잡히는 영상은 2시간 기준을 적용합니다. 일반 녹화 영상은 7시간까지만 요약하고 그보다 길면 목록에만 남기며, 오늘의 인사이트는 최근 24시간에 처음 수집한 영상·글 중 자막이나 공개 영상에 근거한 요약이 있는 것으로 작성합니다. 신규 요약이 없으면 마지막 종합과 작성 시각을 표시합니다.
@@ -708,7 +739,8 @@ python3 scripts/fetch_ipo_feeds.py --sync-data --dry-run
 - **판정**: 상장신호(시초 승률 ≥60% +1 / ≤40% −1) + 지수신호(코스닥 5거래일 ≥+2% +1 / ≤−2% −1) → ≥+1 `warm` · 0 `mid` · ≤−1 `cold`. 문장은 템플릿 고정(생성형 AI 미사용).
 - **기준일**은 실행일이 아니라 지수의 마지막 거래일(`asOf`)이라 휴장·주말이 자동으로 안전하고, 장중(15:40 전) 실행이면 당일 행을 버립니다.
 - 갱신은 `update-ipo-feeds.yml`(평일 06:13·16:13)이 `--sync-data` 로 받은 신규상장 표를 넘겨 함께 합니다. 실패해도 피드·일정 갱신은 계속됩니다.
-- 커밋: 워크플로의 `git add` 목록에는 아직 `market.json` 이 없습니다(Pickle GitHub App 에 `workflows` 권한이 없어 워크플로 파일을 고칠 수 없음). 대신 스크립트가 **Actions(`GITHUB_ACTIONS=true`) 실행에서만 `git add market.json`** 을 직접 해 커밋에 포함합니다. 권한이 생기면 워크플로의 `git add` 목록에 `market.json` 을 더하고 스크립트의 스테이징을 지우면 됩니다.
+- 커밋: `update-ipo-feeds.yml` 의 `git add` 목록에 `market.json`·`lockup.json`·`ipo/` 가 들어갑니다(아래 'GitHub Actions에 적용된 워크플로').
+  그 YAML 이 GitHub 웹에 적용되기 전에는 스크립트가 **Actions(`GITHUB_ACTIONS=true`) 실행에서만 직접 `git add`** 해 커밋에 포함합니다.
 
 ```bash
 python3 scripts/fetch_market.py            # 38 신규상장 표 + 지수 → market.json
@@ -727,13 +759,20 @@ python3 scripts/fetch_market.py --no-index # 지수 없이 상장 통계만
 python3 scripts/fetch_listing_price.py 271160 --ipo-price 5700          # 조회만 (JSON 출력)
 python3 scripts/fetch_listing_price.py --mode open --apply-data         # 시초가 → ipo.listing.openPrice / openChange
 python3 scripts/fetch_listing_price.py --mode close --apply-data --stamp 16:05  # 종가 → closePrice / closeChange
+# Actions 한 줄 실행(장 마감 뒤):
+python3 scripts/fetch_listing_price.py --mode close --apply-data --banner --pages --if-needed --stamp "$(TZ=Asia/Seoul date +%H:%M)"
 ```
 
 - 종목코드·공모가를 생략하면 `data.json` 의 `ipo.listing.code`·`ipo.listing.ipoPrice` 를 씁니다
   ('5,700원' 표기도 인식). 그마저 없으면 네이버 기준가(`sv`)를 기준으로 쓰고 `basis` 로 표시합니다.
-- `--mode close` 는 15:30 전(장중)에는 경고를 출력합니다 — 종가 확정은 장 마감 뒤 16:05 루틴에서 적용하는 것이 안전합니다.
-- `--apply-data` 는 `ipo.listing` 의 가격 필드만 바꿉니다(lockupRate·floatSummary·`points` 등은 손대지 않음).
-  `--banner` 로 배너 재생성, `--stamp HH:MM` 으로 `updatedAt`/`updatedLabel` 갱신을 함께 할 수 있습니다.
+- `--mode close` 는 15:30 전(장중)에는 경고를 출력합니다 — 종가 확정은 장 마감 뒤 15:40 루틴에서 적용하는 것이 안전합니다.
+- `--apply-data` 는 `ipo.listing` 의 가격 필드만 바꿉니다(`lockupRate`·`floatSummary` 등 다른 필드는 그대로).
+  · `open` → `openPrice`/`openChange` + `earlyPrice`/`earlyChange`(장 초반 체결가)
+  · `close` → `closePrice`/`closeChange` + `points` 의 시초/종가 줄(첫 줄)을 `종가 …원(+x%) · 시초 …원 대비 …%` 로 교체
+- **바뀐 내용이 없으면 파일을 쓰지 않습니다**(같은 값을 다시 커밋하지 않음). `--stamp` 도 내용이 바뀔 때만 적용됩니다.
+- `--banner` 로 배너, `--pages` 로 종목 페이지(`ipo/`)·`sitemap.xml` 재생성, `--stamp HH:MM` 으로 `updatedAt`/`updatedLabel` 갱신.
+- `--if-needed`(Actions용) — 오늘 상장 종목이 없거나, 이미 해당 값이 채워져 있거나, 오늘 상장 카드가 아니거나,
+  장 전이라 시세가 비어 있으면 오류 없이 `exit 0` 으로 조용히 끝납니다. 플래그 없이 돌리면 같은 상황이 `exit 1` 입니다.
 
 ## 데이터 기준
 

@@ -8,15 +8,23 @@
   python3 scripts/fetch_listing_price.py 271160 --ipo-price 5700          # JSON 으로만 출력
   python3 scripts/fetch_listing_price.py 271160 --mode open --apply-data  # data.json ipo.listing.openPrice* 갱신
   python3 scripts/fetch_listing_price.py --mode close --apply-data        # 종목코드·공모가를 data.json 에서 읽어 종가 갱신
+  python3 scripts/fetch_listing_price.py --mode close --apply-data --banner --pages --if-needed \
+      --stamp "$(TZ=Asia/Seoul date +%H:%M)"                              # GitHub Actions(장 마감 뒤) 한 줄 실행
 
 적용 규칙
   · --mode open  → ipo.listing.openPrice / openChange(시초가) + earlyPrice / earlyChange(장 초반 체결가) 갱신
-  · --mode close → ipo.listing.closePrice / closeChange 를 종가(또는 현재가)로 갱신
-    - 15:30 전(장중)이면 현재가가 종가는 아니므로 경고를 출력합니다. 마감 뒤(16:05 루틴 등)에만
+  · --mode close → ipo.listing.closePrice / closeChange 를 종가(또는 현재가)로 갱신하고,
+    points 의 시초/종가 줄(첫 줄)을 '종가 …원(+x%) · 시초 …원 대비 …%' 로 바꿉니다.
+    - 15:30 전(장중)이면 현재가가 종가는 아니므로 경고를 출력합니다. 마감 뒤(15:40 루틴 등)에만
       close 모드로 적용하는 것을 권합니다.
-  · 그 밖의 필드(lockupRate·floatSummary·points 등)는 절대 건드리지 않습니다.
+  · 그 밖의 필드(lockupRate·floatSummary 등)는 절대 건드리지 않습니다.
   · --banner 를 붙이면 적용 뒤 scripts/generate_banner.py 로 banner.png 도 다시 만듭니다.
-  · --stamp HH:MM 을 붙이면 ipo.updatedAt/updatedLabel(과 최상위 updatedLabel)을 그 시각으로 갱신합니다.
+  · --pages 를 붙이면 적용 뒤 종목별 페이지(ipo/)·sitemap.xml 도 다시 만듭니다.
+  · --stamp HH:MM 을 붙이면 **내용이 실제로 바뀐 경우에만** ipo.updatedAt/updatedLabel(과 최상위 updatedLabel)을
+    그 시각으로 갱신합니다.
+  · --if-needed(Actions용) — 오늘 상장 종목이 없거나, 이미 해당 값이 채워져 있거나, 장 전이라 시세가
+    비어 있으면 오류 없이 exit 0 으로 조용히 끝납니다. 지정하지 않으면 같은 상황이 exit 1 입니다.
+    (사람이 직접 돌릴 때는 --if-needed 를 빼고 원인을 확인하는 편을 권합니다.)
 
 등락률은 공모가 기준(상장일 기준가 = 공모가)으로 직접 계산합니다. 공모가를 주지 않으면
 data.json 의 ipo.listing.ipoPrice('5,700원' 표기도 인식)를 쓰고, 그마저 없으면 네이버의
@@ -140,6 +148,52 @@ def apply_mode(snap: dict, mode: str) -> dict:
     return fields
 
 
+def pct_between(price, base) -> str:
+    """'19,000원' / '20,000원' → '-5.00%' (숫자가 아니면 '')."""
+    p, b = parse_won(price), parse_won(base)
+    if not p or not b:
+        return ""
+    return f"{(p / b - 1) * 100:+.2f}%"
+
+
+def close_point(snap: dict) -> str:
+    """종가 줄 — '종가 11,850원(-7.06%) · 시초 13,000원 대비 -8.85%'.
+
+    snap 의 종가 자리는 current(close 모드에서 적용하는 값)이고, 이미 close 로 들어온
+    스냅샷도 받습니다.
+    """
+    close = snap.get("close") or snap.get("current") or ""
+    if not close:
+        return ""
+    change = snap.get("closeChange") or ("" if snap.get("close") else snap.get("currentChange") or "")
+    text = f"종가 {close}" + (f"({change})" if change else "")
+    opened = snap.get("open") or ""
+    if opened:
+        open_change = snap.get("openChange") or ""
+        text += f" · 시초 {opened}" + (f"({open_change})" if open_change else "")
+        diff = pct_between(close, opened)
+        if diff:
+            text += f" 대비 {diff}"
+    return text
+
+
+def update_points(listing: dict, line: str) -> bool:
+    """points 첫 줄을 종가 줄로 바꿉니다 — 이미 종가/시초 줄이 있으면 그 자리에서 교체."""
+    points = listing.get("points")
+    if not isinstance(points, list):
+        points = []
+    for i, point in enumerate(points):
+        if isinstance(point, str) and (point.startswith("종가 ") or point.startswith("시초 ")):
+            if point == line:
+                return False
+            points[i] = line
+            listing["points"] = points
+            return True
+    points.insert(0, line)
+    listing["points"] = points
+    return True
+
+
 def load_data(path: str) -> dict:
     with open(path, encoding="utf-8") as fp:
         return json.load(fp)
@@ -165,6 +219,26 @@ def regenerate_banner() -> bool:
         return False
 
 
+def regenerate_pages() -> bool:
+    """종목별 페이지(ipo/)·sitemap.xml 재생성 — 상장 카드의 시초가·종가가 페이지에도 반영되게."""
+    here = os.path.dirname(BANNER_SCRIPT)
+    try:
+        sys.path.insert(0, here)
+        from generate_ipo_pages import generate
+
+        stats = generate(
+            os.path.join(here, "data.json"),
+            os.path.join(here, "ipo"),
+            os.path.join(here, "sitemap.xml"),
+            os.path.join(here, "insights.json"),
+        )
+        print(f"종목 페이지 재생성: {json.dumps(stats, ensure_ascii=False)}")
+        return True
+    except Exception as exc:  # noqa: BLE001 — 페이지 생성 실패가 가격 반영을 막지 않게
+        print(f"종목 페이지 재생성 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return False
+
+
 def main() -> int:
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     now = dt.datetime.now(KST)
@@ -175,6 +249,9 @@ def main() -> int:
     ap.add_argument("--data", default=os.path.join(here, "data.json"))
     ap.add_argument("--apply-data", action="store_true", help="--mode 로 읽은 값을 data.json ipo.listing 에 반영")
     ap.add_argument("--banner", action="store_true", help="--apply-data 성공 뒤 banner.png 재생성")
+    ap.add_argument("--pages", action="store_true", help="--apply-data 성공 뒤 종목별 페이지(ipo/)·sitemap.xml 재생성")
+    ap.add_argument("--if-needed", action="store_true",
+                    help="오늘 상장 종목이 없거나 이미 값이 채워져 있으면 오류 없이 exit 0 (Actions용)")
     ap.add_argument("--stamp", default="", metavar="HH:MM", help="--apply-data 성공 뒤 updatedAt/updatedLabel 갱신")
     args = ap.parse_args()
 
@@ -191,6 +268,26 @@ def main() -> int:
             print(f"{args.data} JSON 파싱 실패: {exc}", file=sys.stderr)
             return 1
         listing = ((data or {}).get("ipo") or {}).get("listing") or {}
+
+    def skip(message: str) -> int:
+        """오늘 상장이 없거나 이미 채워진 경우 — Actions 에서 실패로 보이지 않게 exit 0."""
+        if args.if_needed:
+            print(message + " — 건너뜀 (exit 0)")
+            return 0
+        print(message, file=sys.stderr)
+        return 1
+
+    # 오늘 상장 종목이 없으면 네이버 시세를 부를 것도 없이 끝냅니다.
+    if args.apply_data:
+        if data is None:
+            print("--apply-data 에 필요한 data.json 을 못 읽었습니다.", file=sys.stderr)
+            return 1
+        if not listing:
+            return skip("data.json 에 ipo.listing 이 비어 있습니다 — 적용할 곳이 없습니다")
+        if not listing.get("code"):
+            return skip("오늘 상장 종목이 없습니다(ipo.listing.code 없음)")
+        if listing.get("date") and str(listing["date"])[:10] != now.date().isoformat():
+            return skip(f"오늘 상장 카드가 아닙니다(ipo.listing.date={listing['date']})")
 
     code = str(args.code or listing.get("code") or "").strip().upper()
     # 신규 상장 코드는 알파벳이 섞입니다(예: 유캐스트 0175C0) — 숫자 6자리로 막지 않습니다.
@@ -212,21 +309,22 @@ def main() -> int:
         warnings.append(f"시장 상태 ms={snap['marketStatus']} — 장중이라 open/close 값이 확정치가 아닐 수 있습니다.")
 
     fields = apply_mode(snap, args.mode) if args.mode else {}
+
     if args.apply_data:
-        if data is None:
-            print("--apply-data 에 필요한 data.json 을 못 읽었습니다.", file=sys.stderr)
-            return 1
-        if not listing:
-            print("data.json 에 ipo.listing 이 비어 있습니다 — 적용할 곳이 없습니다.", file=sys.stderr)
-            return 1
-        if listing.get("code") and str(listing["code"]) != code:
-            print(f"data.json ipo.listing.code({listing['code']})와 요청 코드({code})가 다릅니다 — 적용을 중단합니다.", file=sys.stderr)
-            return 1
+        if str(listing["code"]) != code:
+            return skip(f"data.json ipo.listing.code({listing['code']})와 요청 코드({code})가 다릅니다")
         if not fields:
-            print(f"--mode {args.mode} 로 읽은 값이 비어 적용하지 않습니다(상장 전이거나 시세 없음).", file=sys.stderr)
-            return 1
+            return skip(f"--mode {args.mode} 로 읽은 값이 비어 있습니다(장 전이거나 시세 없음)")
         before = json.dumps(listing, sort_keys=True, ensure_ascii=False)
         listing.update(fields)
+        if args.mode == "close":
+            line = close_point(snap)
+            if line:
+                update_points(listing, line)
+        changed = json.dumps(listing, sort_keys=True, ensure_ascii=False) != before
+        if not changed:
+            print(f"이미 반영된 값입니다 — {args.data} 를 바꾸지 않았습니다 (exit 0)")
+            return 0
         if args.stamp and re.fullmatch(r"\d{1,2}:\d{2}", args.stamp):
             stamp_iso = f"{now.date().isoformat()}T{int(args.stamp.split(':')[0]):02d}:{args.stamp.split(':')[1]}:00+09:00"
             ipo_block = data.setdefault("ipo", {})
@@ -234,11 +332,11 @@ def main() -> int:
             ipo_block["updatedLabel"] = args.stamp
             data["updatedLabel"] = args.stamp
         save_data(args.data, data)
-        changed = json.dumps(listing, sort_keys=True, ensure_ascii=False) != before
-        print(f"적용: {args.data} ipo.listing ← {json.dumps(fields, ensure_ascii=False)}"
-              + ("" if changed else " (바뀐 내용 없음)"))
+        print(f"적용: {args.data} ipo.listing ← {json.dumps(fields, ensure_ascii=False)}")
         if args.banner:
             regenerate_banner()
+        if args.pages:
+            regenerate_pages()
 
     report = dict(snap)
     if args.mode:
