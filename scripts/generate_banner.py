@@ -306,7 +306,7 @@ def build_content(data, today):
             card = _peak_card(wk["peak"], "다음 주 균등 증거금 피크", rows=wk["rows"])
         else:
             head = "다음 주 청약 0건"
-            line1 = "월요일 07:30 갱신 뒤 다시 확인하세요"
+            line1 = "월요일 06:13 갱신 뒤 다시 확인하세요"
             line2 = "전체 일정은 ipo.mydon.kr 에서"
         return {"kicker": "주말 휴장 · 다음 주 미리보기", "headline": head,
                 "line1": line1, "line2": line2, "meta": meta, "card": card}
@@ -486,7 +486,7 @@ def render(content, out: Path):
     d.rectangle([0, 220 * S, W * S, H * S], fill=SUNKEN)
     d.line([0, 220 * S, W * S, 220 * S], fill=LINE, width=max(1, S))
     d.text((pad_x * S, 250 * S), "ipo.mydon.kr", font=font(16, True), fill=BLUE, anchor="lm")
-    d.text(((W - pad_x) * S, 250 * S), "평일 07:30 · 16:05 자동 갱신",
+    d.text(((W - pad_x) * S, 250 * S), "평일 06:13 · 16:13 자동 갱신",
            font=font(11.5, False), fill=INK3, anchor="rm")
 
     img = img.resize((W, H), Image.LANCZOS)

@@ -798,7 +798,7 @@
     var body = n
       ? '<ul class="wk-list" id="wk-list">' + w.items.map(weekItem).join('') + '</ul>'
       : '<p class="hempty wk-empty" id="wk-empty">다음 주에는 청약 예정 종목이 없어요.' +
-          ' 월요일 07:30 갱신 뒤 다시 확인하세요.</p>';
+          ' 월요일 06:13 갱신 뒤 다시 확인하세요.</p>';
 
     return '<article class="hero is-weekend" id="hero-weekend">' +
         '<div class="flags">' +
@@ -1379,8 +1379,8 @@
     var schedNote = $('sched-note');
     if (schedNote) {
       schedNote.innerHTML = weekend
-        ? '직전 영업일(<b>' + esc(mdd((d.ipo && d.ipo.date) || d.date)) + '</b>) 수집 · <b>월요일 07:30</b> 갱신'
-        : '평일 <b>07:30</b> · <b>16:05</b> 자동 갱신';
+        ? '직전 영업일(<b>' + esc(mdd((d.ipo && d.ipo.date) || d.date)) + '</b>) 수집 · <b>월요일 06:13</b> 갱신'
+        : '평일 <b>06:13</b> · <b>16:13</b> 자동 갱신';
     }
     $('updated').textContent = d.updatedLabel ? d.updatedLabel + ' 업데이트' : '';
 

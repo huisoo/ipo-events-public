@@ -688,7 +688,7 @@ def render_page(rec: dict, ref: dt.date, ipo: dict, related: list[dict],
     title = build_title(rec)
     desc = build_description(rec)
     url = rec["url"]
-    updated = str(ipo.get("updatedAt") or "")[:19] or f"{ref.isoformat()}T07:30:00+09:00"
+    updated = str(ipo.get("updatedAt") or "")[:19] or f"{ref.isoformat()}T06:13:00+09:00"
     data_date = ref.isoformat()
 
     status = rec["status"]
@@ -935,7 +935,7 @@ gtag('config', '{GA_ID}');
   <p class="note"><b>투자 권유가 아닙니다.</b> 이 페이지는 공개된 공모주 청약 일정을 정리한 정보이며,
   청약 여부와 투자 판단·책임은 투자자 본인에게 있습니다. 일정·공모가는 당일에도 바뀔 수 있으니
   청약 전 증권사 앱과 증권신고서에서 다시 확인하세요.</p>
-  <p class="src">일정 출처: 38커뮤니케이션 공모주 청약일정 · 매일 평일 07:30 · 16:05 갱신</p>
+  <p class="src">일정 출처: 38커뮤니케이션 공모주 청약일정 · 매일 평일 06:13 · 16:13 갱신</p>
 
   <footer class="foot">
     <span>{e(basis_line)}</span>

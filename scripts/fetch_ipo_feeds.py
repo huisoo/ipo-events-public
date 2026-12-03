@@ -13,7 +13,18 @@
   data.json(사람이 쓰는 화면 데이터)은 기본 동작에서 건드리지 않습니다.
 
   --sync-data 를 붙이면 data.json 의 공모주 전체 일정(ipo.upcoming)과 ipo.next,
-  ipo.nextListing 을 38커뮤니케이션 최신 표 기준으로 자동 병합 갱신합니다.
+  ipo.nextListing 을 38커뮤니케이션 최신 표 기준으로 자동 병합 갱신하고, 오늘 카드도 채웁니다.
+  · 오늘 날짜·시각(date·dateLabel·updatedAt·updatedLabel — 최상위와 ipo 양쪽)을 KST 실행 시각으로 적습니다.
+  · ipo.subscribe(오늘 청약) — 38 청약일정 표에서 오늘 청약 기간에 걸린 종목만 만들어 넣고,
+    청약이 끝난 종목은 뺍니다.
+  · ipo.listing(오늘 상장) — 38 신규상장 표(?o=nw)에서 오늘 상장 종목을 만들어 넣고,
+    오늘 상장이 없으면 {hasListing: false, body: '다음은 …'}으로 둡니다.
+    종목코드·공모가는 상장 카드에 넣어 두므로 09:05 '시초가 보강'(fetch_listing_price.py)이 코드 없이 돕니다.
+  · 이미 오늘 날짜(ipo.date == 오늘)에 피클이나 사람이 채워 둔 정밀 필드(minEqual·opinion·
+    expectedProRata·시초가·종가·points·lockupRate·floatSummary 등)는 같은 종목이면 지우지 않고 보존합니다.
+    같은 종목·같은 날이면 자동값이 비었을 때 기존 값을 그대로 쓰고, 다른 종목으로 바뀌면 새로 만듭니다.
+    공모가가 희망가에서 확정가로 바뀌면 희망가로 계산한 minEqual·minSubscription·fullSubscription·marketCap을
+    비우고(다시 확인 필요) 로그로 알립니다.
   · 이미 채워진 정밀 필드(minShares·lockupRate·marketCap·minSubscription·fee·
     equalShares·expectedProRata·proRata10Shares·fullSubscription·opinion 등)는
     같은 종목명이면 지우지 않고 그대로 보존합니다.
@@ -388,9 +399,10 @@ def parse_detail(html: str) -> dict:
     """38 종목 상세 페이지 → {market, code, refund} (못 읽은 키는 빠집니다)."""
     text = re.sub(r"<script.*?</script>", "", html, flags=re.S)
     text = re.sub(r"<[^>]+>", " ", text.replace("\xa0", " "))
+    text = text.replace("&nbsp;", " ")      # 38 상세는 &nbsp; 를 글자로 넣는 페이지가 있다
     text = re.sub(r"\s+", " ", text)
     out: dict = {}
-    m = re.search(r"시장구분\s+([가-힣]+)\s+종목코드\s+(\d{6})", text)
+    m = re.search(r"시장구분\s+([가-힣]+)\s+종목코드\s+([0-9A-Z]{6})", text, flags=re.I)
     if m:
         out["market"] = m.group(1)
         out["code"] = m.group(2)
@@ -544,20 +556,364 @@ def build_next_listing(lists: list, old: dict | None) -> dict | None:
     return new
 
 
-def sync_ipo_data(data: dict, schedule: list, new_listings: list, link_nos: dict,
-                  today: dt.date) -> tuple[bool, list[str]]:
-    """data.json 의 ipo.upcoming · ipo.next · ipo.nextListing 을 38 최신 표로 병합.
+# ---------------------------------------------------------------- 오늘 카드(히어로) 병합
+# ipo.subscribe(오늘 청약) · ipo.listing(오늘 상장)은 원래 평일 07:30·16:05 루틴이 손으로 채우던
+# 값입니다. 이제 GitHub Actions(평일 06:13·16:13)가 38 표로 기본값을 만들고, 사람이 채운 정밀
+# 필드(minEqual·opinion·시초가·points 등)는 같은 종목이면 덮어쓰지 않고 그대로 남깁니다.
+TODAY_SUB_SAME_DAY_KEYS = ["opinion", "expectedProRata", "proRata10Shares"]
+TODAY_SUB_PRICE_DERIVED = ["minEqual", "minSubscription", "fullSubscription", "marketCap"]
 
+
+def is_spac_name(name: str) -> bool:
+    """"스팩"·"기업인수목적" — app.js isSpac 과 같은 규칙."""
+    return bool(re.search(r"스팩|기업인수목적", str(name or "")))
+
+
+def day_badge(start: dt.date | None, end: dt.date | None, today: dt.date) -> str:
+    """청약 기간 중 오늘 위치 — app.js periodDay 와 같은 문구('1일차' · '2일차 · 마감' · '오늘 마감')."""
+    if not start or not end:
+        return ""
+    if start == end:
+        return "오늘 마감"
+    day = (today - start).days + 1
+    return f"{day}일차 · 마감" if today == end else f"{day}일차"
+
+
+def won_cell(value) -> str:
+    """"16,500" → "16,500원" (숫자 셀이 아니면 빈 문자열 — '-', '상장', '예정')."""
+    text = str(value or "").strip().replace(",", "")
+    if not re.fullmatch(r"\d+", text):
+        return ""
+    return f"{int(text):,}원"
+
+
+def pct_cell(value) -> str:
+    """"77.72%" → "+77.7%" · "-20%" → "-20.0%" (숫자가 아니면 빈 문자열)."""
+    text = str(value or "").strip().replace("%", "").replace(" ", "")
+    if not re.fullmatch(r"[+-]?\d+(\.\d+)?", text):
+        return ""
+    return f"{float(text):+.1f}%"
+
+
+def change_against(price_text: str, base_text: str) -> str:
+    """현재가·공모가 문자열 → 공모가 대비 등락률("+6.1%")."""
+    def num(text):
+        digits = re.sub(r"[^0-9.]", "", str(text or ""))
+        try:
+            value = float(digits)
+        except ValueError:
+            return None
+        return value if value > 0 else None
+
+    price, base = num(price_text), num(base_text)
+    if price is None or base is None:
+        return ""
+    return f"{((price / base) - 1) * 100:+.1f}%"
+
+
+def short_day_pad(date: dt.date) -> str:
+    """2026-12-07 → '12/07(월)' — 환불일·상장일 표기(기존 07:30 루틴과 같은 두 자리)."""
+    return f"{date.month:02d}/{date.day:02d}(" + WEEKDAY_KO[(date.weekday() + 1) % 7] + ")"
+
+
+def build_today_subscribe(schedule: list, today: dt.date) -> list[dict]:
+    """38 청약일정 표 → ipo.subscribe(오늘 청약) 기본값 — 오늘 청약 기간에 걸린 종목만, 마감일 순."""
+    items: list[dict] = []
+    for row in schedule:
+        start, end = parse_iso(schedule_start(row)), parse_iso(schedule_end(row))
+        if not start or not end or start > today or end < today:
+            continue
+        fixed = str(row.get("price_fixed") or "").strip()
+        band = str(row.get("price_band") or "").strip()
+        if fixed not in ("", "-"):
+            price, price_note = f"{fixed}원", "확정"
+        elif band not in ("", "-"):
+            price, price_note = f"희망 {band}원", "공모가 미확정"
+        else:
+            price, price_note = "", ""
+        items.append({
+            "name": row["name"],
+            "market": "",
+            "dayBadge": day_badge(start, end, today),
+            "price": price,
+            "priceNote": price_note,
+            "period": short_day(start) + ("" if end == start else " ~ " + short_day(end)),
+            "brokers": brokers_label(row.get("brokers") or ""),
+            "refund": "",
+            "listing": "",
+            "closeDate": iso(end),
+            "closeDateLabel": f"{end.month:02d}/{end.day:02d}",
+            "closeNote": "",
+            "ipoPrice": price,
+            "refundDate": "",
+            "listingDate": "",
+        })
+    items.sort(key=lambda it: (it.get("closeDate") or "", it.get("name") or ""))
+    return items
+
+
+def merge_today_subscribe(old_items: list | None, new_items: list[dict], today: dt.date,
+                          same_day: bool, schedule_names: set) -> tuple[list, list[str]]:
+    """오늘 청약 카드 병합 — 38 표 값은 자동으로, 사람이 채운 정밀 필드는 같은 종목이면 보존.
+
+    반환: (병합 목록, 요약 문장 목록)
+    """
+    notes: list[str] = []
+    old_by_name: dict[str, dict] = {}
+    for it in old_items or []:
+        if it.get("name"):
+            old_by_name.setdefault(it["name"], it)
+
+    merged: list = []
+    for new in new_items:
+        old = old_by_name.pop(new["name"], None) or {}
+        item = dict(old)                      # 기존 키 순서 + 정밀 필드를 그대로 이어받는다
+        item["name"] = new["name"]
+
+        # 공모가가 희망가 → 확정가로 바뀌면 가격을 갈아 끼우고, 희망가 기준 금액은 지운다.
+        old_price = str(item.get("price") or "")
+        new_price = str(new.get("price") or "")
+        price_changed = bool(
+            new_price and (not old_price or (
+                not new_price.startswith("희망") and old_price != new_price
+                and old_price.startswith("희망"))))
+
+        for key in ("market", "period", "brokers", "refund", "refundDate", "listing",
+                    "listingDate", "closeDate", "closeDateLabel", "closeNote", "dayBadge"):
+            value = new.get(key, "")
+            if key == "market":
+                # 업종 테마가 붙은 기존 표기("코스닥 · 오펜시브 보안")는 시장구분이 같으면 그대로 둔다.
+                if value and str(item.get("market") or "").split(" · ")[0] != value.split(" · ")[0]:
+                    item["market"] = value
+                continue
+            if value not in (None, ""):
+                item[key] = value
+            elif key not in item:
+                item[key] = ""
+
+        if price_changed:
+            item["price"] = new_price
+            item["ipoPrice"] = new.get("ipoPrice") or new_price
+            if not item.get("priceNote") or str(item.get("priceNote")).startswith(("희망", "공모가 미확정")):
+                item["priceNote"] = new.get("priceNote") or ""
+            dropped = [key for key in TODAY_SUB_PRICE_DERIVED
+                       if item.pop(key, None) not in (None, "", {}, [])]
+            if dropped:
+                notes.append(f"{new['name']}: 공모가 확정으로 {', '.join(dropped)} 비움 — 다시 확인 필요")
+        if not item.get("ipoPrice"):
+            item["ipoPrice"] = new.get("ipoPrice") or item.get("price") or ""
+        if not same_day:
+            # 어제 카드의 결론·경쟁률은 오늘 카드에 그대로 붙이지 않는다.
+            for key in TODAY_SUB_SAME_DAY_KEYS:
+                item.pop(key, None)
+        merged.append(item)
+
+    # 오늘 38 표에 없는 기존 카드 — 청약 기간이 남아 있으면 유지, 끝났으면 뺀다.
+    for name, old in old_by_name.items():
+        end = parse_iso(old.get("closeDate"))
+        if end and end >= today:
+            merged.append(old)
+            notes.append(f"오늘 청약 유지(38 표에 없음): {name} ({old.get('period', '')})")
+        elif end is not None or name in schedule_names:
+            notes.append(f"오늘 청약에서 뺌: {name} (청약 마감)")
+        else:
+            notes.append(f"오늘 청약에서 뺌: {name} (기간 확인 불가)")
+    return merged, notes
+
+
+def build_today_listing(new_listings: list | None, today: dt.date) -> dict | None:
+    """38 신규상장 표 → ipo.listing(오늘 상장) 기본값. 오늘 상장이 없으면 None."""
+    rows = [r for r in (new_listings or []) if r.get("name") and r.get("date") == iso(today)]
+    if not rows:
+        return None
+    row = sorted(rows, key=lambda r: str(r.get("name")))[0]
+    ipo_price = won_cell(row.get("ipoPrice"))
+    close_price = won_cell(row.get("close"))
+    open_price = won_cell(row.get("open"))
+    return {
+        "hasListing": True,
+        "name": row["name"],
+        "date": iso(today),
+        "brokers": "",
+        "ipoPrice": ipo_price,
+        "openPrice": open_price,
+        "openChange": pct_cell(row.get("openChange")) if open_price else "",
+        "closePrice": close_price,
+        "closeChange": change_against(close_price, ipo_price),
+    }
+
+
+def merge_today_listing(old: dict | None, new: dict | None, same_day: bool,
+                        hint: str = "") -> dict:
+    """오늘 상장 카드 병합 — 같은 종목·같은 날이면 시세·메모를 보존, 다른 종목이면 새로 만든다."""
+    old = old or {}
+    if new is None:
+        body = hint
+        if same_day and str(old.get("body") or "").strip():
+            body = str(old["body"]).strip()     # 오늘 채운 '다음 상장' 안내는 그대로
+        return {"hasListing": False, "body": body} if body else {"hasListing": False}
+    same_stock = (str(old.get("name") or "") == new["name"]
+                  and str(old.get("date") or "") == new["date"])
+    if not same_stock:
+        # 상장 종목이 바뀌었으니 이전 종목의 시세·메모(points·유통·확약)는 버린다.
+        return dict(new)
+    item = dict(old)
+    item.update({"hasListing": True, "name": new["name"], "date": new["date"]})
+    item.pop("body", None)
+    for key in ("ipoPrice", "brokers"):
+        if new.get(key):
+            item[key] = new[key]
+    for key in ("openPrice", "openChange", "closePrice", "closeChange"):
+        # 09:05 '시초가 보강' 액션(fetch_listing_price)이 채운 값이 있으면 그쪽을 남긴다.
+        if not item.get(key) and new.get(key):
+            item[key] = new[key]
+    return item
+
+
+def sync_today_cards(data: dict, schedule: list, new_listings: list | None, today: dt.date,
+                     now: dt.datetime, subs: list | None = None, lists: list | None = None,
+                     brokers_map: dict | None = None,
+                     details: dict | None = None) -> tuple[bool, list[str]]:
+    """data.json 의 오늘 날짜·오늘 청약(ipo.subscribe)·오늘 상장(ipo.listing)을 38 표로 갱신.
+
+    · 기준일(ipo.date)이 이미 오늘인지는 '사람이 오늘 카드를 채워 두었는가'로 봅니다.
+      오늘이면 정밀 필드를 보존하고, 아니면(어제 값) 새로 만듭니다.
+    · new_listings 가 None 이면(신규상장 표 수집 실패) 오늘 상장 카드는 건드리지 않습니다.
     반환: (내용이 실제로 바뀌었는지, 요약 문장 목록)
     """
     notes: list[str] = []
+    ipo = data.setdefault("ipo", {})
+    same_day = str(ipo.get("date") or "") == iso(today)
+    changed = False
+
+    label = f"{today.year}년 {today.month}월 {today.day}일 {WEEKDAY_KO[(today.weekday() + 1) % 7]}요일"
+    stamp = now.strftime("%H:%M")
+    for key, value in (("date", iso(today)), ("dateLabel", label),
+                       ("updatedAt", now.isoformat(timespec="seconds")),
+                       ("updatedLabel", stamp)):
+        if data.get(key) != value:
+            data[key] = value
+            changed = True
+        if ipo.get(key) != value:
+            ipo[key] = value
+            changed = True
+    draft_note = str(data.get("draftNote") or "")
+    if draft_note:
+        moved = re.sub(r"^공모주\s*\d{1,2}:\d{2}\s*기준", f"공모주 {stamp} 기준", draft_note)
+        if moved != draft_note:
+            data["draftNote"] = moved
+            changed = True
+
+    sub_by_name = {it["name"]: it for it in (subs or []) if it.get("name")}
+    listing_dates = {it["name"]: it.get("date") for it in (lists or [])
+                     if it.get("name") and it.get("date")}
+    cancelled = {c.get("name") for c in (ipo.get("cancelled") or []) if c.get("name")}
+
+    today_subs = [it for it in build_today_subscribe(schedule, today) if it["name"] not in cancelled]
+    for it in today_subs:
+        src = sub_by_name.get(it["name"]) or {}
+        extra = (details or {}).get(it["name"]) or {}
+        market = str(extra.get("market") or src.get("market") or "").split(" · ")[0].strip()
+        if market:
+            it["market"] = market + (" · 스팩(기업인수목적)" if is_spac_name(it["name"]) else "")
+        refund = (parse_iso(src.get("refund")) or parse_iso(extra.get("refund"))
+                  or add_business_days(parse_iso(it["closeDate"]), 2))
+        if refund:
+            it["refund"] = short_day_pad(refund)
+            it["refundDate"] = f"{refund.month:02d}/{refund.day:02d}"
+        listed = parse_iso(listing_dates.get(it["name"]))
+        if listed and listed > today:
+            it["listing"] = short_day_pad(listed) + " 예정"
+            it["listingDate"] = f"{listed.month:02d}/{listed.day:02d}"
+
+    schedule_names = {s["name"] for s in schedule if s.get("name")}
+    old_subs = [it for it in (ipo.get("subscribe") or [])
+                if it.get("name") not in cancelled]
+    merged_subs, sub_notes = merge_today_subscribe(
+        old_subs, today_subs, today, same_day, schedule_names)
+    if json.dumps(old_subs, sort_keys=True, ensure_ascii=False) != json.dumps(
+            merged_subs, sort_keys=True, ensure_ascii=False):
+        changed = True
+    ipo["subscribe"] = merged_subs
+    notes.extend(sub_notes)
+    notes.append("오늘 청약: " + (", ".join(it["name"] for it in merged_subs) or "없음"))
+
+    old_listing = ipo.get("listing") or {}
+    if new_listings is None:
+        notes.append("신규상장 표를 못 읽어 오늘 상장 카드는 그대로 뒀습니다")
+    else:
+        hint = ""
+        upcoming = next((it for it in (lists or []) if it.get("date")), None)
+        if upcoming:
+            when = parse_iso(upcoming["date"])
+            if when:
+                hint = "다음은 " + short_day(when) + " " + str(upcoming.get("name") or "")
+        merged_listing = merge_today_listing(
+            old_listing, build_today_listing(new_listings, today), same_day, hint)
+        if merged_listing.get("hasListing"):
+            if not merged_listing.get("brokers"):
+                merged_listing["brokers"] = (brokers_map or {}).get(merged_listing["name"], "")
+            extra = (details or {}).get(merged_listing["name"]) or {}
+            for key in ("code", "market"):
+                if extra.get(key) and not merged_listing.get(key):
+                    merged_listing[key] = extra[key]
+        if json.dumps(old_listing, sort_keys=True, ensure_ascii=False) != json.dumps(
+                merged_listing, sort_keys=True, ensure_ascii=False):
+            ipo["listing"] = merged_listing
+            changed = True
+        if merged_listing.get("hasListing"):
+            notes.append("오늘 상장: " + str(merged_listing.get("name")))
+        else:
+            notes.append("오늘 상장 없음" + (f" ({merged_listing['body']})" if merged_listing.get("body") else ""))
+
+    if not same_day:
+        # 어제 종목의 영상 판단·한 줄 메모가 오늘 카드에 붙지 않게 걷어냅니다.
+        today_names = {it["name"] for it in merged_subs}
+        hanjan = ipo.get("hanjan") or {}
+        items = [it for it in (hanjan.get("items") or []) if it.get("name") in today_names]
+        if hanjan.get("items") and items != hanjan["items"]:
+            hanjan["items"] = items
+            changed = True
+        for key in ("equal", "proportional", "video"):
+            if hanjan.get(key) not in (None, "", [], {}):
+                hanjan[key] = ""
+                changed = True
+        if not items and hanjan.get("note"):
+            hanjan["note"] = ""
+            changed = True
+        gm = ipo.get("gongmorin") or {}
+        gm_reset = False
+        for key in ("verdict", "score", "note", "video"):
+            if gm.get(key) not in (None, "", {}, []):
+                gm[key] = ""
+                gm_reset = True
+        if isinstance(gm.get("live"), dict) and gm["live"].get("on"):
+            gm["live"] = {**gm["live"], "on": False}
+            gm_reset = True
+        if gm_reset:
+            changed = True
+            notes.append("지난 종목의 공주 판단·메모를 비웠습니다 — 07:30 루틴이 새로 채웁니다")
+
+    return changed, notes
+
+
+def sync_ipo_data(data: dict, schedule: list, new_listings: list | None, link_nos: dict,
+                  today: dt.date, now: dt.datetime | None = None,
+                  fetch_detail_fn=None) -> tuple[bool, list[str]]:
+    """data.json 의 오늘 카드 · ipo.upcoming · ipo.next · ipo.nextListing 을 38 최신 표로 병합.
+
+    new_listings 가 None 이면 신규상장 표를 못 읽은 것이라 상장 관련 값은 건드리지 않습니다.
+    반환: (내용이 실제로 바뀌었는지, 요약 문장 목록)
+    """
+    notes: list[str] = []
+    now = now or dt.datetime.now(KST)
+    fetch_detail_fn = fetch_detail_fn or fetch_detail
     ipo = data.setdefault("ipo", {})
     up = ipo.setdefault("upcoming", {})
 
     brokers_map = {s["name"]: brokers_label(s["brokers"]) for s in schedule if s.get("brokers")}
 
     sub_items = build_subscribe(schedule, today)
-    list_items = build_upcoming_listings(new_listings, today)
 
     # 철회(ipo.cancelled)된 종목은 38 표에 잠시 남아 있어도 다시 넣지 않습니다.
     # (예: 케이엠에프 — 2026-11-23 철회신고서 제출 후에도 38 청약일정 표에는 며칠 더 남음.
@@ -570,14 +926,24 @@ def sync_ipo_data(data: dict, schedule: list, new_listings: list, link_nos: dict
     old_lists = up.get("listing") or []
 
     # 새 종목(기존에 없던 이름)만 상세 페이지를 한 번 더 읽어 시장구분·종목코드·환불일을 채웁니다.
-    known = {it.get("name") for it in old_subs} | {it.get("name") for it in old_lists}
+    # 오늘 카드에 바로 올라올 종목(오늘 청약·오늘 상장)도 같은 상세를 써서 HTTP를 아낍니다.
+    detail_names = [it["name"] for it in sub_items]
+    detail_names += [it["name"] for it in (new_listings or []) if it.get("date") == iso(today)]
+    known = ({it.get("name") for it in old_subs} | {it.get("name") for it in old_lists}
+             | {it.get("name") for it in (ipo.get("subscribe") or [])})
+    have_code = {it.get("name") for it in list(old_subs) + list(old_lists)
+                 + list(ipo.get("subscribe") or []) + [ipo.get("listing") or {}]
+                 if it.get("name") and it.get("code")}
     details: dict[str, dict] = {}
-    for item in sub_items + list_items:
-        name = item["name"]
-        if name in known or name in details:
+    for name in detail_names:
+        if not name or name in details:
             continue
-        details[name] = fetch_detail(link_nos.get(name, ""))
-        time.sleep(0.4)
+        # 이미 아는 종목이라도 종목코드가 없으면 한 번 더 읽는다(09:05 시초가 보강이 코드를 쓴다).
+        if name in known and name in have_code:
+            continue
+        details[name] = fetch_detail_fn(link_nos.get(name, ""))
+        if fetch_detail_fn is fetch_detail:     # 38 서버를 배려하는 간격(테스트에서는 생략)
+            time.sleep(0.4)
 
     subs, dropped_subs = merge_by_name(
         old_subs, sub_items,
@@ -585,12 +951,16 @@ def sync_ipo_data(data: dict, schedule: list, new_listings: list, link_nos: dict
     for it in subs:
         if not it.get("brokers"):
             it["brokers"] = brokers_map.get(it["name"], "")
-    lists, dropped_lists = merge_by_name(
-        old_lists, list_items,
-        ["name", "date", "price", "brokers", "market"], details)
-    for it in lists:
-        if not it.get("brokers"):
-            it["brokers"] = brokers_map.get(it["name"], "")
+
+    if new_listings is None:
+        lists, dropped_lists = list(old_lists), []
+    else:
+        lists, dropped_lists = merge_by_name(
+            old_lists, build_upcoming_listings(new_listings, today),
+            ["name", "date", "price", "brokers", "market"], details)
+        for it in lists:
+            if not it.get("brokers"):
+                it["brokers"] = brokers_map.get(it["name"], "")
 
     for it in dropped_subs:
         notes.append(f"청약 예정에서 뺌: {it['name']} (마감·표에서 제외)")
@@ -603,7 +973,7 @@ def sync_ipo_data(data: dict, schedule: list, new_listings: list, link_nos: dict
     for it in subs:
         if not (isinstance(it.get("minShares"), (int, float)) and it.get("minShares") > 0):
             notes.append(f"minShares 미확인(10주 추정): {it['name']} — 증권신고서 최소 청약 주수 확인 필요")
-    for it in list_items:
+    for it in lists:
         if it["name"] not in {x.get("name") for x in old_lists}:
             notes.append(f"상장 예정에 추가: {it['name']} ({it['date']}, {it['price']})")
 
@@ -640,6 +1010,13 @@ def sync_ipo_data(data: dict, schedule: list, new_listings: list, link_nos: dict
         changed = (json.dumps(old_nl, sort_keys=True, ensure_ascii=False)
                    != json.dumps(new_nl, sort_keys=True, ensure_ascii=False)) or changed
         ipo["nextListing"] = new_nl
+
+    # 오늘 날짜 · 오늘 청약(ipo.subscribe) · 오늘 상장(ipo.listing)
+    today_changed, today_notes = sync_today_cards(
+        data, schedule, new_listings, today, now,
+        subs=subs, lists=lists, brokers_map=brokers_map, details=details)
+    changed = changed or today_changed
+    notes.extend(today_notes)
 
     return changed, notes
 
@@ -717,7 +1094,7 @@ def main() -> int:
     ap.add_argument("--out", default=os.path.join(here, "feeds.json"))
     ap.add_argument("--data", default=os.path.join(here, "data.json"), help="--sync-data 대상 data.json 경로")
     ap.add_argument("--sync-data", action="store_true",
-                    help="data.json 의 ipo.upcoming·ipo.next·ipo.nextListing 도 38 최신 표로 병합 갱신")
+                    help="data.json 의 오늘 날짜·오늘 청약·오늘 상장 + ipo.upcoming·ipo.next·ipo.nextListing 을 38 최신 표로 병합 갱신")
     ap.add_argument("--no-banner", action="store_true", help="--sync-data 로 data.json 을 고친 뒤에도 banner.png 를 다시 만들지 않음")
     ap.add_argument("--insights", action="store_true", help="수집한 YouTube 영상으로 insights.json 갱신")
     ap.add_argument("--dry-run", action="store_true")
@@ -760,7 +1137,7 @@ def main() -> int:
         print(f"  ! 38커뮤니케이션 실패: {exc}", file=sys.stderr)
 
     link_nos: dict[str, str] = {}
-    nw_listings: list[dict] = []
+    nw_listings: list[dict] | None = None      # None = 표를 못 읽음(상장 관련 값은 그대로 둠)
     if schedule_ok and args.sync_data:
         try:
             nw_html = decode_kr(http(NEW_LISTING_URL))
@@ -768,6 +1145,7 @@ def main() -> int:
             link_nos = detail_nos(nw_html)
             print(f"  · 신규상장 표(?o=nw): {len(nw_listings)}건")
         except Exception as exc:  # noqa: BLE001 — 표를 못 읽으면 상장 예정은 기존 값 유지
+            nw_listings = None
             problems.append(f"38 신규상장 표 실패: {exc}")
             print(f"  ! 신규상장 표(?o=nw) 실패: {exc}", file=sys.stderr)
 
@@ -784,7 +1162,7 @@ def main() -> int:
                     previous_market = json.load(saved)
             except (OSError, ValueError):
                 previous_market = {}
-            market = build_market(previous_market, nw_listings, now)
+            market = build_market(previous_market, nw_listings or [], now)
             if write_market(market_path, market):
                 # 워크플로의 `git add` 목록에는 market.json 이 없습니다(Pickle GitHub App 에
                 # workflows 권한이 없어 워크플로 파일을 고칠 수 없었습니다). Actions 실행에서만
@@ -917,7 +1295,8 @@ def main() -> int:
                 print(f"\n{args.data} JSON 파싱 실패({exc}) — 병합을 건너뜁니다.", file=sys.stderr)
                 data = None
             if data is not None:
-                changed, notes = sync_ipo_data(data, full_schedule, nw_listings, link_nos, now.date())
+                changed, notes = sync_ipo_data(data, full_schedule, nw_listings, link_nos,
+                                               now.date(), now=now)
                 if notes:
                     print("\n== data.json 병합 ==")
                     for note in notes:

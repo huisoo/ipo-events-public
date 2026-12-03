@@ -388,13 +388,14 @@ BROWSABLE 딥링크가 확인된 앱(2026-11-21 기준 — 근거는 `handoffs/�
 | `scripts/generate_banner.py` | 배너 생성기 (Pillow · 한글 폰트 동봉) — `--self-test` 로 네 가지 상황을 확인 |
 | `check_render.py` | 390×844 Playwright 검증 + 스크린샷 생성 (스크린샷은 `.gitignore`, 저장소에 올리지 않음) |
 | `scripts/generate_icons.py` | 홈 화면 아이콘 생성기 (Pillow · 폰트 불필요, 블루 배경 + 흰 막대 3개) |
-| `scripts/fetch_ipo_feeds.py` | 공모주 유튜브 3채널 RSS + 38커뮤니케이션 청약·신규상장 일정 수집기. `--sync-data` 로 `data.json` 전체 일정까지 자동 병합 (API 키 불필요) |
+| `scripts/fetch_ipo_feeds.py` | 공모주 유튜브 3채널 RSS + 38커뮤니케이션 청약·신규상장 일정 수집기. `--sync-data` 로 `data.json` 의 오늘 날짜·오늘 청약·오늘 상장 + 전체 일정까지 자동 병합 (API 키 불필요) |
 | `scripts/update_blog_posts.py` | 재테크의 여왕 슈엔슈 네이버 블로그 RSS → `insights.json` 의 `posts` (공모주·청약 글만). 단독 실행 `python3 scripts/update_blog_posts.py [--dry-run]` |
 | `feeds.json` | 수집기가 만드는 최신 영상·청약일정·신규상장 스냅샷 (사람이 쓰는 `data.json` 과 분리). `app.js` 가 화면에서 함께 읽어 **유튜버 1줄 요약**을 채웁니다 |
 | `scripts/fetch_listing_price.py` | 상장일 시초가·종가 조회기 — 네이버 금융 실시간 API에서 `ov`·`nv`·`hv`를 읽어 공모가 대비 등락률과 함께 JSON으로 출력하고, `--mode open·close --apply-data` 로 `ipo.listing`에 반영 |
 | `ipo/{slug}/index.html` | 종목별 정적 SEO 페이지 — `scripts/generate_ipo_pages.py` 가 `data.json` 으로 만든다(아래 「종목별 페이지」) |
 | `scripts/generate_ipo_pages.py` | 종목별 페이지 + `sitemap.xml` 생성기. 단독 실행 `python3 scripts/generate_ipo_pages.py [--dry-run]` |
 | `scripts/test_generate_ipo_pages.py` | 페이지 생성기 테스트 43개(`python3 -m unittest discover -s scripts -p "test_*.py"`) |
+| `tests/test_sync_today.py` | 오늘 카드 자동 갱신 테스트 29개(`python3 -m unittest`) — 오늘 청약·상장 생성과 정밀 필드 보존 규칙 |
 | `.github/workflows/update-ipo-feeds.yml` | 평일 06:13·16:13 KST 자동 수집·병합·커밋 |
 
 ## 홈 화면에 앱으로 추가 (PWA)
@@ -462,7 +463,8 @@ python3 scripts/generate_banner.py --self-test     # 평일 청약·상장·일�
 ```bash
 python3 scripts/generate_ipo_pages.py            # ipo/ + sitemap.xml 생성·갱신
 python3 scripts/generate_ipo_pages.py --dry-run  # 무엇이 바뀔지만 출력
-python3 -m unittest discover -s scripts -p "test_*.py"   # 테스트(생성기 43개 포함)
+python3 -m unittest discover -s scripts -p "test_*.py"   # 생성기·수집기 테스트 99개
+python3 -m unittest                                      # 오늘 카드 갱신 테스트 포함 전체(tests/)
 ```
 
 - **주소**: `https://ipo.mydon.kr/ipo/{slug}/` — slug 는 종목명을 국어의 로마자 표기로 바꾼 ASCII
@@ -598,8 +600,10 @@ python3 check_prod.py   # 배포 URL 검증 (같은 공유 바·배너 항목 �
 ## 자동 수집 (`scripts/fetch_ipo_feeds.py`)
 
 API 키 없이 도는 수집기입니다. 기본 동작은 화면 데이터(`data.json`)를 건드리지 않고 `feeds.json` 만 쓰고,
-`--sync-data` 를 붙이면 `data.json` 의 전체 일정(`ipo.upcoming`)과 `ipo.next`·`ipo.nextListing` 도
-38커뮤니케이션 최신 표 기준으로 자동 병합 갱신합니다.
+`--sync-data` 를 붙이면 `data.json` 의 **오늘 날짜·오늘 청약(`ipo.subscribe`)·오늘 상장(`ipo.listing`)** 과
+전체 일정(`ipo.upcoming`)·`ipo.next`·`ipo.nextListing` 을 38커뮤니케이션 최신 표 기준으로 자동 병합 갱신합니다.
+GitHub Actions(`update-ipo-feeds.yml`)가 평일 06:13·16:13 KST에 이 모드로 돌기 때문에, 오늘 요약 카드는
+사람이 손으로 채우지 않아도 매일 최신으로 바뀝니다.
 
 ```bash
 python3 scripts/fetch_ipo_feeds.py              # feeds.json 갱신 + 새 영상·새 일정 요약 출력
@@ -631,6 +635,30 @@ python3 scripts/fetch_ipo_feeds.py --sync-data --dry-run
   (종목명·청약기간·확정/희망 공모가·경쟁률·주관사)와 IPO 신규상장 일정(`?o=nw` — 상장일·확정 공모가·시초가·첫날종가)을 파싱합니다.
 - 지난 `feeds.json` 과 비교해 새로 올라온 영상·일정만 stdout 에 요약하고, 바뀐 내용이 없으면
   파일을 다시 쓰지 않습니다. 청약기간이 끝난 일정은 저장에서 뺍니다.
+
+### 오늘 카드 자동 생성 (`ipo.subscribe` · `ipo.listing`)
+
+- **오늘 날짜·시각**: 최상위와 `ipo` 의 `date`·`dateLabel`·`updatedAt`·`updatedLabel` 을 실행 시각(KST)으로 적습니다.
+  `draftNote` 의 `공모주 HH:MM 기준` 부분도 같은 시각으로 맞춥니다(`benefitsAsOf`·`events`·`notice` 는 유지).
+- **오늘 청약(`ipo.subscribe`)**: 38 청약일정 표에서 **청약 시작일 ≤ 오늘 ≤ 마감일** 인 종목만 만듭니다
+  (`period`·`closeDate`·`closeDateLabel`·`dayBadge`·`price`·`ipoPrice`·`brokers`·`refund`·`refundDate`·`listing`).
+  청약이 끝난 종목(`closeDate < 오늘`)은 자동으로 빠집니다. 38 표에서 잠시 사라졌어도 청약 기간이 남아 있으면 유지합니다.
+- **오늘 상장(`ipo.listing`)**: 38 신규상장 표(`?o=nw`)에서 **상장일 == 오늘** 인 종목을 넣고
+  (`ipoPrice`·`openPrice`·`openChange`·`closePrice`·`closeChange`·`brokers`·`code`·`market`),
+  오늘 상장이 없으면 `{"hasListing": false, "body": "다음은 12/11(금) …"}` 로 둡니다.
+  종목코드를 넣어 두므로 09:05 시초가 보강(`fetch_listing_price.py --apply-data`)이 코드 입력 없이 돕니다.
+- **정밀 필드 보존(핵심)**: 기준일(`ipo.date`)이 **이미 오늘**이면, 같은 종목의 `minEqual`·`minShares`·`opinion`·
+  `expectedProRata`·`proRata10Shares`·`lockupRate`·`marketCap`·`minSubscription`·`fee`·`equalShares`·
+  `fullSubscription`·`priceNote`·`listing`·`points`·`floatSummary`·`shareSummary` 등 사람/AI가 채운 값을 지우지 않고
+  병합합니다(자동값이 빈 칸만 기존 값으로 채움). 그래서 07:30 루틴이 채운 카드가 16:13 실행 뒤에도 그대로 남습니다.
+  · 기준일이 어제면 카드는 새로 만들되, 종목 자체의 값(`minEqual`·`minShares`·`lockupRate` 등)은 같은 종목이면 이어받고
+    어제의 결론·경쟁률(`opinion`·`expectedProRata`·`proRata10Shares`)은 오늘 카드에 붙이지 않습니다.
+  · 공모가가 **희망가 → 확정가**로 바뀌면 가격을 갈아 끼우고 희망가로 계산한 `minEqual`·`minSubscription`·
+    `fullSubscription`·`marketCap` 을 비웁니다(틀린 금액을 남기지 않음). 로그에 `공모가 확정으로 … 비움` 으로 알립니다.
+- **이전 날 큐레이션 정리**: 기준일이 바뀌면 어제 종목의 `ipo.hanjan.items`(오늘 종목 것만 남김)·`equal`·`proportional`·
+  `video`·`note` 와 `ipo.gongmorin` 의 `verdict`·`score`·`note`·`video`·`live.on` 을 비웁니다. 07:30 루틴이 다시 채웁니다.
+- **수집 실패 시**: 38 청약일정 표를 못 읽으면 `data.json` 을 건드리지 않고, 신규상장 표만 못 읽으면 상장 관련 값
+  (`ipo.listing`·`ipo.upcoming.listing`·`ipo.nextListing`)을 그대로 둡니다(빈 값으로 덮는 사고 방지).
 
 ### `--sync-data` 병합 규칙
 
@@ -706,10 +734,11 @@ python3 scripts/fetch_listing_price.py --mode close --apply-data --stamp 16:05  
 
 ## 데이터 기준
 
-- `data.json`의 공모주 전체 일정(`ipo.upcoming`)은 `scripts/fetch_ipo_feeds.py --sync-data` 가
-  38커뮤니케이션 청약일정(`?o=k`)·신규상장 일정(`?o=nw`) 표와 종목별 상세 페이지에서 자동 병합합니다
-  (GitHub Actions가 평일 06:13·16:13 KST에 실행). 그 밖의 오늘 요약·유튜브 코멘트·분석 의견은
-  매일 브리핑 루틴에서 사람/AI 확인으로 채웁니다.
+- `data.json`의 **오늘 날짜·오늘 청약·오늘 상장**과 공모주 전체 일정(`ipo.upcoming`)은
+  `scripts/fetch_ipo_feeds.py --sync-data` 가 38커뮤니케이션 청약일정(`?o=k`)·신규상장 일정(`?o=nw`) 표와
+  종목별 상세 페이지에서 자동 병합합니다(GitHub Actions가 평일 06:13·16:13 KST에 실행, `banner.png`·
+  `ipo/{slug}/`·`sitemap.xml` 도 같은 실행에서 갱신). 그 밖의 최소 증거금·유튜브 코멘트·분석 의견 같은
+  정밀 값은 매일 브리핑 루틴에서 사람/AI 확인으로 채우고, 자동 실행은 그 값을 지우지 않습니다.
   아델은 수요예측(11/12~11/18) 뒤 2026-11-20 증권신고서를 철회해 `ipo.cancelled`로 옮겼습니다.
 - 증권사 혜택은 각 사 공식 이벤트 페이지에서 확인한 내용이며, 혜택·마감일·보상 한도는 예고 없이 바뀔 수 있습니다.
 - 공모주 일정·경쟁률은 38커뮤니케이션과 각 유튜브 채널 공개 내용을 기준으로 합니다.

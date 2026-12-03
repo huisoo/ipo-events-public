@@ -5,7 +5,7 @@
  *   2) 화면은 항상 최신으로 — 캐시를 두지 않는다.
  *
  * 캐시를 두지 않는 이유
- *   · data.json 은 평일 07:30·16:05 두 번 갱신되고, 디자인도 자주 바뀐다.
+ *   · data.json 은 평일 06:13·16:13 두 번 갱신되고, 디자인도 자주 바뀐다.
  *   · precache 를 걸면 옛 HTML·data.json 이 기기에 고정돼 하루 종일 어제 요약이 뜬다.
  *   · 그래서 모든 GET 은 network-first(fetch 패스스루)이고, HTTP 캐시는 _headers 의
  *     60초(max-age=60, must-revalidate) 규칙에 맡긴다. 별도 Cache Storage 는 쓰지 않는다.
