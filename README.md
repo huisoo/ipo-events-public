@@ -394,6 +394,9 @@ BROWSABLE 딥링크가 확인된 앱(2026-11-21 기준 — 근거는 `handoffs/�
 | `scripts/fetch_listing_price.py` | 상장일 시초가·종가 조회기 — 네이버 금융 실시간 API에서 `ov`·`nv`·`hv`를 읽어 공모가 대비 등락률과 함께 JSON으로 출력하고, `--mode open·close --apply-data` 로 `ipo.listing`에 반영 |
 | `ipo/{slug}/index.html` | 종목별 정적 SEO 페이지 — `scripts/generate_ipo_pages.py` 가 `data.json` 으로 만든다(아래 「종목별 페이지」) |
 | `scripts/generate_ipo_pages.py` | 종목별 페이지 + `sitemap.xml` 생성기. 단독 실행 `python3 scripts/generate_ipo_pages.py [--dry-run]` |
+| `scripts/lockup_calendar.py` | 상장 후 보호예수(의무보유) 해제 일정 수집기 — 38 상세의 `4.공모후 유통가능 물량` 표와 수요예측 의무보유확약을 읽어 `lockup.json` 생성. 단독 실행 `python3 scripts/lockup_calendar.py [--dry-run]` |
+| `lockup.json` | 종목별 매각제한 물량·기간과 해제 일정(계산값)·기관 확약 신청수량. 전체 일정 탭 `[보호예수 해제]` 세그먼트·오늘 요약 D-7 한 줄·종목 페이지 카드가 읽는다 |
+| `scripts/test_lockup_calendar.py` | 보호예수 파서·해제일 계산 테스트 35개 — 38 실제 페이지 픽스처 4종(`tests/fixtures/*.html.gz`) |
 | `scripts/test_generate_ipo_pages.py` | 페이지 생성기 테스트 43개(`python3 -m unittest discover -s scripts -p "test_*.py"`) |
 | `tests/test_sync_today.py` | 오늘 카드 자동 갱신 테스트 29개(`python3 -m unittest`) — 오늘 청약·상장 생성과 정밀 필드 보존 규칙 |
 | `.github/workflows/update-ipo-feeds.yml` | 평일 06:13·16:13 KST 자동 수집·병합·커밋 |
