@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-03",
-  "updatedAt": "2026-12-03T17:58:31+09:00",
+  "updatedAt": "2026-12-04T05:59:40+09:00",
   "windowDays": 14,
   "indices": [
     {
@@ -120,15 +120,15 @@
     },
     "d30": {
       "days": 30,
-      "n": 11,
+      "n": 10,
       "wins": 5,
-      "flat": 1,
-      "winRate": 45.5,
-      "medianOpen": 0.0,
-      "avgOpen": 31.03,
-      "closeN": 11,
+      "flat": 0,
+      "winRate": 50.0,
+      "medianOpen": 12.85,
+      "avgOpen": 34.13,
+      "closeN": 10,
       "closeWins": 3,
-      "closeMedian": -24.32,
+      "closeMedian": -22.08,
       "spacExcluded": 2
     }
   },
@@ -143,8 +143,8 @@
       "ipoPrice": 2000,
       "open": 2400,
       "openChange": 20.0,
-      "close": null,
-      "closeChange": null,
+      "close": 1872,
+      "closeChange": -6.4,
       "spac": true
     },
     {

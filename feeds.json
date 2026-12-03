@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-03T17:58:31+09:00",
+ "updated_at": "2026-12-04T05:59:40+09:00",
  "channels": [
   {
    "name": "공모주한잔",
@@ -138,14 +138,6 @@
   "source": "38커뮤니케이션 공모주 청약일정",
   "url": "http://www.38.co.kr/html/fund/index.htm?o=k",
   "items": [
-   {
-    "name": "엔키화이트햇",
-    "period": "2026.12.01~12.02",
-    "price_fixed": "16,500",
-    "price_band": "13,000~16,500",
-    "competition": "523.63:1",
-    "brokers": "신영증권"
-   },
    {
     "name": "우리투자스팩1호",
     "period": "2026.12.02~12.03",
