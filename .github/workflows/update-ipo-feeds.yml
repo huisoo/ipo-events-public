@@ -2,6 +2,9 @@ name: 공모주 채널·청약일정 수집
 
 # KST 06:13(UTC 21:13) 아침 수집 + KST 16:13(UTC 07:13) 오후 수집.
 # 정각·30분은 GitHub Actions 스케줄이 몰려 실제 실행이 수 시간 밀리므로 비정각 + 평일(1-5)로 둡니다.
+#
+# 2026-12-03 변경: lockup.json(보호예수 해제 캘린더)·market.json·종목 페이지(ipo/)도
+# 같은 커밋에 넣습니다. 스크립트가 --sync-data 한 번에 셋 다 갱신합니다.
 on:
   schedule:
     - cron: '13 21 * * 1-5'
@@ -12,13 +15,14 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-ipo-feeds
+  # 상장 시초가·종가 워크플로(update-listing-price.yml)와 같은 그룹 — 동시 푸시 충돌을 막습니다.
+  group: ipo-data-write
   cancel-in-progress: false
 
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: 체크아웃
         uses: actions/checkout@v4
@@ -35,7 +39,7 @@ jobs:
         continue-on-error: true
         run: python -m pip install --quiet youtube-transcript-api==1.2.3
 
-      - name: YouTube RSS + 38커뮤니케이션 일정 수집 + data.json 전체 일정 병합
+      - name: YouTube RSS + 38커뮤니케이션 일정 수집 + data.json 병합 + 상세 스펙·보호예수 갱신
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -47,13 +51,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add feeds.json data.json banner.png sitemap.xml insights.json
+          git add feeds.json data.json banner.png sitemap.xml insights.json lockup.json market.json ipo
           if git diff --cached --quiet; then
             echo "변경 없음 — 커밋하지 않습니다."
             exit 0
           fi
-          git commit -m "feeds: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M') 공모주 영상·일정·전체일정 수집"
-          git push
+          git commit -m "feeds: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M') 공모주 영상·일정·보호예수 수집"
+          for i in 1 2 3; do
+            if git push; then break; fi
+            echo "푸시 재시도 $i — 원격 변경분을 먼저 받아옵니다."
+            git pull --rebase --autostash
+            sleep 5
+          done
 
       - name: 실행 요약
         if: always()
@@ -62,4 +71,7 @@ jobs:
             echo "## 공모주 피드 수집 ($(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST'))"
             echo ""
             echo "결과: ${{ job.status }}"
+            echo ""
+            echo "- data.json: 오늘 청약·오늘 상장 + 상세 스펙 보강(확약률·유통물량·주관사·최소청약주수)"
+            echo "- lockup.json: 보호예수 해제 캘린더"
           } >> "$GITHUB_STEP_SUMMARY"

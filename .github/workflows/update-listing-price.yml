@@ -1,0 +1,84 @@
+name: 상장 시초가·종가 자동 반영
+
+# 상장일 아침(KST 09:07) 시초가, 장 마감 뒤(KST 15:40) 종가를 data.json ipo.listing 에 반영합니다.
+# · 오늘 상장 종목이 없거나, 이미 값이 채워져 있거나, 장 전이라 시세가 비어 있으면
+#   --if-needed 로 조용히 exit 0 (실패 알림 없음).
+# · GitHub Actions 스케줄은 몇 분~수십 분 밀릴 수 있습니다. 09:07 실행이 09:30에 돌아도
+#   시초가는 장중 계속 조회되므로 문제없고, 15:40 실행이 16:00에 돌아도 종가는 확정치입니다.
+on:
+  schedule:
+    - cron: '7 0 * * 1-5'      # KST 09:07 — 시초가
+    - cron: '40 6 * * 1-5'     # KST 15:40 — 종가(장 마감 15:30 뒤)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'open=시초가만 · close=종가만 · both=둘 다'
+        required: false
+        default: both
+        type: choice
+        options:
+          - both
+          - open
+          - close
+
+permissions:
+  contents: write
+
+concurrency:
+  # update-ipo-feeds.yml 과 같은 그룹 — 두 워크플로가 동시에 푸시하지 않게 직렬화합니다.
+  group: ipo-data-write
+  cancel-in-progress: false
+
+jobs:
+  listing-price:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Pillow (배너 생성용)
+        run: python -m pip install --quiet pillow
+
+      - name: 시초가 반영 (KST 09:07)
+        if: ${{ (github.event_name == 'schedule' && github.event.schedule == '7 0 * * 1-5') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'close') }}
+        run: |
+          python3 scripts/fetch_listing_price.py --mode open --apply-data --banner --pages --if-needed \
+            --stamp "$(TZ=Asia/Seoul date +%H:%M)"
+
+      - name: 종가 반영 (KST 15:40)
+        if: ${{ (github.event_name == 'schedule' && github.event.schedule == '40 6 * * 1-5') || (github.event_name == 'workflow_dispatch' && inputs.mode != 'open') }}
+        run: |
+          python3 scripts/fetch_listing_price.py --mode close --apply-data --banner --pages --if-needed \
+            --stamp "$(TZ=Asia/Seoul date +%H:%M)"
+
+      - name: 변경된 경우에만 커밋·푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json banner.png sitemap.xml ipo
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋하지 않습니다."
+            exit 0
+          fi
+          git commit -m "listing: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M') 상장 시초가·종가 반영"
+          for i in 1 2 3; do
+            if git push; then break; fi
+            echo "푸시 재시도 $i — 원격 변경분을 먼저 받아옵니다."
+            git pull --rebase --autostash
+            sleep 5
+          done
+
+      - name: 실행 요약
+        if: always()
+        run: |
+          {
+            echo "## 상장 시초가·종가 ($(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST'))"
+            echo ""
+            echo "결과: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"
