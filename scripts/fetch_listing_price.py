@@ -249,9 +249,10 @@ def regenerate_banner() -> bool:
 
 def regenerate_pages() -> bool:
     """종목별 페이지(ipo/)·sitemap.xml 재생성 — 상장 카드의 시초가·종가가 페이지에도 반영되게."""
-    here = os.path.dirname(BANNER_SCRIPT)
+    here = os.path.dirname(os.path.dirname(BANNER_SCRIPT))       # 저장소 루트(scripts 의 부모)
+    scripts_dir = os.path.dirname(BANNER_SCRIPT)
     try:
-        sys.path.insert(0, here)
+        sys.path.insert(0, scripts_dir)
         from generate_ipo_pages import generate
 
         stats = generate(
