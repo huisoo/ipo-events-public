@@ -1,0 +1,5 @@
+# Cloudflare Pages 리다이렉트
+# /about.html · /about 처럼 슬래시 없는 주소는 정식 주소(/about/, /privacy/)로 보낸다.
+# (Pages 는 .html 확장자를 떼어 /about 으로 308 한 번 보낸 뒤, 여기서 다시 슬래시 주소로 넘긴다.)
+/about   /about/   301
+/privacy /privacy/ 301
