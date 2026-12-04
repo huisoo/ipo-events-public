@@ -7,6 +7,18 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://ipo.mydon.kr/about/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://ipo.mydon.kr/privacy/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://ipo.mydon.kr/ipo/madeoseujeyak/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>

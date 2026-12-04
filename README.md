@@ -393,6 +393,7 @@ BROWSABLE 딥링크가 확인된 앱(2026-11-21 기준 — 근거는 `handoffs/�
 | `feeds.json` | 수집기가 만드는 최신 영상·청약일정·신규상장 스냅샷 (사람이 쓰는 `data.json` 과 분리). `app.js` 가 화면에서 함께 읽어 **유튜버 1줄 요약**을 채웁니다 |
 | `scripts/fetch_listing_price.py` | 상장일 시초가·종가 조회기 — 네이버 금융 실시간 API에서 `ov`·`nv`·`hv`를 읽어 공모가 대비 등락률과 함께 JSON으로 출력하고, `--mode open·close --apply-data` 로 `ipo.listing`에 반영 |
 | `ipo/{slug}/index.html` | 종목별 정적 SEO 페이지 — `scripts/generate_ipo_pages.py` 가 `data.json` 으로 만든다(아래 「종목별 페이지」) |
+| `about/index.html` · `privacy/index.html` | 서비스 소개·개인정보처리방침 정적 페이지(직접 작성). `about.html`·`privacy.html` 은 각 폴더로 넘기는 안내 파일 |
 | `scripts/generate_ipo_pages.py` | 종목별 페이지 + `sitemap.xml` 생성기. 단독 실행 `python3 scripts/generate_ipo_pages.py [--dry-run]` |
 | `scripts/lockup_calendar.py` | 상장 후 보호예수(의무보유) 해제 일정 수집기 — 38 상세의 `4.공모후 유통가능 물량` 표와 수요예측 의무보유확약을 읽어 `lockup.json` 생성. 단독 실행 `python3 scripts/lockup_calendar.py [--dry-run]` |
 | `lockup.json` | 종목별 매각제한 물량·기간과 해제 일정(계산값)·기관 확약 신청수량. 전체 일정 탭 `[보호예수 해제]` 세그먼트·오늘 요약 D-7 한 줄·종목 페이지 카드가 읽는다 |
@@ -489,6 +490,24 @@ python3 -m unittest                                      # 오늘 카드 갱신 
   `scripts/fetch_ipo_feeds.py` 가 데이터 수집·병합 뒤 `generate_ipo_pages.py` 를 부릅니다
   (Pickle GitHub App 에 `workflows` 권한이 없어 워크플로 파일을 직접 고칠 수 없습니다).
   Actions 에서는 생성기가 `ipo/`·`sitemap.xml` 을 직접 `git add` 해 같은 커밋에 들어갑니다.
+
+## 정적 안내 페이지 (`/about/`, `/privacy/`)
+
+푸터에서 항상 닿는 두 장입니다. 검색·광고 심사 크롤러가 사이트 성격과 연락처를 확인하는 자리라
+화면(`app.js`)과 무관한 **순수 정적 HTML** 로 둡니다(데이터 로드 실패와 상관없이 보입니다).
+
+- **`/about/`** — 서비스 소개, 보여 주는 화면(오늘 요약·전체 일정·혜택·보호예수), 균등 최소증거금
+  계산식, 데이터 출처(38커뮤니케이션·증권신고서), 투자 권유가 아니라는 고지, 운영 형태·문의처.
+- **`/privacy/`** — 수집 항목(직접 입력 없음, 접속 기록·쿠키), 쿠키 거부 방법, Google AdSense 광고
+  쿠키 안내와 거부 링크, 처리 위탁·국외 이전(Cloudflare·Google), 보유 기간, 이용자 권리, 문의처.
+- 두 페이지 모두 `styles.css` 의 공통 토큰과 `.doc` 스타일을 쓰고, 주소 표시는 `canonical` 기준
+  `https://ipo.mydon.kr/about/`·`https://ipo.mydon.kr/privacy/` 입니다. 같은 내용을 `about.html`·`privacy.html`
+  로도 열 수 있게 두 파일은 해당 폴더로 넘깁니다(`noindex`).
+- **푸터 링크**: 홈은 `#foot` 아래 `.foot-static`, 종목 페이지는 `footer.foot .foot-nav` 에
+  `서비스 소개 · 개인정보처리방침 · 마이돈 공모주 홈` 을 넣습니다. 좁은 화면에서 링크 줄과
+  날짜·통계 줄이 따로 접히도록 `flex-wrap` 으로 두었습니다(가로 스크롤 없음).
+- **sitemap**: `generate_ipo_pages.py` 가 매번 `/about/`(monthly, 0.4)·`/privacy/`(yearly, 0.3) 를
+  루트 바로 뒤에 넣습니다. `lastmod` 는 기존 sitemap 값을 유지하고 처음 들어갈 때만 기준일로 기록합니다.
 
 ## 검증
 

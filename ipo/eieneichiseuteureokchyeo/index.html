@@ -193,8 +193,11 @@ font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
 .lk-e.is-commit .lk-e-d{color:var(--ink2)}
 .lk-f{margin:10px 0 0;font-size:10.5px;line-height:1.55;color:var(--ink3)}
 .lk-f b{font-weight:600;color:var(--ink2)}
-.foot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--ink3)}
+.foot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap;font-size:10.5px;color:var(--ink3)}
 .foot a{color:var(--ink3)}
+.foot-nav{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0}
+.foot-nav a{font-weight:600;color:var(--ink2);text-decoration:none;white-space:nowrap}
+.foot-nav a+a::before{content:"·";margin:0 7px;color:var(--ink3);font-weight:400}
 @media (min-width:520px){body{font-size:15px}}
 </style>
 </head>
@@ -239,7 +242,11 @@ font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
 
   <footer class="foot">
     <span>2026년 12월 4일(금) 16:06 기준</span>
-    <a href="https://ipo.mydon.kr/">마이돈 공모주 홈</a>
+    <nav class="foot-nav" aria-label="사이트 안내">
+      <a href="https://ipo.mydon.kr/about/">서비스 소개</a>
+      <a href="https://ipo.mydon.kr/privacy/">개인정보처리방침</a>
+      <a href="https://ipo.mydon.kr/">마이돈 공모주 홈</a>
+    </nav>
   </footer>
 </div>
 </body>

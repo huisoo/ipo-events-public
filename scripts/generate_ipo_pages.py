@@ -664,8 +664,11 @@ font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
 .lk-e.is-commit .lk-e-d{color:var(--ink2)}
 .lk-f{margin:10px 0 0;font-size:10.5px;line-height:1.55;color:var(--ink3)}
 .lk-f b{font-weight:600;color:var(--ink2)}
-.foot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--ink3)}
+.foot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap;font-size:10.5px;color:var(--ink3)}
 .foot a{color:var(--ink3)}
+.foot-nav{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0}
+.foot-nav a{font-weight:600;color:var(--ink2);text-decoration:none;white-space:nowrap}
+.foot-nav a+a::before{content:"·";margin:0 7px;color:var(--ink3);font-weight:400}
 @media (min-width:520px){body{font-size:15px}}
 """.strip()
 
@@ -1083,7 +1086,11 @@ gtag('config', '{GA_ID}');
 
   <footer class="foot">
     <span>{e(basis_line)}</span>
-    <a href="{SITE}/">마이돈 공모주 홈</a>
+    <nav class="foot-nav" aria-label="사이트 안내">
+      <a href="{SITE}/about/">서비스 소개</a>
+      <a href="{SITE}/privacy/">개인정보처리방침</a>
+      <a href="{SITE}/">마이돈 공모주 홈</a>
+    </nav>
   </footer>
 </div>
 </body>
@@ -1232,6 +1239,10 @@ def generate(data_path: str, out_dir: str, sitemap_path: str, insights_path: str
 
     entries = [{"loc": SITE + "/", "lastmod": ref.isoformat(),
                 "changefreq": "daily", "priority": "1.0"}]
+    # 사이트 안내 정적 페이지 — lastmod 를 비워 두면 기존 sitemap 의 날짜를 유지하고,
+    # 처음 들어갈 때만 이번 기준일로 기록된다(매일 갱신처럼 보이지 않게).
+    entries += [{"loc": SITE + "/about/", "changefreq": "monthly", "priority": "0.4"},
+                {"loc": SITE + "/privacy/", "changefreq": "yearly", "priority": "0.3"}]
     for rec in sorted(records, key=lambda r: (r.get("start") or r.get("listing") or dt.date.max)):
         entries.append({"loc": rec["url"], "lastmod": ref.isoformat(),
                         "changefreq": "daily" if rec["status"]["key"] in ("live", "closed") else "weekly",

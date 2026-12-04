@@ -370,7 +370,9 @@ class GenerateTest(unittest.TestCase):
         xml = self.sitemap.read_text(encoding="utf-8")
         self.assertIn("<loc>https://ipo.mydon.kr/</loc>", xml)
         self.assertIn("<loc>https://ipo.mydon.kr/ipo/enkihwaiteuhaet/</loc>", xml)
-        self.assertEqual(xml.count("<url>"), 8)
+        self.assertIn("<loc>https://ipo.mydon.kr/about/</loc>", xml)
+        self.assertIn("<loc>https://ipo.mydon.kr/privacy/</loc>", xml)
+        self.assertEqual(xml.count("<url>"), 10)
         self.assertIn("<lastmod>2026-12-02</lastmod>", xml)
 
     def test_idempotent(self):

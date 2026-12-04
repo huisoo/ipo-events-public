@@ -60,7 +60,7 @@ gtag('config', 'G-HEM23030KG');
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261203-lockup">
+<link rel="stylesheet" href="styles.css?v=20261204-legal">
 <!-- 구조화 데이터 — 검색엔진이 사이트 이름·성격(무료 웹 앱·금융 정보)을 읽게 한다.
      화면에는 아무 영향이 없고, 값은 위 title·description 과 같은 내용만 담는다. -->
 <script type="application/ld+json">
@@ -302,11 +302,17 @@ gtag('config', 'G-HEM23030KG');
     <div class="foot-title">꼭 읽어주세요</div>
     <ul id="notice-list"></ul>
     <div class="foot-src" id="foot-src"></div>
-    <!-- 방문 통계 한 줄 — 업데이트 공지·문의 링크는 상단 부제 줄(.sched-line)로 옮겼습니다 -->
-    <div class="foot-links">
-      <span class="foot-analytics">방문 통계는 Google Analytics로 집계합니다.</span>
-    </div>
   </footer>
+
+  <!-- 사이트 안내 링크 — 데이터 로드와 상관없이 항상 보이는 자리 (검색·심사 크롤러 포함).
+       업데이트 공지·문의 링크는 위 헤더의 부제 줄(.sched-line)에 있습니다. -->
+  <nav class="foot-static" aria-label="사이트 안내">
+    <span class="foot-nav">
+      <a href="/about/">서비스 소개</a>
+      <a href="/privacy/">개인정보처리방침</a>
+    </span>
+    <span class="foot-analytics">방문 통계는 Google Analytics로 집계합니다.</span>
+  </nav>
 
 </div>
 
