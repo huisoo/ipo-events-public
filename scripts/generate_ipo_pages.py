@@ -30,6 +30,7 @@ SITE = "https://ipo.mydon.kr"
 SITE_NAME = "마이돈"
 BANNER = SITE + "/banner.png"
 GA_ID = "G-HEM23030KG"
+ADSENSE_CLIENT = "ca-pub-4762132472898728"
 
 DEPOSIT_RATE = 0.5        # 일반 공모주(리츠 포함) — 청약증거금 50%
 DEPOSIT_RATE_SPAC = 1.0   # 스팩(기업인수목적회사) — 청약증거금 100%
@@ -1032,6 +1033,9 @@ function gtag(){{dataLayer.push(arguments);}}
 gtag('js', new Date());
 gtag('config', '{GA_ID}');
 </script>
+<!-- Google AdSense — 사이트 소유권 확인 및 광고 게재 (퍼블리셔 ca-pub-4762132472898728). 사이트 승인 전에는 광고가 표시되지 않습니다. -->
+<meta name="google-adsense-account" content="{ADSENSE_CLIENT}">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>
 <script type="application/ld+json">
 {json.dumps(json_ld, ensure_ascii=False, indent=2)}
 </script>
