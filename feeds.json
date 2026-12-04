@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-04T19:39:23+09:00",
+ "updated_at": "2026-12-05T00:53:42+09:00",
  "channels": [
   {
    "name": "공모주한잔",
@@ -138,14 +138,6 @@
   "source": "38커뮤니케이션 공모주 청약일정",
   "url": "http://www.38.co.kr/html/fund/index.htm?o=k",
   "items": [
-   {
-    "name": "우리투자스팩1호",
-    "period": "2026.12.02~12.03",
-    "price_fixed": "2,000",
-    "price_band": "2,000~2,000",
-    "competition": "145.33",
-    "brokers": "우리투자증권"
-   },
    {
     "name": "마더스제약",
     "period": "2026.12.08~12.09",

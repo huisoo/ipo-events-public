@@ -1,7 +1,7 @@
 {
   "asOf": "2026-12-04",
-  "updatedAt": "2026-12-04T16:06:53+09:00",
-  "windowDays": 14,
+  "updatedAt": "2026-12-05T00:53:42+09:00",
+  "windowDays": 30,
   "indices": [
     {
       "code": "KOSDAQ",
@@ -107,35 +107,35 @@
   "stats": {
     "d14": {
       "days": 14,
-      "n": 3,
-      "wins": 1,
+      "n": 2,
+      "wins": 0,
       "flat": 0,
-      "winRate": 33.3,
-      "medianOpen": -15.29,
-      "avgOpen": 12.13,
-      "closeN": 3,
-      "closeWins": 1,
-      "closeMedian": -27.95,
+      "winRate": 0.0,
+      "medianOpen": -20.67,
+      "avgOpen": -20.67,
+      "closeN": 2,
+      "closeWins": 0,
+      "closeMedian": -33.76,
       "spacExcluded": 1
     },
     "d30": {
       "days": 30,
-      "n": 10,
-      "wins": 5,
+      "n": 9,
+      "wins": 4,
       "flat": 0,
-      "winRate": 50.0,
-      "medianOpen": 12.85,
-      "avgOpen": 34.13,
-      "closeN": 10,
+      "winRate": 44.4,
+      "medianOpen": -2.44,
+      "avgOpen": 34.79,
+      "closeN": 9,
       "closeWins": 3,
-      "closeMedian": -22.08,
-      "spacExcluded": 2
+      "closeMedian": -24.32,
+      "spacExcluded": 1
     }
   },
-  "basis": "d14",
+  "basis": "d30",
   "indexOk": true,
-  "temperature": "cold",
-  "line": "공모가를 밑도는 상장이 더 많았던 구간이에요.",
+  "temperature": "mid",
+  "line": "상장 표본이 적어 최근 30일 흐름으로 봤어요. 공모가 위·아래가 비슷하게 갈린 구간이에요.",
   "listings": [
     {
       "name": "신영스팩12호",
