@@ -1,16 +1,20 @@
 {
-  "asOf": "2026-12-03",
-  "updatedAt": "2026-12-04T05:59:40+09:00",
+  "asOf": "2026-12-04",
+  "updatedAt": "2026-12-04T16:06:53+09:00",
   "windowDays": 14,
   "indices": [
     {
       "code": "KOSDAQ",
       "name": "코스닥",
-      "asOf": "2026-12-03",
-      "close": 756.13,
-      "dayChange": 3.27,
-      "fiveDay": 15.31,
+      "asOf": "2026-12-04",
+      "close": 711.39,
+      "dayChange": -5.92,
+      "fiveDay": 0.34,
       "history": [
+        {
+          "date": "2026-12-04",
+          "close": 711.39
+        },
         {
           "date": "2026-12-03",
           "close": 756.13
@@ -46,21 +50,21 @@
         {
           "date": "2026-11-23",
           "close": 635.45
-        },
-        {
-          "date": "2026-11-20",
-          "close": 645.68
         }
       ]
     },
     {
       "code": "KOSPI",
       "name": "코스피",
-      "asOf": "2026-12-03",
-      "close": 5518.27,
-      "dayChange": 3.17,
-      "fiveDay": 17.13,
+      "asOf": "2026-12-04",
+      "close": 5241.55,
+      "dayChange": -5.01,
+      "fiveDay": 6.63,
       "history": [
+        {
+          "date": "2026-12-04",
+          "close": 5241.55
+        },
         {
           "date": "2026-12-03",
           "close": 5518.27
@@ -96,10 +100,6 @@
         {
           "date": "2026-11-23",
           "close": 4708.54
-        },
-        {
-          "date": "2026-11-20",
-          "close": 4869.96
         }
       ]
     }
@@ -134,8 +134,8 @@
   },
   "basis": "d14",
   "indexOk": true,
-  "temperature": "mid",
-  "line": "공모가 위·아래가 비슷하게 갈린 구간이에요.",
+  "temperature": "cold",
+  "line": "공모가를 밑도는 상장이 더 많았던 구간이에요.",
   "listings": [
     {
       "name": "신영스팩12호",

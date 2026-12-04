@@ -7,12 +7,6 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://ipo.mydon.kr/ipo/inoboterapyutikseu/</loc>
-    <lastmod>2026-12-04</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://ipo.mydon.kr/ipo/madeoseujeyak/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
@@ -67,6 +61,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://ipo.mydon.kr/ipo/uritujaseupaek1ho/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://ipo.mydon.kr/ipo/inainpei/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
@@ -103,13 +103,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ipo.mydon.kr/ipo/sinyeongseupaek12ho/</loc>
-    <lastmod>2026-12-03</lastmod>
+    <loc>https://ipo.mydon.kr/ipo/inoboterapyutikseu/</loc>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://ipo.mydon.kr/ipo/uritujaseupaek1ho/</loc>
+    <loc>https://ipo.mydon.kr/ipo/sinyeongseupaek12ho/</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
