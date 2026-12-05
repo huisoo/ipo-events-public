@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-04",
-  "updatedAt": "2026-12-05T00:53:42+09:00",
+  "updatedAt": "2026-12-05T16:56:36+09:00",
   "windowDays": 30,
   "indices": [
     {
@@ -339,7 +339,7 @@
     }
   ],
   "pending": [],
-  "stale": false,
+  "stale": true,
   "source": {
     "indices": "네이버 금융 모바일 지수 시세 (m.stock.naver.com)",
     "listings": "38커뮤니케이션 신규상장 일정 (38.co.kr/html/fund/index.htm?o=nw)"
