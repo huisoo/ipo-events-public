@@ -706,9 +706,7 @@
    *   · 직전 영업일(수집일)의 상장·철회는 히어로 아래 보조 카드로 라벨을 낮춰 둡니다.
    */
   function weekPreview(ipo, today) {
-    var weekend = isWeekend(today);
-    var mon = addDays(today, weekend ? (today.getDay() === 6 ? 2 : 1) : 1 - today.getDay());
-    var period = weekend ? '다음 주' : '이번 주';
+    var mon = addDays(today, today.getDay() === 6 ? 2 : 1);
     var end = addDays(mon, 7);
     var items = (((ipo || {}).upcoming || {}).subscribe || []).filter(function (it) {
       var s = parseDay(it.start);
@@ -741,7 +739,6 @@
     return {
       mon: mon,
       end: end,
-      period: period,
       items: items,
       rows: rows,
       peak: peak,
@@ -776,16 +773,14 @@
       '</li>';
   }
 
-  function weeklyHero(ipo, today, w) {
-    var weekend = isWeekend(today);
-    var period = w.period;
+  function weekendHero(ipo, today, w) {
     var n = w.items.length;
     var asOf = mdd(ipo.date || ipo.updatedAt || dayKey(today));
 
     var peak = '';
     if (w.peak) {
       peak = '<div class="wk-cash" id="wk-cash">' +
-          '<span class="wk-k">' + period + ' 균등 최소증거금 피크</span>' +
+          '<span class="wk-k">다음 주 균등 최소증거금 피크</span>' +
           '<b class="wk-amt" id="wk-peak">약 ' + wonShort(w.peak.amount) + '</b>' +
           '<span class="wk-day" id="wk-peak-when">' + esc(shortDay(dayKey(w.peak.day))) +
             (w.peak.names.length > 1 ? ' · ' + w.peak.names.length + '종목 겹침' : '') +
@@ -797,29 +792,22 @@
 
     var body = n
       ? '<ul class="wk-list" id="wk-list">' + w.items.map(weekItem).join('') + '</ul>'
-      : '<p class="hempty wk-empty" id="wk-empty">' + period + '에는 청약 예정 종목이 없어요.' +
-          (weekend ? ' 월요일 06:13 갱신 뒤 다시 확인하세요.' : '') + '</p>';
+      : '<p class="hempty wk-empty" id="wk-empty">다음 주에는 청약 예정 종목이 없어요.' +
+          ' 월요일 06:13 갱신 뒤 다시 확인하세요.</p>';
 
-    var actions = '';
-    if (n) {
-      var shareLabel = period + ' 청약표 공유';
-      actions = '<div class="wk-actions">' +
-        '<button class="share-btn is-primary" type="button" id="share-week" data-label="' + shareLabel +
-          '"><span class="lbl">' + shareLabel + '</span></button>' +
-        '<button class="wk-save" type="button" id="save-week" hidden>이미지 저장</button>' +
-        '</div>';
-    }
+    var actions = n ? '<div class="wk-actions">' +
+        '<button class="share-btn is-primary" type="button" id="share-week" data-label="다음 주 청약표 공유">' +
+          '<span class="lbl">다음 주 청약표 공유</span></button></div>' : '';
 
-    return '<article class="hero is-week-preview' + (weekend ? ' is-weekend' : '') + '" id="' +
-        (weekend ? 'hero-weekend' : 'hero-week') + '">' +
+    return '<article class="hero is-weekend" id="hero-weekend">' +
         '<div class="flags">' +
-          (weekend ? '<span class="flag is-week">주말 휴장</span>' : '') +
-          '<span class="flag is-next">' + period + ' 청약 미리보기</span>' +
+          '<span class="flag is-week">주말 휴장</span>' +
+          '<span class="flag is-next">다음 주 청약 미리보기</span>' +
         '</div>' +
-        '<div class="hname sm">' + period + ' 청약 <b class="wk-cnt">' + n + '건</b></div>' +
+        '<div class="hname sm">다음 주 청약 <b class="wk-cnt">' + n + '건</b></div>' +
         '<p class="hernote">' +
           (n ? esc(w.label) + ' · ' : '') +
-          (weekend ? '직전 영업일(' + esc(asOf) + ') 수집' : esc(asOf) + ' 수집') + '</p>' +
+          '직전 영업일(' + esc(asOf) + ') 수집</p>' +
         body +
         peak +
         actions +
@@ -862,7 +850,7 @@
 
   function ipoSection(ipo, today, week) {
     if (!ipo) return '<div class="empty">오늘 공모주 정보가 아직 없어요.</div>';
-    if (isWeekend(today)) return '<div id="week-preview">' + weeklyHero(ipo, today, week) + '</div>';
+    if (week) return weekendHero(ipo, today, week);
 
     var html = '';
     var subs = ipo.subscribe || [];
@@ -1744,10 +1732,8 @@
       badge.hidden = false;
     }
 
-    var week = d.ipo ? weekPreview(d.ipo, today) : null;
+    var week = weekend && d.ipo ? weekPreview(d.ipo, today) : null;
     $('ipo-body').innerHTML = ipoSection(d.ipo, today, week);
-    $('week-preview-slot').innerHTML = !weekend && week && week.items.length
-      ? '<div id="week-preview">' + weeklyHero(d.ipo, today, week) + '</div>' : '';
     setWeeklyShare(week, d.ipo && (d.ipo.updatedAt || d.ipo.date) || d.updatedAt || d.date);
     $('ipo-foot').innerHTML = ipoFoot(d.ipo, today);
     lastIpo = d.ipo;
@@ -1778,12 +1764,10 @@
     $('loading').hidden = true;
     $('main').hidden = false;
     $('tabs').hidden = false;
-    $('share').hidden = false;
+    $('share').hidden = weekend;
     $('support').hidden = false;
     $('foot').hidden = false;
-    var weeklyLanding = location.hash === '#week-preview' && $('week-preview') && tabFromUrl() === 'today';
-    setTab(tabFromUrl(), { silent: true, noScroll: weeklyLanding });
-    if (weeklyLanding) $('week-preview').scrollIntoView();
+    setTab(tabFromUrl(), { silent: true });
   }
 
   /* ── 탭 (오늘 요약 · 전체 일정 · 인사이트 · 혜택) ──────── */
@@ -1943,7 +1927,7 @@
      (안드로이드 카카오톡에서 링크가 활성화되도록). 복사 폴백은 utm 없는 주소를 씁니다. */
   var SHARE_URL = SITE_URL + '/?utm_source=share';
   var WEEK_SHARE_MAX = 6; // 이미지가 단톡방에서 읽힐 정도로 짧게 유지
-  var WEEK_SHARE_URL = SHARE_URL + '&utm_content=weekly_ipo#week-preview';
+  var WEEK_SHARE_URL = SHARE_URL + '&utm_content=weekly_ipo&tab=schedule';
   var WEEK_SHARE = null;
 
   function setWeeklyShare(week, updated) {
@@ -1965,14 +1949,13 @@
     });
     var data = WEEK_SHARE = {
       rows: rows,
-      title: week.period + ' 가족 청약표',
+      title: '다음 주 청약표',
       period: week.label,
       week: dayKey(week.mon),
       updated: shortDay(updated),
       extra: week.items.length - rows.length,
       png: null
     };
-    var save = $('save-week');
     // 글꼴 로딩 뒤 백그라운드에서 그려 둬 공유 클릭 시 사용자 활성화가 유지됩니다.
     var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     ready.then(function () {
@@ -1983,7 +1966,6 @@
         canvas.toBlob(function (blob) {
           if (!blob || WEEK_SHARE !== data) return;
           data.png = blob;
-          if (save && typeof URL.createObjectURL === 'function') save.hidden = false;
         }, 'image/png');
       } catch (err) { /* 캔버스 미지원이나 글꼴 제한이면 텍스트 공유만 제공 */ }
     }).catch(function () { /* 글꼴 로딩 실패 — 텍스트 공유는 유지 */ });
@@ -2065,19 +2047,8 @@
   }
 
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest ? e.target.closest('#share-week, #save-week') : null;
-    var data = WEEK_SHARE;
-    if (!btn || !data) return;
-    if (btn.id === 'share-week') { shareWeek(btn, data); return; }
-    if (!data.png) return;
-    var url = URL.createObjectURL(data.png);
-    var link = document.createElement('a');
-    link.href = url;
-    link.download = '마이돈-주간청약표-' + data.week + '.png';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+    var btn = e.target.closest ? e.target.closest('#share-week') : null;
+    if (btn && WEEK_SHARE) shareWeek(btn, WEEK_SHARE);
   });
 
   var subText = '';

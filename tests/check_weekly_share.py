@@ -5,7 +5,6 @@ import http.server
 import json
 import os
 from pathlib import Path
-import struct
 import threading
 
 from playwright.sync_api import sync_playwright
@@ -27,7 +26,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 
 def check(browser, base):
-    context = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True)
+    context = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
@@ -35,7 +34,16 @@ def check(browser, base):
     page.route("**/data.json*", lambda route: route.fulfill(json=fixture))
     page.route("https://**/*", lambda route: route.abort())
     page.add_init_script("""
-        window.testFlow = {shared: null, copied: null, images: true, mode: 'share'};
+        window.testFlow = {shared: null, copied: null, images: true, mode: 'share', pngReady: false, lines: []};
+        const oldBlob = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function(cb, ...opts) {
+          return oldBlob.call(this, blob => { cb(blob); testFlow.pngReady = !!blob; }, ...opts);
+        };
+        const oldText = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+          testFlow.lines.push(text);
+          return oldText.call(this, text, ...args);
+        };
         Object.defineProperty(navigator, 'clipboard', { value: {
           writeText: text => { testFlow.copied = text; return Promise.resolve(); }
         }});
@@ -49,23 +57,23 @@ def check(browser, base):
     """)
     page.goto(f"{base}/?date=2026-12-06")
     preview = page.locator("#hero-weekend")
-    preview.locator("#save-week").wait_for()
+    preview.locator("#share-week").wait_for()
+    page.wait_for_function("testFlow.pngReady")
     assert preview.locator(".wk-name").all_text_contents() == ["예제바이오", "예제테크"]
     assert preview.locator("#share-week").inner_text() == "다음 주 청약표 공유"
     assert preview.evaluate("""el => el.querySelector('.wk-note')
         .compareDocumentPosition(el.querySelector('#share-week')) & Node.DOCUMENT_POSITION_FOLLOWING""")
-    assert page.locator("#share .share-btn").count() == 2
+    assert page.locator("#share").is_hidden()
+    assert preview.locator(".wk-actions button").count() == 1
+    assert "다음 주 청약표" in page.evaluate("testFlow.lines")
+    assert not any("가족" in line for line in page.evaluate("testFlow.lines"))
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     preview.locator("#share-week").click()
     share = page.evaluate("testFlow.shared")
-    assert "#week-preview" in share["text"] and "utm_content=weekly_ipo" in share["text"]
+    assert "[다음 주 청약표]" in share["text"] and "가족" not in share["text"]
+    assert "tab=schedule" in share["text"] and "utm_content=weekly_ipo" in share["text"]
     assert share["files"][0]["type"] == "image/png" and share["files"][0]["size"] > 1000
     assert share["files"][0]["name"].endswith("2026-12-07.png")
-
-    with page.expect_download() as dl:
-        preview.locator("#save-week").click()
-    png = Path(dl.value.path()).read_bytes()
-    assert png.startswith(b"\x89PNG\r\n\x1a\n") and struct.unpack(">II", png[16:24]) == (900, 610)
 
     page.evaluate("testFlow.images = false; testFlow.mode = 'cancel'; testFlow.copied = null")
     preview.locator("#share-week").click()
@@ -83,18 +91,24 @@ def check(browser, base):
     page.wait_for_function("testFlow.copied !== null")
     assert page.evaluate("testFlow.copied") == txt
 
-    page.goto(f"{base}/?date=2026-12-07#week-preview")
-    page.locator("#hero-week #share-week").wait_for()
-    assert page.locator("#hero-week #share-week").inner_text() == "이번 주 청약표 공유"
-    assert page.locator("#hero-weekend").count() == 0
-    assert page.locator("#share").evaluate("""el => el.compareDocumentPosition(document.querySelector('#hero-week')) &
-        Node.DOCUMENT_POSITION_FOLLOWING""")
+    page.goto(f"{base}/?date=2026-12-05")
+    page.locator("#hero-weekend #share-week").wait_for()
+    assert page.locator("#share").is_hidden()
+    assert page.locator("#hero-weekend .wk-name").all_text_contents() == ["예제바이오", "예제테크"]
+
+    page.goto(f"{base}/?date=2026-12-07")
+    page.locator("#share").wait_for()
+    assert page.locator("#share .share-btn").count() == 2
+    assert page.locator("#hero-weekend, #share-week, #save-week").count() == 0
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
-    assert page.evaluate("Math.abs(document.querySelector('#week-preview').getBoundingClientRect().top - 64) < 3")
+
+    page.goto(f"{base}/?date=2026-12-07&tab=schedule&utm_content=weekly_ipo")
+    page.locator("#panel-schedule").wait_for()
+    assert page.locator("#panel-today").is_hidden()
 
     page.goto(f"{base}/?date=2026-12-20")
     page.locator("#wk-empty").wait_for()
-    assert page.locator("#share-week").count() == 0 and page.locator("#save-week").count() == 0
+    assert page.locator("#share-week").count() == 0 and page.locator("#share").is_hidden()
     assert not errors, errors
     context.close()
 
@@ -111,7 +125,7 @@ def main():
                 browser.close()
         finally:
             server.shutdown()
-    print("Weekly share checks passed (390px, KST week, PNG, text, fallback, deep link, empty).")
+    print("Weekly share checks passed (390px, weekends only, PNG and copy, weekday regression, empty).")
 
 
 if __name__ == "__main__":
