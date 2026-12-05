@@ -1130,6 +1130,147 @@
       esc(label) + '</button>';
   }
 
+  /* ── 내 청약 (로그인 없는 개인 체크) ──────────
+   * 일정 카드의 '내 청약 체크'를 누른 종목을 브라우저 localStorage 에만 담아 둡니다.
+   * 서버·계정과 무관하고, 저장이 막힌 환경(사생활 모드·용량 초과·localStorage 차단)에서도
+   * 오류 없이 이번 화면 안에서는 체크가 되고 저장만 조용히 건너뜁니다.
+   *
+   * 식별자: ipo/slugs.json 의 종목 slug(표에 없으면 생성기와 같은 규칙으로 계산).
+   *   청약 카드와 상장 카드가 같은 종목이면 slug 가 같아 체크가 그대로 이어집니다
+   *   (상장 일정에는 종목코드가 없어 코드 대신 slug 를 씁니다). */
+  var MY_KEY = 'mydon-my-subs';
+  var mySubs = loadMySubs();     /* { 's:dabio': 1, ... } */
+  var myFilter = false;          /* false = 전체 일정, true = 내 청약만 */
+
+  function myKey(item) {
+    if (!item) return '';
+    var name = String(item.name == null ? '' : item.name).trim();
+    if (!name) return '';
+    var slug = (SLUGS && Object.prototype.hasOwnProperty.call(SLUGS, name))
+      ? SLUGS[name] : slugifyKo(name);
+    return slug ? 's:' + slug : '';
+  }
+
+  function loadMySubs() {
+    var map = {};
+    try {
+      var raw = localStorage.getItem(MY_KEY);
+      var arr = raw ? JSON.parse(raw) : null;
+      if (arr && arr.length) {
+        for (var i = 0; i < arr.length; i++) {
+          if (typeof arr[i] === 'string' && arr[i]) map[arr[i]] = 1;
+        }
+      }
+    } catch (e) { /* 저장값이 깨졌거나 접근 불가 — 빈 상태에서 시작 */ }
+    return map;
+  }
+
+  function saveMySubs() {
+    try {
+      localStorage.setItem(MY_KEY, JSON.stringify(Object.keys(mySubs)));
+    } catch (e) { /* 저장 불가(사생활 모드·용량) — 이번 화면에서만 유지 */ }
+  }
+
+  /* 지금 일정에 있는 종목 중 체크된 것만 — 청약 → 상장 순서, 같은 종목은 한 번만 */
+  function myList(ipo) {
+    var up = (ipo && ipo.upcoming) || {};
+    var out = [];
+    var seen = {};
+    function add(it, listing) {
+      var k = myKey(it);
+      if (!k || !mySubs[k] || seen[k]) return;
+      seen[k] = 1;
+      out.push({ item: it, listing: !!listing });
+    }
+    (up.subscribe || []).forEach(function (it) { add(it, false); });
+    (up.listing || []).forEach(function (it) { add(it, true); });
+    return out;
+  }
+
+  /* 카드 우상단 토글 — 미체크: 아웃라인 '+ 내 청약 체크' / 체크됨: ✓ 청약완료(파란 소프트) */
+  function myToggle(item) {
+    var k = myKey(item);
+    if (!k) return '';
+    var on = !!mySubs[k];
+    var name = String(item.name == null ? '' : item.name).trim();
+    return '<button type="button" class="my-toggle' + (on ? ' is-on' : '') + '"' +
+      ' data-my="' + esc(k) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
+      ' aria-label="' + esc(name + (on ? ' 내 청약 체크 해제' : ' 내 청약 체크')) + '"' +
+      ' title="' + esc(on ? '내 청약에서 빼기' : '이 브라우저에 내 청약으로 저장') + '">' +
+      (on
+        ? '<span class="ck" aria-hidden="true">✓</span>청약완료'
+        : '<span class="plus" aria-hidden="true">+</span>내 청약 체크') +
+      '</button>';
+  }
+
+  /* 목록 위 필터 칩 — '전체 일정' / '내 청약 N' + 저장 위치 안내 1줄 */
+  function myBar(ipo) {
+    var n = myList(ipo).length;
+    return '<div class="my-bar">' +
+        '<div class="my-chips" role="group" aria-label="일정 목록 필터">' +
+          '<button type="button" class="my-chip' + (myFilter ? '' : ' is-on') + '"' +
+            ' data-my-filter="all" aria-pressed="' + (myFilter ? 'false' : 'true') + '">전체 일정</button>' +
+          '<button type="button" class="my-chip' + (myFilter ? ' is-on' : '') + '"' +
+            ' data-my-filter="mine" aria-pressed="' + (myFilter ? 'true' : 'false') + '">' +
+            '<span class="ck" aria-hidden="true">✓</span>내 청약 <b>' + n + '</b></button>' +
+        '</div>' +
+        '<p class="my-note">로그인 없이 이 브라우저에만 저장돼요</p>' +
+      '</div>';
+  }
+
+  /* 내 청약만 보기 — 체크한 종목이 없으면 빈 상태 안내 */
+  function mySection(ipo, today) {
+    var list = myList(ipo);
+    if (!list.length) {
+      return '<div class="my-empty">' +
+          '<b class="my-empty-t">지금 일정에 체크한 청약이 없어요</b>' +
+          '<p class="my-empty-n">일정 카드 오른쪽 <b>+ 내 청약 체크</b>를 누르면 여기에 모여요.<br>' +
+            '로그인 없이 이 브라우저에만 저장돼요.</p>' +
+          '<button type="button" class="my-empty-btn" data-my-filter="all">전체 일정에서 체크하기</button>' +
+        '</div>';
+    }
+    return '<div class="sch-head">' +
+        '<span class="sch-kicker">체크한 종목만</span>' +
+        '<h2 class="sch-h">내 청약 <b>' + list.length + '</b>건</h2>' +
+      '</div>' +
+      '<ul class="sch-list" id="sch-mine">' +
+        list.map(function (e) {
+          return scheduleCard(e.item, e.listing ? 'listing' : 'subscribe', today);
+        }).join('') +
+      '</ul>';
+  }
+
+  /* 필터 칩 — 누르면 전체 일정 본문만 다시 그립니다(탭·스크롤 유지) */
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('[data-my-filter]') : null;
+    if (!chip) return;
+    e.preventDefault();
+    var want = chip.getAttribute('data-my-filter') === 'mine';
+    if (want === myFilter) return;
+    myFilter = want;
+    renderSchedule();
+  });
+
+  /* 카드의 내 청약 토글 — 저장(실패해도 조용히) → 목록 다시 그리기 → 방금 누른 버튼에 초점 */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.my-toggle') : null;
+    if (!btn) return;
+    e.preventDefault();
+    var k = btn.getAttribute('data-my');
+    if (!k) return;
+    if (mySubs[k]) delete mySubs[k]; else mySubs[k] = 1;
+    saveMySubs();
+    renderSchedule();
+    /* 다시 그리면 버튼이 새로 생기므로 같은 종목 버튼으로 초점을 옮긴다.
+       내 청약 보기에서 해제해 카드가 사라졌으면 필터 칩으로 보냅니다. */
+    try {
+      var again = document.querySelector('.my-toggle[data-my="' + k.replace(/"/g, '') + '"]');
+      var fallback = document.querySelector('[data-my-filter="mine"]');
+      var target = again || fallback;
+      if (target) target.focus({ preventScroll: true });
+    } catch (err) { /* noop */ }
+  });
+
   /* 카드 한 장 — 피크 자금(크게) · 피크 날짜·겹치는 종목 · 단순 합계 · 기간/스팩 칩 · 안내 1줄 */
   function cashCard(ipo) {
     var plan = cashPlan(ipo);
@@ -1195,12 +1336,16 @@
       }
     }
 
+    /* 우상단 액션 — 내 청약 토글 + 공유. 두 버튼을 한 덩어리로 묶어 좁은 화면에서
+       함께 오른쪽으로 접히게 합니다(종목명이 길면 둘째 줄로 내려가고 끝에 붙음). */
+    var acts = myToggle(item) + cardShare(item, isList ? 'list' : 'sub', isList ? '상장' : '청약');
+
     return '<li class="sc' + (isList ? ' is-list' : '') + '">' +
         '<div class="sc-top">' +
           (dd ? '<span class="sc-dd' + (dd.cls ? ' ' + dd.cls : '') + '">' + esc(dd.text) + '</span>' : '') +
           '<span class="sc-name">' + esc(item.name) + '</span>' +
           (item.spac ? '<span class="sc-tag">스팩</span>' : '') +
-          cardShare(item, isList ? 'list' : 'sub', isList ? '상장' : '청약') +
+          (acts ? '<span class="sc-acts">' + acts + '</span>' : '') +
         '</div>' +
         '<div class="sc-mid">' +
           '<span class="sc-when">' + esc(when) + '</span>' +
@@ -1222,36 +1367,43 @@
 
     var html = '';
 
-    html += cashCard(ipo);   /* 이달/향후 균등 공모주 필요 금액 — 목록 바로 위 */
+    html += myBar(ipo);      /* 전체 일정 / 내 청약 N 필터 — 목록 맨 위 */
 
-    html += '<div class="sch-head">' +
-        '<span class="sch-kicker">앞으로 4주</span>' +
-        '<h2 class="sch-h">청약 예정 <b>' + subs.length + '</b>건</h2>' +
-        (has(up.windowLabel) ? '<p class="sch-n">' + esc(up.windowLabel) + ' · 희망 공모가 기준</p>' : '') +
-      '</div>';
-    html += subs.length
-      ? '<ul class="sch-list" id="sch-subscribe">' +
-          subs.map(function (it) { return scheduleCard(it, 'subscribe', today); }).join('') + '</ul>'
-      : '<div class="empty">예정된 청약 일정이 아직 없어요.</div>';
+    if (myFilter) {
+      /* 내 청약 보기 — 체크한 종목만. 필요 금액 카드는 전체 일정 기준이라 숨깁니다. */
+      html += mySection(ipo, today);
+    } else {
+      html += cashCard(ipo);   /* 이달/향후 균등 공모주 필요 금액 — 목록 바로 위 */
 
-    html += '<div class="sch-head is-2nd">' +
-        '<h2 class="sch-h">상장 예정 <b>' + lists.length + '</b>건</h2>' +
-        '<p class="sch-n">확정 공모가 기준 · 상장일이 나온 종목만</p>' +
-      '</div>';
-    html += lists.length
-      ? '<ul class="sch-list" id="sch-listing">' +
-          lists.map(function (it) { return scheduleCard(it, 'listing', today); }).join('') + '</ul>'
-      : '<div class="empty">상장일이 확정된 종목이 아직 없어요.</div>';
+      html += '<div class="sch-head">' +
+          '<span class="sch-kicker">앞으로 4주</span>' +
+          '<h2 class="sch-h">청약 예정 <b>' + subs.length + '</b>건</h2>' +
+          (has(up.windowLabel) ? '<p class="sch-n">' + esc(up.windowLabel) + ' · 희망 공모가 기준</p>' : '') +
+        '</div>';
+      html += subs.length
+        ? '<ul class="sch-list" id="sch-subscribe">' +
+            subs.map(function (it) { return scheduleCard(it, 'subscribe', today); }).join('') + '</ul>'
+        : '<div class="empty">예정된 청약 일정이 아직 없어요.</div>';
 
-    var cancelled = (ipo && ipo.cancelled) || [];
-    if (cancelled.length) {
-      html += '<div class="sch-cancel">' + cancelled.map(function (c) {
-        return '<div class="sc-row">' +
-            '<span class="sc-off">' + esc(c.badge || '철회') + '</span>' +
-            '<b>' + esc(c.name) + '</b>' +
-            (has(c.body) ? '<span class="sc-off-n">' + esc(c.body) + '</span>' : '') +
-          '</div>';
-      }).join('') + '</div>';
+      html += '<div class="sch-head is-2nd">' +
+          '<h2 class="sch-h">상장 예정 <b>' + lists.length + '</b>건</h2>' +
+          '<p class="sch-n">확정 공모가 기준 · 상장일이 나온 종목만</p>' +
+        '</div>';
+      html += lists.length
+        ? '<ul class="sch-list" id="sch-listing">' +
+            lists.map(function (it) { return scheduleCard(it, 'listing', today); }).join('') + '</ul>'
+        : '<div class="empty">상장일이 확정된 종목이 아직 없어요.</div>';
+
+      var cancelled = (ipo && ipo.cancelled) || [];
+      if (cancelled.length) {
+        html += '<div class="sch-cancel">' + cancelled.map(function (c) {
+          return '<div class="sc-row">' +
+              '<span class="sc-off">' + esc(c.badge || '철회') + '</span>' +
+              '<b>' + esc(c.name) + '</b>' +
+              (has(c.body) ? '<span class="sc-off-n">' + esc(c.body) + '</span>' : '') +
+            '</div>';
+        }).join('') + '</div>';
+      }
     }
 
     var src = up.source || (ipo && ipo.source) || {};

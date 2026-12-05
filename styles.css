@@ -897,6 +897,71 @@ html[data-theme="dark"] .be-btn.done{background:var(--green-soft); color:var(--g
 .sch-src a{color:inherit; text-decoration:underline; text-underline-offset:2px}
 .sch-note{margin:5px 2px 0; font-size:10.5px; color:var(--ink3); line-height:1.55}
 
+/* ── 내 청약 (로그인 없이 이 브라우저에만 저장) ──────────
+   · 목록 위 필터 칩(.my-chip)은 필요 금액 카드의 .cash-chip 과 같은 알약 모양.
+   · 카드 우상단 토글(.my-toggle)은 공유(.card-share)보다 한 단계 약하게 둔다 —
+     미체크는 아웃라인, 체크되면 --blue-soft 배경 + --blue-ink 글자로 '청약완료'를 분명히. */
+.my-bar{margin:0 0 12px}
+.my-chips{display:flex; flex-wrap:wrap; gap:6px}
+.my-chip{
+  -webkit-appearance:none; appearance:none;
+  display:inline-flex; align-items:center; gap:4px;
+  font:inherit; font-size:11.5px; font-weight:600; letter-spacing:-.01em;
+  color:var(--ink2); background:var(--card);
+  border:1px solid var(--line); border-radius:999px;
+  padding:6px 11px; min-height:32px; cursor:pointer; white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .15s ease, color .15s ease, border-color .15s ease;
+}
+.my-chip b{font-weight:700; color:var(--blue); font-variant-numeric:tabular-nums}
+.my-chip .ck{font-size:10px; font-weight:800; color:var(--ink3); line-height:1}
+.my-chip.is-on{color:#fff; background:var(--blue); border-color:var(--blue)}
+.my-chip.is-on b,.my-chip.is-on .ck{color:#fff}
+.my-chip:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+.my-note{margin:6px 2px 0; font-size:10.5px; line-height:1.45; color:var(--ink3)}
+
+/* 카드 우상단 액션 덩어리 — 내 청약 토글 + 공유를 함께 오른쪽 끝에 붙입니다.
+   종목명이 길어 한 줄에 안 들어가면 이 덩어리가 통째로 둘째 줄로 내려갑니다. */
+.sc-top{flex-wrap:wrap; row-gap:5px}
+.sc-acts{flex:none; margin-left:auto; display:inline-flex; align-items:center; gap:5px}
+.sc-acts .card-share{margin-left:0}
+.my-toggle{
+  -webkit-appearance:none; appearance:none;
+  flex:none; display:inline-flex; align-items:center; gap:3px;
+  min-height:24px; padding:2px 8px 2px 7px;
+  font:inherit; font-size:10.5px; font-weight:600; letter-spacing:-.01em;
+  color:var(--ink2); background:var(--card);
+  border:1px solid var(--line2); border-radius:999px;
+  cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent;
+  transition:background .15s ease, color .15s ease, border-color .15s ease;
+}
+.my-toggle .plus{font-size:11px; font-weight:700; color:var(--ink3); line-height:1}
+.my-toggle .ck{font-size:9.5px; font-weight:800; color:var(--blue-ink); line-height:1}
+.my-toggle.is-on{
+  color:var(--blue-ink); background:var(--blue-soft);
+  border-color:transparent; font-weight:700;
+}
+.my-toggle:active{transform:scale(.97)}
+.my-toggle:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+
+/* 내 청약 0건 — 빈 상태 안내 */
+.my-empty{
+  padding:22px 16px; text-align:center;
+  background:var(--sunken); border:1px solid var(--line); border-radius:14px;
+}
+.my-empty-t{display:block; font-size:13.5px; font-weight:700; letter-spacing:-.02em; color:var(--ink)}
+.my-empty-n{margin:5px 0 0; font-size:11.5px; line-height:1.6; color:var(--ink3)}
+.my-empty-n b{font-weight:600; color:var(--ink2)}
+.my-empty-btn{
+  -webkit-appearance:none; appearance:none; margin-top:12px;
+  font:inherit; font-size:12px; font-weight:600; letter-spacing:-.01em;
+  color:var(--blue); background:var(--blue-soft);
+  border:0; border-radius:10px; padding:9px 14px; min-height:38px; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.my-empty-btn:active{opacity:.85}
+.my-empty-btn:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+
 /* ── 3레벨 · 운영 응원 (조용한 카드 + 카카오페이 옐로 버튼) ─────── */
 .support{
   margin-top:14px; padding:14px;
