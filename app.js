@@ -705,12 +705,10 @@
    *            (start ≤ d < 환불일 — 환불일 당일 돈이 돌아옴)
    *   · 직전 영업일(수집일)의 상장·철회는 히어로 아래 보조 카드로 라벨을 낮춰 둡니다.
    */
-  function nextMonday(d) {
-    return addDays(d, d.getDay() === 6 ? 2 : 1);
-  }
-
   function weekPreview(ipo, today) {
-    var mon = nextMonday(today);
+    var weekend = isWeekend(today);
+    var mon = addDays(today, weekend ? (today.getDay() === 6 ? 2 : 1) : 1 - today.getDay());
+    var period = weekend ? '다음 주' : '이번 주';
     var end = addDays(mon, 7);
     var items = (((ipo || {}).upcoming || {}).subscribe || []).filter(function (it) {
       var s = parseDay(it.start);
@@ -743,6 +741,7 @@
     return {
       mon: mon,
       end: end,
+      period: period,
       items: items,
       rows: rows,
       peak: peak,
@@ -777,15 +776,16 @@
       '</li>';
   }
 
-  function weekendHero(ipo, today) {
-    var w = weekPreview(ipo, today);
+  function weeklyHero(ipo, today, w) {
+    var weekend = isWeekend(today);
+    var period = w.period;
     var n = w.items.length;
     var asOf = mdd(ipo.date || ipo.updatedAt || dayKey(today));
 
     var peak = '';
     if (w.peak) {
       peak = '<div class="wk-cash" id="wk-cash">' +
-          '<span class="wk-k">다음 주 균등 최소증거금 피크</span>' +
+          '<span class="wk-k">' + period + ' 균등 최소증거금 피크</span>' +
           '<b class="wk-amt" id="wk-peak">약 ' + wonShort(w.peak.amount) + '</b>' +
           '<span class="wk-day" id="wk-peak-when">' + esc(shortDay(dayKey(w.peak.day))) +
             (w.peak.names.length > 1 ? ' · ' + w.peak.names.length + '종목 겹침' : '') +
@@ -797,20 +797,32 @@
 
     var body = n
       ? '<ul class="wk-list" id="wk-list">' + w.items.map(weekItem).join('') + '</ul>'
-      : '<p class="hempty wk-empty" id="wk-empty">다음 주에는 청약 예정 종목이 없어요.' +
-          ' 월요일 06:13 갱신 뒤 다시 확인하세요.</p>';
+      : '<p class="hempty wk-empty" id="wk-empty">' + period + '에는 청약 예정 종목이 없어요.' +
+          (weekend ? ' 월요일 06:13 갱신 뒤 다시 확인하세요.' : '') + '</p>';
 
-    return '<article class="hero is-weekend" id="hero-weekend">' +
+    var actions = '';
+    if (n) {
+      var shareLabel = period + ' 청약표 공유';
+      actions = '<div class="wk-actions">' +
+        '<button class="share-btn is-primary" type="button" id="share-week" data-label="' + shareLabel +
+          '"><span class="lbl">' + shareLabel + '</span></button>' +
+        '<button class="wk-save" type="button" id="save-week" hidden>이미지 저장</button>' +
+        '</div>';
+    }
+
+    return '<article class="hero is-week-preview' + (weekend ? ' is-weekend' : '') + '" id="' +
+        (weekend ? 'hero-weekend' : 'hero-week') + '">' +
         '<div class="flags">' +
-          '<span class="flag is-week">주말 휴장</span>' +
-          '<span class="flag is-next">다음 주 청약 미리보기</span>' +
+          (weekend ? '<span class="flag is-week">주말 휴장</span>' : '') +
+          '<span class="flag is-next">' + period + ' 청약 미리보기</span>' +
         '</div>' +
-        '<div class="hname sm">다음 주 청약 <b class="wk-cnt">' + n + '건</b></div>' +
+        '<div class="hname sm">' + period + ' 청약 <b class="wk-cnt">' + n + '건</b></div>' +
         '<p class="hernote">' +
           (n ? esc(w.label) + ' · ' : '') +
-          '직전 영업일(' + esc(asOf) + ') 수집</p>' +
-        peak +
+          (weekend ? '직전 영업일(' + esc(asOf) + ') 수집' : esc(asOf) + ' 수집') + '</p>' +
         body +
+        peak +
+        actions +
       '</article>';
   }
 
@@ -848,9 +860,9 @@
       '</div>';
   }
 
-  function ipoSection(ipo, today) {
+  function ipoSection(ipo, today, week) {
     if (!ipo) return '<div class="empty">오늘 공모주 정보가 아직 없어요.</div>';
-    if (isWeekend(today)) return weekendHero(ipo, today);
+    if (isWeekend(today)) return '<div id="week-preview">' + weeklyHero(ipo, today, week) + '</div>';
 
     var html = '';
     var subs = ipo.subscribe || [];
@@ -1732,7 +1744,11 @@
       badge.hidden = false;
     }
 
-    $('ipo-body').innerHTML = ipoSection(d.ipo, today);
+    var week = d.ipo ? weekPreview(d.ipo, today) : null;
+    $('ipo-body').innerHTML = ipoSection(d.ipo, today, week);
+    $('week-preview-slot').innerHTML = !weekend && week && week.items.length
+      ? '<div id="week-preview">' + weeklyHero(d.ipo, today, week) + '</div>' : '';
+    setWeeklyShare(week, d.ipo && (d.ipo.updatedAt || d.ipo.date) || d.updatedAt || d.date);
     $('ipo-foot').innerHTML = ipoFoot(d.ipo, today);
     lastIpo = d.ipo;
     if (urlParam('view') === 'lockup' && LOCKUP) schedView = 'lockup';
@@ -1765,7 +1781,9 @@
     $('share').hidden = false;
     $('support').hidden = false;
     $('foot').hidden = false;
-    setTab(tabFromUrl(), { silent: true });
+    var weeklyLanding = location.hash === '#week-preview' && $('week-preview') && tabFromUrl() === 'today';
+    setTab(tabFromUrl(), { silent: true, noScroll: weeklyLanding });
+    if (weeklyLanding) $('week-preview').scrollIntoView();
   }
 
   /* ── 탭 (오늘 요약 · 전체 일정 · 인사이트 · 혜택) ──────── */
@@ -1924,6 +1942,144 @@
      url 필드 없이 text 의 마지막 줄(빈 줄 뒤)에 이 URL 을 넣습니다
      (안드로이드 카카오톡에서 링크가 활성화되도록). 복사 폴백은 utm 없는 주소를 씁니다. */
   var SHARE_URL = SITE_URL + '/?utm_source=share';
+  var WEEK_SHARE_MAX = 6; // 이미지가 단톡방에서 읽힐 정도로 짧게 유지
+  var WEEK_SHARE_URL = SHARE_URL + '&utm_content=weekly_ipo#week-preview';
+  var WEEK_SHARE = null;
+
+  function setWeeklyShare(week, updated) {
+    WEEK_SHARE = null;
+    if (!week || !week.items.length) return;
+    var rows = week.items.slice(0, WEEK_SHARE_MAX).map(function (item) {
+      var dep = depositOf(item);
+      var end = shortDay(item.end);
+      var refund = shortDay(item.refund);
+      return {
+        name: String(item.name || '').trim(),
+        dates: (end ? end + ' 마감' : '마감 미정') + ' · ' + (refund ? refund + ' 환불' : '환불 미정'),
+        brokers: shareUnknown(item.brokers) ? '주관사 확인 필요' : String(item.brokers),
+        cash: dep
+          ? (dep.priceEstimated || dep.sharesEstimated ? '약 ' : '') + dep.amount.toLocaleString('ko-KR') + '원'
+          : '확인 필요',
+        estimate: dep && dep.sharesEstimated ? ' (' + dep.shares + '주 추정)' : ''
+      };
+    });
+    var data = WEEK_SHARE = {
+      rows: rows,
+      title: week.period + ' 가족 청약표',
+      period: week.label,
+      week: dayKey(week.mon),
+      updated: shortDay(updated),
+      extra: week.items.length - rows.length,
+      png: null
+    };
+    var save = $('save-week');
+    // 글꼴 로딩 뒤 백그라운드에서 그려 둬 공유 클릭 시 사용자 활성화가 유지됩니다.
+    var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    ready.then(function () {
+      if (WEEK_SHARE !== data) return;
+      try {
+        var canvas = weeklyCanvas(data);
+        if (!canvas || !canvas.toBlob) return;
+        canvas.toBlob(function (blob) {
+          if (!blob || WEEK_SHARE !== data) return;
+          data.png = blob;
+          if (save && typeof URL.createObjectURL === 'function') save.hidden = false;
+        }, 'image/png');
+      } catch (err) { /* 캔버스 미지원이나 글꼴 제한이면 텍스트 공유만 제공 */ }
+    }).catch(function () { /* 글꼴 로딩 실패 — 텍스트 공유는 유지 */ });
+  }
+
+  function weeklyCanvas(data) {
+    var canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 270 + data.rows.length * 170 + (data.extra ? 40 : 0);
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#f2f7ff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textBaseline = 'top';
+    function line(text, x, y, size, color, weight) {
+      ctx.fillStyle = color;
+      ctx.font = weight + ' ' + size + 'px Pretendard, "Noto Sans KR", "Noto Sans CJK KR", sans-serif';
+      var str = String(text);
+      if (ctx.measureText(str).width > 792) {
+        var glyphs = Array.from(str);
+        while (glyphs.length && ctx.measureText(glyphs.join('') + '…').width > 792) glyphs.pop();
+        str = glyphs.join('') + '…';
+      }
+      ctx.fillText(str, x, y);
+    }
+    line('마이돈', 42, 32, 30, '#111e3d', 700);
+    line(data.title, 42, 75, 53, '#111e3d', 800);
+    line(data.period + ' · 1인 균등 기준', 44, 144, 28, '#45556d', 500);
+    data.rows.forEach(function (row, i) {
+      var y = 194 + i * 170;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(36, y, 828, 156);
+      line(row.name, 54, y + 11, 37, '#111e3d', 750);
+      line(row.brokers, 54, y + 58, 25, '#45556d', 500);
+      line('최소증거금 ' + row.cash + row.estimate, 54, y + 91, 31, '#1654b2', 700);
+      line(row.dates, 54, y + 128, 21, '#45556d', 500);
+    });
+    var bottom = 196 + data.rows.length * 170;
+    if (data.extra) {
+      line('외 ' + data.extra + '건 · 최신 일정에서 확인', 44, bottom, 24, '#1654b2', 650);
+      bottom += 40;
+    }
+    line((data.updated ? data.updated + ' 수집 기준 · ' : '') + '일정·금액은 변경될 수 있어요', 44, bottom, 23, '#45556d', 500);
+    line('ipo.mydon.kr', 44, bottom + 32, 24, '#1654b2', 700);
+    return canvas;
+  }
+
+  function weeklyShareText(data) {
+    return '[' + data.title + '] ' + data.period + '\n\n' +
+      data.rows.map(function (row) {
+        return row.name + ' · ' + row.brokers + '\n' +
+          row.dates + ' · 1인 최소증거금 ' + row.cash + row.estimate;
+      }).join('\n\n') + (data.extra ? '\n\n외 ' + data.extra + '건 · 전체 일정은 링크에서' : '') +
+      '\n\n최신 일정: ' + WEEK_SHARE_URL;
+  }
+
+  function shareWeek(btn, data) {
+    var text = weeklyShareText(data);
+    var payload = { text: text };
+    try {
+      if (data.png && typeof File === 'function' && typeof navigator.canShare === 'function') {
+        var image = new File([data.png], '마이돈-주간청약표-' + data.week + '.png', { type: 'image/png' });
+        var withImage = { files: [image], text: '[' + data.title + '] ' + data.period + '\n\n최신 일정: ' + WEEK_SHARE_URL };
+        if (navigator.canShare(withImage)) payload = withImage;
+      }
+    } catch (err) { /* 파일 공유가 불가하면 텍스트 공유 */ }
+
+    if (typeof gtag === 'function') {
+      gtag('event', 'share_click', { share_type: 'weekly_ipo', share_scope: 'week', share_format: payload.files ? 'image' : 'text' });
+    }
+    if (!navigator.share) { shareFallback(btn, text, '주간 청약표'); return; }
+    try {
+      Promise.resolve(navigator.share(payload)).catch(function (err) {
+        if (!err || err.name !== 'AbortError') shareFallback(btn, text, '주간 청약표');
+      });
+    } catch (err) {
+      if (!err || err.name !== 'AbortError') shareFallback(btn, text, '주간 청약표');
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('#share-week, #save-week') : null;
+    var data = WEEK_SHARE;
+    if (!btn || !data) return;
+    if (btn.id === 'share-week') { shareWeek(btn, data); return; }
+    if (!data.png) return;
+    var url = URL.createObjectURL(data.png);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = '마이돈-주간청약표-' + data.week + '.png';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  });
+
   var subText = '';
   var subPayload = null;
   var listText = '';

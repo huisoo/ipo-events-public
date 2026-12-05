@@ -226,7 +226,17 @@ html[data-theme="dark"] .sched-link{text-decoration-color:var(--ink3)}  /* 다�
 /* ── 주말 모드 · 다음 주 청약 미리보기 카드 ──────────
    히어로 하나에 ① 다음 주 기간·건수 ② 피크 자금 ③ 종목 줄(기간·공모가·균등 증거금·주관)
    만 담습니다. 카드 폭을 꽉 채우는 띠로 두어 평일 히어로와 같은 무게를 유지합니다. */
-.hero.is-weekend{padding-bottom:0}
+#week-preview{scroll-margin-top:64px}
+#week-preview-slot:not(:empty){margin-top:12px}
+.hero.is-week-preview{padding-bottom:14px}
+.wk-actions{display:flex; align-items:center; gap:8px; margin-top:12px}
+.wk-actions .share-btn{flex:1; min-width:0}
+.wk-save{
+  min-height:44px; padding:8px 6px; border:0; border-radius:6px;
+  background:transparent; color:var(--blue-ink); font:inherit; font-size:12px; font-weight:600;
+  cursor:pointer; white-space:nowrap;
+}
+.wk-save:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
 .hernote{
   margin:5px 0 0; font-size:11.5px; font-weight:400; line-height:1.5; color:var(--ink3);
   font-variant-numeric:tabular-nums;
