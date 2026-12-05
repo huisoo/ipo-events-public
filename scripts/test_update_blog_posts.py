@@ -363,6 +363,79 @@ class MultiBlogUpdateTest(unittest.TestCase):
         self.assertEqual(saved["posts"]["1"]["summary"], ["첫 문장", "둘째 문장", "셋째 문장"])
 
 
+class MaxPostsTest(unittest.TestCase):
+    """아이언(msql)처럼 하루에도 여러 건 올라오는 블로그는 최신 N건만 남깁니다."""
+
+    now = dt.datetime(2026, 11, 30, 9, tzinfo=update_blog_posts.KST)
+    iron = update_blog_posts.blog_config("msql")
+
+    def feed(self, blog_id, *posts):
+        config = update_blog_posts.blog_config(blog_id)
+        return {"id": config["id"], "name": config["name"], "url": config["url"],
+                "rss": config["rss"], "posts": list(posts)}
+
+    def iron_post(self, number, day):
+        return blog_post(str(number), title=f"데스틴파워 공모주 청약 정보 {number}", category="기업분석",
+                         body=LONG_BODY, blog=self.iron,
+                         published=f"2026-11-{day:02d}T09:00:00+09:00")
+
+    def test_iron_config_keeps_four_posts_and_other_blogs_have_no_cap(self):
+        self.assertEqual(self.iron.get("max_posts"), 4)
+        for blog in update_blog_posts.BLOGS:
+            if blog["id"] != "msql":
+                self.assertIsNone(blog.get("max_posts"), blog["id"])
+
+    def test_only_the_four_newest_iron_posts_stay_in_the_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "insights.json"
+            path.write_text(json.dumps({"posts": {
+                str(number): {"title": f"예전 아이언 글 {number}",
+                              "url": f"https://blog.naver.com/msql/{number}",
+                              "published": f"2026-11-{day:02d}T09:00:00+09:00",
+                              "collectedAt": f"2026-11-{day:02d}T10:00:00+09:00",
+                              "source": self.iron["name"], "blogId": "msql"}
+                for number, day in ((1, 24), (2, 25), (3, 26), (4, 27), (5, 28))}},
+                ensure_ascii=False), encoding="utf-8")
+            update_blog_posts.update_posts(
+                [self.feed("msql", self.iron_post(6, 29))],
+                self.now, path, update_blog_posts.summary_writer(None))
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        kept = [post_id for post_id, post in saved["posts"].items() if post.get("blogId") == "msql"]
+        self.assertEqual(set(kept), {"3", "4", "5", "6"})
+        self.assertEqual(len(kept), 4)
+        self.assertEqual(saved["posts"]["6"]["published"], "2026-11-29T09:00:00+09:00")
+        self.assertEqual([blog["id"] for blog in saved["blogs"]],
+                         ["xuenxu", "soonupp", "next200208", "msql"])
+
+    def test_cap_does_not_touch_other_blogs(self):
+        xuenxu = update_blog_posts.blog_config("xuenxu")
+        others = [blog_post(str(100 + number), title=f"공모주 청약 정리 {number}", body=LONG_BODY,
+                            blog=xuenxu, published=f"2026-11-{day:02d}T09:00:00+09:00")
+                  for number, day in enumerate(range(24, 30))]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "insights.json"
+            update_blog_posts.update_posts(
+                [self.feed("xuenxu", *others),
+                 self.feed("msql", self.iron_post(1, 24), self.iron_post(2, 25),
+                           self.iron_post(3, 26), self.iron_post(4, 27), self.iron_post(5, 28))],
+                self.now, path, update_blog_posts.summary_writer(None))
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(len([p for p in saved["posts"].values() if p.get("blogId") == "xuenxu"]), 6)
+        self.assertEqual(len([p for p in saved["posts"].values() if p.get("blogId") == "msql"]), 4)
+
+    def test_iron_new_post_count_matches_what_is_actually_saved(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "insights.json"
+            added = update_blog_posts.update_posts(
+                [self.feed("msql", *[self.iron_post(number, day)
+                                     for number, day in ((1, 24), (2, 25), (3, 26), (4, 27), (5, 28))])],
+                self.now, path, update_blog_posts.summary_writer(None))
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(added, 4)
+        self.assertNotIn("1", saved["posts"])
+        self.assertIn("5", saved["posts"])
+
+
 class CollectTest(unittest.TestCase):
     now = dt.datetime(2026, 11, 30, 9, tzinfo=update_blog_posts.KST)
 

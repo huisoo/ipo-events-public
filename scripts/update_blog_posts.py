@@ -10,7 +10,8 @@
   블로그마다 공모주 글만 최근 7일 것을 남깁니다. 공모주 글 판단은 BLOGS 의 블로그별 설정을
   따릅니다(공모주 카테고리 / 막을 카테고리 / 제목에서 뺄 말). 공모주 카테고리 글이나 제목에
   `공모주`·`청약`이 있는 글은 본문에 키워드가 없어도 넣고, 시황 일기·주식운세·서평처럼
-  한 줄 섞인 글은 카테고리로 뺍니다.
+  한 줄 섞인 글은 카테고리로 뺍니다. `max_posts` 가 있는 블로그(아이언 4건)는 기간과 별개로
+  발행일 최신순 상위 N건만 남겨, 하루 여러 건 올라와도 인사이트 탭을 덮지 않게 합니다.
 
 저장 형태 (insights.json) — 예전 한 블로그 시절과 호환
   "blog":  {"name", "url", "rss", "updatedAt"}            ← 첫 블로그(슈엔슈) 사본, 예전 코드용
@@ -48,6 +49,7 @@ from pathlib import Path
 #   ipo_categories    : 이 말이 들어간 카테고리 글은 공모주 글로 봅니다
 #   blocked_categories: 이 말이 들어간 카테고리 글은 뺍니다(시황 일기·주식운세·서평 등)
 #   blocked_title     : 제목에 이 말이 있으면 뺍니다(다른 상품 안내 글)
+#   max_posts         : 블로그별 최대 보관·노출 글 수(없으면 기간 기준만). 발행일 최신순 상위 N건만 남깁니다
 BLOGS = (
     {
         "id": "xuenxu",
@@ -84,6 +86,7 @@ BLOGS = (
         "ipo_categories": ("기업분석", "수요예측", "배정", "청약당일", "일정", "실권주"),
         "blocked_categories": (),
         "blocked_title": (),
+        "max_posts": 4,   # 하루에도 여러 건 올라와 인사이트 탭을 덮어서 최신 4건만 둡니다
     },
 )
 
@@ -338,6 +341,21 @@ def update_posts(feeds, now: dt.datetime, path, summarize=None) -> int:
         del saved[post_id]
         touched.add(str((previous.get("posts") or {}).get(post_id, {}).get("blogId") or ""))
 
+    # 블로그별 보관 상한 — 기간과 별개로 블로그마다 발행일 최신 N건만 남깁니다(아이언 4건).
+    # 지운 글이 종합 요약(today·weekly)의 인용 목록에 있으면 인용 묶음이 바뀌므로 다음 수집에서
+    # update_insights 의 refresh_rollups 가 남은 글로 요약을 다시 만듭니다.
+    for blog in BLOGS:
+        limit = blog.get("max_posts")
+        if not limit:
+            continue
+        owned = [post_id for post_id, post in saved.items() if post.get("blogId") == blog["id"]]
+        if len(owned) <= limit:
+            continue
+        owned.sort(key=lambda post_id: published_order(saved[post_id]), reverse=True)
+        for post_id in owned[limit:]:
+            del saved[post_id]
+            touched.add(blog["id"])
+
     new_posts = len(set(saved) - set(previous.get("posts") or {}))
     data["posts"] = saved
 
@@ -393,6 +411,12 @@ def timestamp(value):
         return parsed if parsed.tzinfo is not None else None
     except (TypeError, ValueError):
         return None
+
+
+def published_order(post: dict):
+    """최신순 정렬 키 — 발행 시각을 아는 글을 먼저, 같은 조건이면 시각이 늦은 글을 먼저 둡니다."""
+    moment = timestamp(post.get("published"))
+    return (moment is not None, moment or 0)
 
 
 # ---------------------------------------------------------------- CLI
