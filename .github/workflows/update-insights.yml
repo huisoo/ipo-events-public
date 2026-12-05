@@ -1,0 +1,55 @@
+name: 공모주 인사이트·유튜브·블로그 수집
+
+on:
+  schedule:
+    - cron: '23 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipo-data-write
+  cancel-in-progress: false
+
+jobs:
+  insights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 유튜브 자막 라이브러리
+        continue-on-error: true
+        run: python -m pip install --quiet youtube-transcript-api==1.2.3
+
+      - name: YouTube·블로그 RSS 수집 및 인사이트 요약 갱신
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IPO_INSIGHTS_MODEL: ${{ vars.IPO_INSIGHTS_MODEL }}
+          IPO_INSIGHTS_VIDEO_FALLBACK: ${{ vars.IPO_INSIGHTS_VIDEO_FALLBACK || 'true' }}
+        run: python3 scripts/fetch_ipo_feeds.py --insights
+
+      - name: 변경된 경우에만 커밋·푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add feeds.json insights.json
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋하지 않습니다."
+            exit 0
+          fi
+          git commit -m "insights: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M') 공모주 인사이트 수집"
+          for i in 1 2 3; do
+            if git push; then break; fi
+            echo "푸시 재시도 $i — 원격 변경분을 먼저 받아옵니다."
+            git pull --rebase --autostash
+            sleep 5
+          done
