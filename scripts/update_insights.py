@@ -199,6 +199,7 @@ def insight_items(data, now, since, field):
     weekly 는 올라온 시각(published)을 기준으로 합니다.
     """
     blog = data.get("blog") or {}
+    blogs = {item.get("id"): item for item in (data.get("blogs") or []) if isinstance(item, dict)}
     items = []
     for video_id, video in (data.get("videos") or {}).items():
         moment = timestamp(video.get(field))
@@ -215,10 +216,11 @@ def insight_items(data, now, since, field):
         moment = timestamp(post.get(field))
         if not post.get("summary") or not moment or not since <= moment <= now:
             continue
+        blog_meta = blogs.get(post.get("blogId")) or {}
         items.append((moment, "post", str(post_id), {
             "source": "블로그 글",
-            "channelId": "blog:" + str(blog.get("url") or post.get("url") or ""),
-            "channelTitle": blog.get("name") or "블로그",
+            "channelId": "blog:" + str(blog_meta.get("url") or blog.get("url") or post.get("url") or ""),
+            "channelTitle": post.get("source") or blog_meta.get("name") or blog.get("name") or "블로그",
             "title": post.get("title") or "",
             "summary": post["summary"],
         }))

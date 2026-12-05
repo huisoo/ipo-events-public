@@ -700,6 +700,7 @@ def matching_insights(insights: dict, name: str) -> list[dict]:
     if base:
         keys.add(normalize(base))
     keys = {k for k in keys if len(k) >= 2}
+    blogs = {item.get("id"): item for item in (insights.get("blogs") or []) if isinstance(item, dict)}
     hits: list[dict] = []
 
     def hit(title: str) -> bool:
@@ -721,13 +722,14 @@ def matching_insights(insights: dict, name: str) -> list[dict]:
     for pid, item in (insights.get("posts") or {}).items():
         if not isinstance(item, dict) or not hit(item.get("title")):
             continue
+        blog = blogs.get(item.get("blogId")) or {}
         hits.append({
             "kind": "블로그",
             "kind_class": " is-post",
-            "source": "재테크의 여왕 슈엔슈",
+            "source": item.get("source") or blog.get("name") or "네이버 블로그",
             "published": str(item.get("published") or "")[:10],
             "title": item.get("title") or "",
-            "url": item.get("url") or f"https://blog.naver.com/xuenxu/{pid}",
+            "url": item.get("url") or f"{blog.get('url') or 'https://blog.naver.com/xuenxu'}/{pid}",
             "summary": [s for s in (item.get("summary") or []) if str(s).strip()][:2],
         })
     hits.sort(key=lambda h: h["published"], reverse=True)

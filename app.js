@@ -2579,8 +2579,9 @@
      서버가 insights.json 의 videos(유튜브)·posts(블로그 글)를 채우고, 화면은 두 매체를
      최근 7일 기준 최신순 한 리스트로 합칩니다. 위 [전체 · 유튜브 · 블로그] 칩으로 매체만
      걸러 볼 수 있고, 종합 요약(today·weekly)도 두 매체를 함께 반영합니다. */
-  var BLOG_HOME = 'https://blog.naver.com/xuenxu';
+  var BLOG_HOME = 'https://blog.naver.com/xuenxu';   /* 출처를 모르는 예전 글의 기본값 */
   var BLOG_NAME = '재테크의 여왕 슈엔슈';
+  var insightBlogs = {};                              /* blogId → {name, url} (insights.json blogs) */
   var VIDEO_SOURCE = { video: '영상 기반 요약', notes: '제공된 메모 기반 요약' };
   var POST_SOURCE = { post: '글 기반 요약', description: '본문 문장 발췌' };
   var INSIGHT_FILTERS = [
@@ -2617,6 +2618,17 @@
       : '<span class="insight-badge is-blog">네이버 블로그</span>';
   }
 
+  /* 블로그 글의 출처 — 글마다 저장된 블로거 이름(과거 글은 blogs 목록·기본값) */
+  function postSource(v) {
+    return v.source || (v.blogId && insightBlogs[v.blogId] && insightBlogs[v.blogId].name) || BLOG_NAME;
+  }
+
+  function postHome(v) {
+    var blog = v.blogId && insightBlogs[v.blogId];
+    if (blog && blog.url) return blog.url;
+    return v.blogId ? 'https://blog.naver.com/' + v.blogId : BLOG_HOME;
+  }
+
   function insightCard(item) {
     var video = item.kind === 'video';
     var v = item.post || {};
@@ -2627,8 +2639,8 @@
         esc(v.title) + '</a></h3>';
     var source = video
       ? channelName(v.channelTitle, channelHome(v), 'insight-channel')
-      : '<a class="insight-channel" href="' + BLOG_HOME + '" target="_blank" rel="noopener noreferrer">' +
-        esc(BLOG_NAME) + '</a>';
+      : '<a class="insight-channel" href="' + esc(postHome(v)) + '" target="_blank" rel="noopener noreferrer">' +
+        esc(postSource(v)) + '</a>';
     var note;
     if (video) {
       note = v.summary
@@ -2703,6 +2715,10 @@
     var now = Date.now(), day = 86400000;
     var videos = (data && data.videos) || {};
     var posts = (data && data.posts) || {};
+    insightBlogs = {};
+    ((data && data.blogs) || []).forEach(function (blog) {
+      if (blog && blog.id) insightBlogs[blog.id] = blog;
+    });
     insightData = data || null;
     insightItems = insightFeedItems(data);
     renderInsightFilters();

@@ -40,6 +40,14 @@ def post(post_id="1", title="", category="", body="", published="2026-11-29T15:3
             "category": category, "published": published, "text": body}
 
 
+def blog_post(post_id, title="", category="", body="", blog=None,
+              published="2026-11-29T15:31:47+09:00"):
+    config = blog or update_blog_posts.BLOGS[0]
+    return {"id": post_id, "title": title, "url": f"{config['url']}/{post_id}",
+            "category": category, "published": published, "text": body,
+            "source": config["name"], "blogId": config["id"]}
+
+
 class BlogFeedTest(unittest.TestCase):
     def test_feed_items_are_parsed_with_clean_url_and_kst_time(self):
         feed = update_blog_posts.blog_feed(FEED)
@@ -56,6 +64,18 @@ class BlogFeedTest(unittest.TestCase):
         broken = FEED.replace("<guid>https://blog.naver.com/xuenxu/224496974071</guid>", "").replace(
             "/224496974071?fromRss", "/?fromRss")
         self.assertEqual(update_blog_posts.blog_feed(broken)["posts"], [])
+
+    def test_blog_id_digits_do_not_become_the_post_number(self):
+        raw = FEED.replace("xuenxu", "next200208")
+        feed = update_blog_posts.blog_feed(raw, "next200208")
+        self.assertEqual(feed["posts"][0]["id"], "224496974071")
+        self.assertEqual(feed["posts"][0]["url"], "https://blog.naver.com/next200208/224496974071")
+
+    def test_postview_link_uses_logno(self):
+        raw = FEED.replace("https://blog.naver.com/xuenxu/224496974071?fromRss=true&trackingCode=rss",
+                           "https://blog.naver.com/PostView.naver?blogId=msql&logNo=224496974071&redirect=Dlog")
+        raw = raw.replace("<guid>https://blog.naver.com/xuenxu/224496974071</guid>", "")
+        self.assertEqual(update_blog_posts.blog_feed(raw, "msql")["posts"][0]["id"], "224496974071")
 
 
 class IpoFilterTest(unittest.TestCase):
@@ -86,6 +106,78 @@ class IpoFilterTest(unittest.TestCase):
     def test_unrelated_diary_post_is_excluded(self):
         self.assertFalse(update_blog_posts.is_ipo_post(
             post(title="[2026년 7월] 부산 기장 가족여행", category="국내여행", body="아난티에서 호캉스")))
+
+
+class BlogConfigTest(unittest.TestCase):
+    def test_four_blogs_are_configured(self):
+        self.assertEqual([blog["id"] for blog in update_blog_posts.BLOGS],
+                         ["xuenxu", "soonupp", "next200208", "msql"])
+        for blog in update_blog_posts.BLOGS:
+            self.assertEqual(blog["rss"], f"https://rss.blog.naver.com/{blog['id']}.xml")
+            self.assertEqual(blog["url"], f"https://blog.naver.com/{blog['id']}")
+
+    def test_feed_items_carry_their_blog(self):
+        raw = FEED.replace("xuenxu", "msql")
+        feed = update_blog_posts.blog_feed(raw, "msql")
+        self.assertEqual(feed["id"], "msql")
+        self.assertEqual(feed["name"], "소유보다 경험 (아이언)")
+        self.assertEqual(feed["rss"], "https://rss.blog.naver.com/msql.xml")
+        self.assertEqual(feed["posts"][0]["source"], "소유보다 경험 (아이언)")
+        self.assertEqual(feed["posts"][0]["blogId"], "msql")
+
+    def test_unknown_blog_id_is_rejected(self):
+        with self.assertRaises(ValueError):
+            update_blog_posts.blog_feed(FEED, "nope")
+
+
+class PerBlogFilterTest(unittest.TestCase):
+    soonupp = "soonupp"
+    saenseang = "next200208"
+    iron = "msql"
+
+    def test_soonupp_fortune_category_is_excluded_even_with_keyword(self):
+        self.assertFalse(update_blog_posts.is_ipo_post(
+            blog_post("1", title="스팩공모주 에스케이증권제14호스팩 내일 주식운세는?",
+                      category="호로스 주식운세와 함께", body="스팩공모주는 SK증권이 주관하였습니다.",
+                      blog=update_blog_posts.blog_config(self.soonupp)), self.soonupp))
+
+    def test_soonupp_ipo_category_and_sell_review_are_included(self):
+        self.assertTrue(update_blog_posts.is_ipo_post(
+            blog_post("2", title="엔키화이트햇 공모주청약", category="IPO공모주",
+                      blog=update_blog_posts.blog_config(self.soonupp)), self.soonupp))
+        self.assertTrue(update_blog_posts.is_ipo_post(
+            blog_post("3", title="신규상장주식 하나에어로 매도 후기", category="보유주식 매도후기",
+                      blog=update_blog_posts.blog_config(self.soonupp)), self.soonupp))
+
+    def test_soonupp_book_review_is_excluded(self):
+        self.assertFalse(update_blog_posts.is_ipo_post(
+            blog_post("4", title="《사이버 레질리언스》 서평", category="책(서평)과 함께",
+                      body="공모주와는 상관없는 보안 책 이야기",
+                      blog=update_blog_posts.blog_config(self.soonupp)), self.soonupp))
+
+    def test_saenseang_econ_diary_is_excluded(self):
+        self.assertFalse(update_blog_posts.is_ipo_post(
+            blog_post("5", title="예금, 적금 이자 높은 은행 12월 금리 비교", category="[피드메이커 4기] 경제",
+                      body="공모주 청약 일정도 함께 살펴봅니다.",
+                      blog=update_blog_posts.blog_config(self.saenseang)), self.saenseang))
+
+    def test_saenseang_ipo_category_is_included_without_keyword(self):
+        self.assertTrue(update_blog_posts.is_ipo_post(
+            blog_post("6", title="이노보테라퓨틱스 상장철회 결정되었습니다", category="공모주",
+                      body="DART 공시를 통해 상장을 철회했습니다.",
+                      blog=update_blog_posts.blog_config(self.saenseang)), self.saenseang))
+
+    def test_iron_listing_volume_post_is_included_by_category(self):
+        self.assertTrue(update_blog_posts.is_ipo_post(
+            blog_post("7", title="[12/3 상장] 신영스팩12호 상장일 최종 유통물량", category="배정/유통물량",
+                      body="내일은 신영스팩12호의 상장일입니다.",
+                      blog=update_blog_posts.blog_config(self.iron)), self.iron))
+
+    def test_unknown_category_without_keyword_is_excluded_for_every_blog(self):
+        for blog in update_blog_posts.BLOGS:
+            self.assertFalse(update_blog_posts.is_ipo_post(
+                blog_post("8", title="주말 가족 나들이", category="일상이야기", body="아이들과 공원에 다녀왔습니다.",
+                          blog=blog), blog))
 
 
 class SummaryTest(unittest.TestCase):
@@ -192,6 +284,108 @@ class UpdatePostsTest(unittest.TestCase):
                 self.now + dt.timedelta(hours=2), path, update_blog_posts.summary_writer(None))
             after = path.stat().st_mtime_ns
         self.assertEqual(before, after)
+
+
+class MultiBlogUpdateTest(unittest.TestCase):
+    now = dt.datetime(2026, 11, 30, 9, tzinfo=update_blog_posts.KST)
+
+    def feed(self, blog_id, *posts):
+        config = update_blog_posts.blog_config(blog_id)
+        return {"id": config["id"], "name": config["name"], "url": config["url"],
+                "rss": config["rss"], "posts": list(posts)}
+
+    def test_each_post_keeps_its_blog_source_and_blogs_list_is_saved(self):
+        xuenxu, iron = update_blog_posts.blog_config("xuenxu"), update_blog_posts.blog_config("msql")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "insights.json"
+            added = update_blog_posts.update_posts(
+                [self.feed("xuenxu", blog_post("1", title="공모주 청약 철회", body=LONG_BODY, blog=xuenxu)),
+                 self.feed("msql", blog_post("2", title="데스틴파워 공모주 청약 정보",
+                                             category="기업분석", body=LONG_BODY, blog=iron))],
+                self.now, path, update_blog_posts.summary_writer(None))
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(added, 2)
+        self.assertEqual(saved["posts"]["1"]["source"], "재테크의 여왕 슈엔슈")
+        self.assertEqual(saved["posts"]["1"]["blogId"], "xuenxu")
+        self.assertEqual(saved["posts"]["2"]["source"], "소유보다 경험 (아이언)")
+        self.assertEqual(saved["posts"]["2"]["blogId"], "msql")
+        self.assertEqual([blog["id"] for blog in saved["blogs"]],
+                         ["xuenxu", "soonupp", "next200208", "msql"])
+        self.assertEqual(saved["blogs"][3]["name"], "소유보다 경험 (아이언)")
+        self.assertEqual(saved["blog"]["name"], "재테크의 여왕 슈엔슈")
+        self.assertEqual(saved["blog"]["rss"], "https://rss.blog.naver.com/xuenxu.xml")
+
+    def test_blog_that_failed_to_load_keeps_its_previous_meta(self):
+        iron = update_blog_posts.blog_config("msql")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "insights.json"
+            update_blog_posts.update_posts(
+                [self.feed("msql", blog_post("2", title="데스틴파워 공모주 청약 정보", category="기업분석",
+                                             body=LONG_BODY, blog=iron))],
+                self.now, path, update_blog_posts.summary_writer(None))
+            update_blog_posts.update_posts(
+                [self.feed("xuenxu", blog_post("3", title="공모주 청약 철회", body=LONG_BODY))],
+                self.now + dt.timedelta(hours=2), path, update_blog_posts.summary_writer(None))
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual([blog["id"] for blog in saved["blogs"]],
+                         ["xuenxu", "soonupp", "next200208", "msql"])
+        self.assertIn("2", saved["posts"])
+
+    def test_posts_saved_before_multiple_blogs_get_their_source_from_the_url(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "insights.json"
+            path.write_text(json.dumps({"posts": {"9": {
+                "title": "삼성바이오로직스 실권주 일반공모", "url": "https://blog.naver.com/soonupp/9",
+                "published": "2026-11-26T09:00:00+09:00", "collectedAt": "2026-11-26T09:00:00+09:00"}}},
+                ensure_ascii=False), encoding="utf-8")
+            update_blog_posts.update_posts([self.feed("xuenxu")], self.now, path,
+                                           update_blog_posts.summary_writer(None))
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["posts"]["9"]["source"], "전광석화의 공모주 투자")
+        self.assertEqual(saved["posts"]["9"]["blogId"], "soonupp")
+
+    def test_description_summary_is_upgraded_to_ai_summary_when_budget_allows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "insights.json"
+            path.write_text(json.dumps({"posts": {"1": {
+                "title": "공모주 청약 철회", "url": "https://blog.naver.com/xuenxu/1",
+                "published": "2026-11-29T15:31:47+09:00", "collectedAt": "2026-11-29T16:00:00+09:00",
+                "summary": ["본문 발췌 문장"], "summarySource": "description"}}}, ensure_ascii=False),
+                encoding="utf-8")
+            with patch.object(update_blog_posts, "gemini_summary",
+                              return_value={"summary": ["첫 문장", "둘째 문장", "셋째 문장"],
+                                            "summarySource": "post"}):
+                update_blog_posts.update_posts(
+                    [self.feed("xuenxu", post("1", title="공모주 청약 철회", body=LONG_BODY))],
+                    self.now, path, update_blog_posts.summary_writer("test"))
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["posts"]["1"]["summarySource"], "post")
+        self.assertEqual(saved["posts"]["1"]["summary"], ["첫 문장", "둘째 문장", "셋째 문장"])
+
+
+class CollectTest(unittest.TestCase):
+    now = dt.datetime(2026, 11, 30, 9, tzinfo=update_blog_posts.KST)
+
+    def test_one_failed_blog_does_not_stop_the_others(self):
+        def fake_http(url, *args, **kwargs):
+            blog_id = url.rsplit("/", 1)[-1].replace(".xml", "")
+            if blog_id == "msql":
+                raise RuntimeError("boom")
+            number = f"22449697{len(blog_id):04d}"
+            raw = FEED.replace("xuenxu", blog_id).replace("224496974071", number)
+            return raw.encode("utf-8")
+
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.object(update_blog_posts, "http", fake_http)):
+            path = Path(folder) / "insights.json"
+            added = update_blog_posts.collect(self.now, path)
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(added, 3)
+        self.assertEqual({post["source"] for post in saved["posts"].values()},
+                         {"재테크의 여왕 슈엔슈", "전광석화의 공모주 투자", "안선생"})
+        self.assertEqual([blog["id"] for blog in saved["blogs"]],
+                         ["xuenxu", "soonupp", "next200208", "msql"])
+        self.assertTrue(saved["blogs"][3]["updatedAt"])
 
 
 class InsightFileTest(unittest.TestCase):

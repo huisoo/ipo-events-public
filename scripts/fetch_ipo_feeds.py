@@ -6,7 +6,7 @@
   1) YouTube 채널 RSS  — '공모주한잔', '공모주투자의법칙(공주)', '슈엔슈' 최신 영상 제목·URL·업로드 시각
   2) 38커뮤니케이션 공모주 청약일정 표 — 종목명·청약기간·확정/희망 공모가·경쟁률·주관사
      (+ IPO 신규상장 일정 `?o=nw` — 상장일·확정 공모가·시초가·첫날종가)
-  3) 재테크의 여왕 슈엔슈 네이버 블로그 RSS — `--insights` 일 때 공모주·청약 글을 insights.json 에 덧붙임
+  3) 네이버 블로그 4곳(슈엔슈·전광석화·안선생·아이언) RSS — `--insights` 일 때 공모주·청약 글을 insights.json 에 덧붙임
 
 저장/출력
   기본은 feeds.json 을 갱신하고, 지난 실행(feeds.json)과 비교해 새 영상·새 일정만 요약 출력합니다.
@@ -1490,16 +1490,13 @@ def main() -> int:
         except Exception as exc:  # 인사이트 오류가 기존 피드 갱신을 막지 않게 한다.
             print(f"인사이트 갱신 실패: {type(exc).__name__}", file=sys.stderr)
 
-    # ------------------------------------------------ 슈엔슈 네이버 블로그 (insights.json posts)
+    # ------------------------------------------------ 네이버 블로그 4곳 (insights.json posts)
     # 영상과 별개 파일이 아니라 같은 insights.json 의 posts 에 담고, 실패해도 피드 갱신은 계속한다.
     if not args.dry_run:
         try:
-            from update_blog_posts import BLOG_RSS, blog_feed, summary_writer, update_posts
+            from update_blog_posts import collect
 
-            blog = blog_feed(http(BLOG_RSS))
-            print(f"  · {blog['name']} 블로그: 글 {len(blog['posts'])}개")
-            added = update_posts(blog, now, os.path.join(here, "insights.json"),
-                                 summary_writer(os.environ.get("GEMINI_API_KEY")))
+            added = collect(now, os.path.join(here, "insights.json"))
             print(f"  · 인사이트 블로그 글: 새 글 {added}개")
             if added:
                 # 새 글은 영상 수집 뒤에 들어오므로, 오늘·최근 7일 종합 요약에 한 번 더 반영한다.

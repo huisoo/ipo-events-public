@@ -372,6 +372,37 @@ class InsightTest(unittest.TestCase):
             update_insights.update_insights([], now + dt.timedelta(hours=1), path)
             self.assertEqual(synthesize.call_count, 1)
 
+    def test_rollup_attributes_each_post_to_its_own_blogger(self):
+        now = dt.datetime(2026, 11, 30, 1, tzinfo=dt.timezone.utc)
+        published = (now - dt.timedelta(days=2)).isoformat()
+        collected = (now - dt.timedelta(hours=1)).isoformat()
+
+        def post(post_id, source, blog_id):
+            return post_id, {"title": "공모주 청약 일정", "url": f"https://blog.naver.com/{blog_id}/{post_id}",
+                            "published": published, "collectedAt": collected, "source": source,
+                            "blogId": blog_id, "summary": ["첫 문장", "둘째 문장", "셋째 문장"],
+                            "summarySource": "post"}
+
+        saved = {
+            "videos": {},
+            "posts": dict([post("1", "재테크의 여왕 슈엔슈", "xuenxu"),
+                           post("2", "소유보다 경험 (아이언)", "msql")]),
+            "blogs": [{"id": "xuenxu", "name": "재테크의 여왕 슈엔슈", "url": "https://blog.naver.com/xuenxu"},
+                      {"id": "msql", "name": "소유보다 경험 (아이언)", "url": "https://blog.naver.com/msql"}],
+        }
+        rollup = {"overview": "요지", "common": "공통", "contrasting": None}
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.dict(os.environ, {"GEMINI_API_KEY": "test"}),
+              patch.object(update_insights, "synthesize", return_value=rollup) as synthesize):
+            path = Path(folder) / "insights.json"
+            path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+            update_insights.update_insights([], now, path)
+            items = synthesize.call_args.args[1]
+        self.assertEqual({item["channelTitle"] for item in items},
+                         {"재테크의 여왕 슈엔슈", "소유보다 경험 (아이언)"})
+        self.assertEqual({item["channelId"] for item in items},
+                         {"blog:https://blog.naver.com/xuenxu", "blog:https://blog.naver.com/msql"})
+
     def test_refresh_insights_file_adds_a_new_post_to_the_rollups(self):
         now = dt.datetime(2026, 11, 30, 2, tzinfo=dt.timezone.utc)
         post_id = "224496974071"
