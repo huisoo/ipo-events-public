@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-05T00:53:42+09:00",
+ "updated_at": "2026-12-06T22:45:24+09:00",
  "channels": [
   {
    "name": "공모주한잔",
@@ -95,12 +95,18 @@
    "channelId": "UCkj9DORrXoTMdCeaWRj1Thg",
    "channelUrl": "https://www.youtube.com/@xuenxu",
    "latest": {
-    "videoId": "JreeB2EmvwQ",
-    "title": "2026.11.30/ 12월 엔키화이트햇 공모주 청약(12.1~2)",
-    "url": "https://www.youtube.com/watch?v=JreeB2EmvwQ",
-    "published": "2026-11-30T12:10:05+00:00"
+    "videoId": "eESV8OyrlK4",
+    "title": "2026.12.6/ 12월 첫째주 추천 ELS",
+    "url": "https://www.youtube.com/watch?v=eESV8OyrlK4",
+    "published": "2026-12-06T08:46:17+00:00"
    },
    "videos": [
+    {
+     "videoId": "eESV8OyrlK4",
+     "title": "2026.12.6/ 12월 첫째주 추천 ELS",
+     "url": "https://www.youtube.com/watch?v=eESV8OyrlK4",
+     "published": "2026-12-06T08:46:17+00:00"
+    },
     {
      "videoId": "JreeB2EmvwQ",
      "title": "2026.11.30/ 12월 엔키화이트햇 공모주 청약(12.1~2)",
@@ -124,12 +130,6 @@
      "title": "2026.11.15/ 2026년 11월 개인투자용 국채의 모든 것",
      "url": "https://www.youtube.com/watch?v=ad9aaISDUzg",
      "published": "2026-11-15T07:20:04+00:00"
-    },
-    {
-     "videoId": "oXyYyPIEioQ",
-     "title": "2026.11.12/ 11월 엠비디 공모주 청약(11.12~13)",
-     "url": "https://www.youtube.com/watch?v=oXyYyPIEioQ",
-     "published": "2026-11-12T05:12:41+00:00"
     }
    ]
   }
