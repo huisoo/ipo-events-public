@@ -597,7 +597,7 @@
       (listingToday
         ? '<span class="flag is-list-on">오늘 상장 1건</span>'
         : '<span class="flag is-off">오늘 상장 없음</span>') +
-      cardShare(s, 'sub', '오늘 청약');
+      '<span class="hero-acts">' + myToggle(s) + cardShare(s, 'sub', '오늘 청약') + '</span>';
 
     return '<article class="hero">' +
         '<div class="flags">' + flags + '</div>' +
@@ -665,7 +665,7 @@
     return '<article class="hero is-list">' +
         '<div class="flags"><span class="flag is-list">오늘 상장</span>' +
           (badge ? '<span class="flag is-soft">' + esc(badge) + '</span>' : '') +
-          cardShare(l, 'list', '오늘 상장') +
+          '<span class="hero-acts">' + myToggle(l) + cardShare(l, 'list', '오늘 상장') + '</span>' +
         '</div>' +
         '<div class="hname">' + esc(l.name) +
           (has(l.code) ? '<span class="hmarket">' + esc(l.code) + '</span>' : '') +
@@ -766,7 +766,7 @@
           (has(it.start) ? '<span class="wk-when">' + esc(dayRange(it)) + '</span>' : '') +
           '<b class="wk-name">' + esc(it.name) + '</b>' +
           (it.spac ? '<span class="wk-tag">스팩</span>' : '') +
-          cardShare(it, 'sub', '청약') +
+          '<span class="wk-acts">' + myToggle(it) + cardShare(it, 'sub', '청약') + '</span>' +
         '</div>' +
         (mid ? '<div class="wk-mid">' + mid + '</div>' : '') +
         (sub.length ? '<div class="wk-sub">' + sub.join(' · ') + '</div>' : '') +
@@ -1171,7 +1171,9 @@
     } catch (e) { /* 저장 불가(사생활 모드·용량) — 이번 화면에서만 유지 */ }
   }
 
-  /* 지금 일정에 있는 종목 중 체크된 것만 — 청약 → 상장 순서, 같은 종목은 한 번만 */
+  /* 지금 일정에 있는 종목 중 체크된 것만 — 오늘 청약 → 앞으로 청약 → 상장 순서, 같은 종목은 한 번만.
+   * '오늘 요약' 카드에서 체크한 종목도 '내 청약'에 모이도록 오늘 카드(ipo.subscribe·ipo.listing)를
+   * 먼저 넣고, 이어서 앞으로 4주 일정(ipo.upcoming)을 뒤에 붙입니다. */
   function myList(ipo) {
     var up = (ipo && ipo.upcoming) || {};
     var out = [];
@@ -1182,8 +1184,10 @@
       seen[k] = 1;
       out.push({ item: it, listing: !!listing });
     }
+    ((ipo && ipo.subscribe) || []).forEach(function (it) { add(it, false); });
     (up.subscribe || []).forEach(function (it) { add(it, false); });
     (up.listing || []).forEach(function (it) { add(it, true); });
+    if (ipo && ipo.listing && ipo.listing.hasListing) add(ipo.listing, true);
     return out;
   }
 
@@ -1251,7 +1255,9 @@
     renderSchedule();
   });
 
-  /* 카드의 내 청약 토글 — 저장(실패해도 조용히) → 목록 다시 그리기 → 방금 누른 버튼에 초점 */
+  /* 카드의 내 청약 토글 — 저장(실패해도 조용히) → 오늘 요약·전체 일정 둘 다 다시 그리기
+   * → 방금 누른 버튼에 초점. 두 화면이 같은 localStorage 값을 쓰므로 한쪽에서 체크하면
+   * 다른 쪽 '내 청약 N' 카운트와 필터 목록도 그 자리에서 함께 맞춰집니다. */
   document.addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('.my-toggle') : null;
     if (!btn) return;
@@ -1260,12 +1266,16 @@
     if (!k) return;
     if (mySubs[k]) delete mySubs[k]; else mySubs[k] = 1;
     saveMySubs();
+    renderToday();
     renderSchedule();
     /* 다시 그리면 버튼이 새로 생기므로 같은 종목 버튼으로 초점을 옮긴다.
-       내 청약 보기에서 해제해 카드가 사라졌으면 필터 칩으로 보냅니다. */
+       보이는 탭 안에서 먼저 찾고, 내 청약 보기에서 해제해 카드가 사라졌으면 필터 칩으로 보냅니다. */
     try {
-      var again = document.querySelector('.my-toggle[data-my="' + k.replace(/"/g, '') + '"]');
-      var fallback = document.querySelector('[data-my-filter="mine"]');
+      var panel = document.querySelector('.panel:not([hidden])') || document;
+      var sel = '.my-toggle[data-my="' + k.replace(/"/g, '') + '"]';
+      var again = panel.querySelector(sel) || document.querySelector(sel);
+      var fallback = panel.querySelector('[data-my-filter="mine"]') ||
+        document.querySelector('[data-my-filter="mine"]');
       var target = again || fallback;
       if (target) target.focus({ preventScroll: true });
     } catch (err) { /* noop */ }
@@ -1507,6 +1517,7 @@
   }
 
   var lastIpo = null;
+  var lastData = null;           /* 오늘 요약 다시 그리기용(내 청약 체크 때) */
 
   /* ── 상장 후 보호예수(의무보유) 해제 (lockup.json) ─────
    * 전체 일정 탭 안의 [청약·상장 | 보호예수 해제] 세그먼트와 오늘 요약의 D-7 한 줄.
@@ -1703,6 +1714,16 @@
       : scheduleSection(lastIpo, todayDay());
   }
 
+  /* 오늘 요약 본문만 다시 그립니다 — 내 청약 체크로 카드 배지(✓ 청약완료)가 바뀔 때.
+   * 주말이면 다음 주 미리보기 카드로 그대로 이어집니다. */
+  function renderToday() {
+    if (!lastData) return;
+    var today = todayDay();
+    var week = isWeekend(today) && lastData.ipo ? weekPreview(lastData.ipo, today) : null;
+    var body = $('ipo-body');
+    if (body) body.innerHTML = ipoSection(lastData.ipo, today, week);
+  }
+
   /* ── 렌더 ─────────────────────────────── */
   function render(d) {
     var today = todayDay();
@@ -1733,6 +1754,7 @@
     }
 
     var week = weekend && d.ipo ? weekPreview(d.ipo, today) : null;
+    lastData = d;
     $('ipo-body').innerHTML = ipoSection(d.ipo, today, week);
     setWeeklyShare(week, d.ipo && (d.ipo.updatedAt || d.ipo.date) || d.updatedAt || d.date);
     $('ipo-foot').innerHTML = ipoFoot(d.ipo, today);

@@ -495,6 +495,15 @@ html[data-theme="dark"] .share-btn.done{background:var(--green-soft); color:var(
 .sc-top .card-share{min-height:24px; padding:2px 7px 2px 6px}
 .wk-top .card-share{min-height:24px}
 
+/* 히어로·미리보기 카드의 우상단 액션 묶음 — 오늘 요약에서도 전체 일정처럼
+   '내 청약 체크'와 '공유'를 오른쪽 끝에 나란히 둡니다. 좁으면 둘이 함께 다음 줄로 접힙니다. */
+.hero-acts,.wk-acts{
+  flex:none; margin-left:auto;
+  display:inline-flex; align-items:center; gap:5px;
+}
+.hero-acts .card-share,.wk-acts .card-share{margin-left:0}
+.hero-acts .my-toggle{min-height:26px}
+
 /* 오늘 상장 포인트 */
 .pts{
   margin:7px 0 8px; padding:0; list-style:none;
