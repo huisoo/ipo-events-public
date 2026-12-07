@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-06T22:45:24+09:00",
+ "updated_at": "2026-12-07T16:09:57+09:00",
  "channels": [
   {
    "name": "공모주한잔",
@@ -139,14 +139,6 @@
   "url": "http://www.38.co.kr/html/fund/index.htm?o=k",
   "items": [
    {
-    "name": "마더스제약",
-    "period": "2026.12.08~12.09",
-    "price_fixed": "-",
-    "price_band": "11,000~14,500",
-    "competition": "",
-    "brokers": "KB증권,NH투자증권"
-   },
-   {
     "name": "인터엑스",
     "period": "2026.12.09~12.10",
     "price_fixed": "-",
@@ -179,14 +171,6 @@
     "brokers": "삼성증권"
    },
    {
-    "name": "태석광학",
-    "period": "2026.12.14~12.15",
-    "price_fixed": "-",
-    "price_band": "17,500~20,200",
-    "competition": "",
-    "brokers": "신한투자증권,대신증권"
-   },
-   {
     "name": "엠디에스코리아",
     "period": "2026.12.14~12.15",
     "price_fixed": "-",
@@ -211,14 +195,6 @@
     "brokers": "한국투자증권"
    },
    {
-    "name": "범한메카텍(구.두산메카텍)",
-    "period": "2026.12.17~12.18",
-    "price_fixed": "-",
-    "price_band": "22,800~28,000",
-    "competition": "",
-    "brokers": "NH투자증권,유진투자증권,BNK투자증권"
-   },
-   {
     "name": "피지티",
     "period": "2026.12.17~12.18",
     "price_fixed": "-",
@@ -235,12 +211,28 @@
     "brokers": "BNK투자증권"
    },
    {
+    "name": "태석광학",
+    "period": "2027.01.18~01.19",
+    "price_fixed": "-",
+    "price_band": "17,500~20,200",
+    "competition": "",
+    "brokers": "신한투자증권,대신증권"
+   },
+   {
     "name": "씨아이에스케미칼",
     "period": "2027.01.21~01.22",
     "price_fixed": "-",
     "price_band": "5,000~6,000",
     "competition": "",
     "brokers": "KB증권"
+   },
+   {
+    "name": "범한메카텍(구.두산메카텍)",
+    "period": "2027.01.25~01.26",
+    "price_fixed": "-",
+    "price_band": "22,800~28,000",
+    "competition": "",
+    "brokers": "NH투자증권,유진투자증권,BNK투자증권"
    }
   ]
  },

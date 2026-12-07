@@ -696,13 +696,43 @@
       "source": "소유보다 경험 (아이언)",
       "blogId": "msql",
       "collectedAt": "2026-12-07T12:39:32+09:00"
+    },
+    "224507127656": {
+      "summary": [
+        "내일부터 공모주 청약이 예정되어 있었던 마더스제약.",
+        "흑자 기업으로 기술특례상장은 아닙니다.",
+        "그러나 구주 매출도 있고 기존에 K-OTC 퇴출 이력이 있어서리 청약이 진행된다 해도 패스하려고 했었는데..."
+      ],
+      "summarySource": "description",
+      "title": "마더스제약 IPO 철회",
+      "url": "https://blog.naver.com/xuenxu/224507127656",
+      "category": "공모주(IPO)/실권주 정보",
+      "published": "2026-12-07T13:28:39+09:00",
+      "source": "재테크의 여왕 슈엔슈",
+      "blogId": "xuenxu",
+      "collectedAt": "2026-12-07T16:09:57+09:00"
+    },
+    "224507145300": {
+      "summary": [
+        "에이프로젠바이오로직스 일반공모 유상증자 에이프로젠바이오로직스 일반공모 유상증자에 대하여 확인한 결과입니다.",
+        "최근 3개년 및 2026년 3분기 수익성 현황-연결기준 (단위 : 백만원, %) 자료 : 당사 2026년 3분기보고서, 제66기·제67기 사업보고서 3.",
+        "유상증자 자금목적 (단위: 원) 출처: 전자공시시스템 금요일 종가는 발행가 대비 105.5%이고, 환불일은 5일입니다."
+      ],
+      "summarySource": "description",
+      "title": "에이프로젠바이오로직스 일반공모 유상증자",
+      "url": "https://blog.naver.com/soonupp/224507145300",
+      "category": "실권주/일반공모",
+      "published": "2026-12-07T13:41:54+09:00",
+      "source": "전광석화의 공모주 투자",
+      "blogId": "soonupp",
+      "collectedAt": "2026-12-07T16:09:57+09:00"
     }
   },
   "blog": {
     "name": "재테크의 여왕 슈엔슈",
     "url": "https://blog.naver.com/xuenxu",
     "rss": "https://rss.blog.naver.com/xuenxu.xml",
-    "updatedAt": "2026-12-05T22:02:42+09:00"
+    "updatedAt": "2026-12-07T16:09:57+09:00"
   },
   "blogs": [
     {
@@ -710,14 +740,14 @@
       "name": "재테크의 여왕 슈엔슈",
       "url": "https://blog.naver.com/xuenxu",
       "rss": "https://rss.blog.naver.com/xuenxu.xml",
-      "updatedAt": "2026-12-05T22:02:42+09:00"
+      "updatedAt": "2026-12-07T16:09:57+09:00"
     },
     {
       "id": "soonupp",
       "name": "전광석화의 공모주 투자",
       "url": "https://blog.naver.com/soonupp",
       "rss": "https://rss.blog.naver.com/soonupp.xml",
-      "updatedAt": "2026-12-06T12:21:10+09:00"
+      "updatedAt": "2026-12-07T16:09:57+09:00"
     },
     {
       "id": "next200208",
@@ -731,7 +761,7 @@
       "name": "소유보다 경험 (아이언)",
       "url": "https://blog.naver.com/msql",
       "rss": "https://rss.blog.naver.com/msql.xml",
-      "updatedAt": "2026-12-07T12:39:32+09:00"
+      "updatedAt": "2026-12-07T16:09:57+09:00"
     }
   ]
 }
