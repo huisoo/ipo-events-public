@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-07",
-  "updatedAt": "2026-12-07T16:09:57+09:00",
+  "updatedAt": "2026-12-08T00:50:33+09:00",
   "windowDays": 30,
   "indices": [
     {
@@ -326,20 +326,10 @@
       "close": 1905,
       "closeChange": -4.75,
       "spac": true
-    },
-    {
-      "name": "디티에스(구.동양티에스)",
-      "date": "2026-10-23",
-      "ipoPrice": 18500,
-      "open": 32350,
-      "openChange": 74.86,
-      "close": 25050,
-      "closeChange": 35.41,
-      "spac": false
     }
   ],
   "pending": [],
-  "stale": false,
+  "stale": true,
   "source": {
     "indices": "네이버 금융 모바일 지수 시세 (m.stock.naver.com)",
     "listings": "38커뮤니케이션 신규상장 일정 (38.co.kr/html/fund/index.htm?o=nw)"

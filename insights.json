@@ -172,8 +172,8 @@
       "collectedAt": "2026-12-03T15:21:00+09:00",
       "category": "청약 분석",
       "description": "#공모주 #엔키화이트햇",
-      "attemptedAt": "2026-12-07T12:39:32+09:00",
-      "failCount": 19
+      "attemptedAt": "2026-12-08T00:50:33+09:00",
+      "failCount": 20
     },
     "GWfbiOcRQ90": {
       "title": "[공모주] 엔키화이트햇, 예상 비례 배정 수량은?",
@@ -183,8 +183,8 @@
       "collectedAt": "2026-12-03T15:21:00+09:00",
       "category": "청약 분석",
       "description": "#공모주 #공모주경쟁률 #엔키화이트햇",
-      "attemptedAt": "2026-12-07T12:39:32+09:00",
-      "failCount": 19
+      "attemptedAt": "2026-12-08T00:50:33+09:00",
+      "failCount": 20
     },
     "VNjCG7zxYCo": {
       "title": "이자를 많이 주는 파킹통장, 26년 12월 기준 ㅣ 최대 3.5% 입출금 통장",
@@ -194,8 +194,8 @@
       "collectedAt": "2026-12-07T12:39:32+09:00",
       "category": "기타",
       "description": "고맙습니다.",
-      "attemptedAt": "2026-12-07T12:39:32+09:00",
-      "failCount": 1
+      "attemptedAt": "2026-12-08T00:50:33+09:00",
+      "failCount": 2
     }
   },
   "today": {
@@ -622,21 +622,6 @@
       "blogId": "msql",
       "collectedAt": "2026-12-05T21:59:49+09:00"
     },
-    "224504930168": {
-      "summary": [
-        "인터엑스는 12월 9일부터 10일까지 공모주 청약을 진행하며 공모가는 희망 밴드 상단인 13,000원을 기준으로 예상됩니다.",
-        "2020년에 설립된 인터엑스는 공장 설비 데이터를 분석해 불량 탐지 및 생산 조건을 최적화하는 제조 AI 소프트웨어를 공급하는 기업입니다.",
-        "이 회사는 소프트웨어와 현장 장비를 결합한 솔루션을 제공하며 생산 조건과 검사 결과를 비교하는 Recipe.AI 등을 주력으로 합니다."
-      ],
-      "summarySource": "post",
-      "title": "인터엑스 공모주 청약 정보 및 증권사, 상장 정보 - 제조 AI와 디지털 트윈",
-      "url": "https://blog.naver.com/msql/224504930168",
-      "category": "기업분석",
-      "published": "2026-12-05T17:30:00+09:00",
-      "source": "소유보다 경험 (아이언)",
-      "blogId": "msql",
-      "collectedAt": "2026-12-05T21:59:49+09:00"
-    },
     "224505797879": {
       "summary": [
         "디티앤씨알오가 일반공모 방식의 유상증자를 진행합니다.",
@@ -699,11 +684,11 @@
     },
     "224507127656": {
       "summary": [
-        "내일부터 공모주 청약이 예정되어 있었던 마더스제약.",
-        "흑자 기업으로 기술특례상장은 아닙니다.",
-        "그러나 구주 매출도 있고 기존에 K-OTC 퇴출 이력이 있어서리 청약이 진행된다 해도 패스하려고 했었는데..."
+        "마더스제약이 공모주 청약을 앞두고 코스닥 상장을 철회하였습니다.",
+        "해당 기업은 과거 K-OTC 퇴출 이력과 구주 매출 비중 등으로 인해 투자자들의 우려를 받아왔습니다.",
+        "특히 공모 자금의 오너 개인 채무 상환 활용 등 자금 운용의 불투명성이 시장의 외면을 받은 주요 원인으로 지목되었습니다."
       ],
-      "summarySource": "description",
+      "summarySource": "post",
       "title": "마더스제약 IPO 철회",
       "url": "https://blog.naver.com/xuenxu/224507127656",
       "category": "공모주(IPO)/실권주 정보",
@@ -726,13 +711,43 @@
       "source": "전광석화의 공모주 투자",
       "blogId": "soonupp",
       "collectedAt": "2026-12-07T16:09:57+09:00"
+    },
+    "224507474813": {
+      "summary": [
+        "'26.12.7(월) 마더스제약 측은 DART 공시를 통해 상장을 철회한다고 밝혔습니다.",
+        "요즘 기관수요예측의 문턱을 통과하는 일반 공모주가 거의 없을 정도로 수난의 시대입니다.",
+        "철회신고서 제출 사유는 다른 종목들과 비슷하게,,, 회사의 가치를 적절히 평가받기 어려워 결정했다고 밝혔습니다."
+      ],
+      "summarySource": "description",
+      "title": "마더스제약 상장철회 결정되었습니다",
+      "url": "https://blog.naver.com/next200208/224507474813",
+      "category": "공모주",
+      "published": "2026-12-07T17:38:16+09:00",
+      "source": "안선생",
+      "blogId": "next200208",
+      "collectedAt": "2026-12-08T00:50:33+09:00"
+    },
+    "224507393408": {
+      "summary": [
+        "다음 주 12월 14일과 15일에 청약을 진행하는 KTE(케이티이)는 선박에 전기를 전송하는 배전반과 접안할 때 배를 옆으로 움직이는 추진기를 만드는 회사입니다.",
+        "미리 정보를 확인해보도록 하겠습니다.",
+        "회사 / 사업 설명 / 수익성 지표 KTE는 1979년 부산에서 설립됐습니다."
+      ],
+      "summarySource": "description",
+      "title": "KTE(케이티이) 공모주 청약 정보 및 증권사, 일정 정보 - 선박용 배전반과 추진기",
+      "url": "https://blog.naver.com/msql/224507393408",
+      "category": "기업분석",
+      "published": "2026-12-07T19:30:00+09:00",
+      "source": "소유보다 경험 (아이언)",
+      "blogId": "msql",
+      "collectedAt": "2026-12-08T00:50:33+09:00"
     }
   },
   "blog": {
     "name": "재테크의 여왕 슈엔슈",
     "url": "https://blog.naver.com/xuenxu",
     "rss": "https://rss.blog.naver.com/xuenxu.xml",
-    "updatedAt": "2026-12-07T16:09:57+09:00"
+    "updatedAt": "2026-12-08T00:50:33+09:00"
   },
   "blogs": [
     {
@@ -740,7 +755,7 @@
       "name": "재테크의 여왕 슈엔슈",
       "url": "https://blog.naver.com/xuenxu",
       "rss": "https://rss.blog.naver.com/xuenxu.xml",
-      "updatedAt": "2026-12-07T16:09:57+09:00"
+      "updatedAt": "2026-12-08T00:50:33+09:00"
     },
     {
       "id": "soonupp",
@@ -754,14 +769,14 @@
       "name": "안선생",
       "url": "https://blog.naver.com/next200208",
       "rss": "https://rss.blog.naver.com/next200208.xml",
-      "updatedAt": "2026-12-06T12:21:10+09:00"
+      "updatedAt": "2026-12-08T00:50:33+09:00"
     },
     {
       "id": "msql",
       "name": "소유보다 경험 (아이언)",
       "url": "https://blog.naver.com/msql",
       "rss": "https://rss.blog.naver.com/msql.xml",
-      "updatedAt": "2026-12-07T16:09:57+09:00"
+      "updatedAt": "2026-12-08T00:50:33+09:00"
     }
   ]
 }
