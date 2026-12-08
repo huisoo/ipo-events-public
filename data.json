@@ -65,10 +65,34 @@
       "body": "다음은 12/11(금) 엔키화이트햇"
     },
     "hanjan": {
-      "equal": "",
-      "proportional": "",
-      "note": "",
-      "channelUrl": "https://www.youtube.com/@공모주한잔"
+      "equal": "패스",
+      "proportional": "패스",
+      "note": "다비오(74:1)·인터엑스(83:1) 모두 기관 수요예측 최하위권·확약 거의 없어 패스 관망 권고",
+      "channelUrl": "https://www.youtube.com/@공모주한잔",
+      "video": {
+        "title": "[오늘의 공모주] 다비오 vs 인터엑스 (다이어트했지만 군살은 남았다)",
+        "url": "https://www.youtube.com/watch?v=HIB84I9AXsU"
+      },
+      "items": [
+        {
+          "name": "다비오",
+          "equal": "패스",
+          "proportional": "패스",
+          "video": {
+            "title": "[오늘의 공모주] 다비오 vs 인터엑스 (다이어트했지만 군살은 남았다)",
+            "url": "https://www.youtube.com/watch?v=HIB84I9AXsU"
+          }
+        },
+        {
+          "name": "인터엑스",
+          "equal": "패스",
+          "proportional": "패스",
+          "video": {
+            "title": "[오늘의 공모주] 다비오 vs 인터엑스 (다이어트했지만 군살은 남았다)",
+            "url": "https://www.youtube.com/watch?v=HIB84I9AXsU"
+          }
+        }
+      ]
     },
     "gongmorin": {
       "channelUrl": "https://www.youtube.com/@공모주투자의법칙",
