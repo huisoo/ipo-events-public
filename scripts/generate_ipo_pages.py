@@ -25,10 +25,14 @@ import os
 import re
 import sys
 from html import escape
+from urllib.parse import quote
 
 SITE = "https://ipo.mydon.kr"
 SITE_NAME = "마이돈"
 BANNER = SITE + "/banner.png"
+# 공식 출처 링크 — DART 공시통합검색(회사명 미리 채움)과 38커뮤니케이션 공모주 일정
+DART_SEARCH = "https://dart.fss.or.kr/dsab007/main.do?option=corp&textCrpNm="
+SOURCE_38 = "https://www.38.co.kr/html/fund/index.htm?o=k"
 GA_ID = "G-HEM23030KG"
 ADSENSE_CLIENT = "ca-pub-4762132472898728"
 
@@ -541,6 +545,9 @@ def faq_pairs(rec: dict, ref: dt.date) -> list[tuple[str, str]]:
             out.append((f"{name} 상장일은?", f"{when} 상장했습니다."))
         else:
             out.append((f"{name} 상장일은?", f"{when} 상장 예정입니다."))
+    elif rec["status"]["key"] != "cancel":
+        out.append((f"{name} 상장일은?",
+                    "아직 공시되지 않았습니다. 확정되면 이 페이지에 반영합니다."))
     lk = rec.get("lockup_calendar") or {}
     if lk.get("state") == "ok" and lk.get("restrictedShares"):
         events = [e for e in (lk.get("events") or []) if e.get("kind") != "float"]
@@ -643,6 +650,8 @@ font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
 .note{margin:16px 2px 0;font-size:11px;line-height:1.65;color:var(--ink3)}
 .note b{font-weight:600;color:var(--ink2)}
 .src{margin:6px 2px 0;font-size:10.5px;color:var(--ink3)}
+.off{margin:8px 4px 0;font-size:11.5px;line-height:1.7;color:var(--ink3)}
+.off a{color:var(--ink2);text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--line2)}
 /* 상장 후 보호예수(의무보유) 해제 일정 — 일정은 경고가 아니라 중립 색으로 */
 .lkc{margin:8px 0 0;padding:13px 14px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
 .lk-sum{margin:0;font-size:12.5px;line-height:1.55;color:var(--ink2)}
@@ -691,6 +700,20 @@ def _dl(rows: list[str]) -> str:
     if not rows:
         return ""
     return "<dl class=\"dl\">" + "".join(rows) + "</dl>"
+
+
+def official_source_html(rec: dict) -> str:
+    """청약 정보 표 아래에 붙는 공식 출처 링크 한 줄 — DART 공시와 38 일정."""
+    name = rec["name"]
+    dart = DART_SEARCH + quote(name)
+    links = (
+        f'<a href="{e(dart)}" target="_blank" rel="nofollow noopener">'
+        f'금융감독원 전자공시(DART)에서 「{e(name)}」 공시 검색</a>'
+        " · "
+        f'<a href="{e(SOURCE_38)}" target="_blank" rel="nofollow noopener">'
+        "38커뮤니케이션 공모주 일정</a>"
+    )
+    return f'<p class="off">공식 출처: {links}</p>'
 
 
 def matching_insights(insights: dict, name: str) -> list[dict]:
@@ -882,13 +905,16 @@ def render_page(rec: dict, ref: dt.date, ipo: dict, related: list[dict],
         dep_html = ("<div class=\"dep\"><div class=\"dep-k\">균등 최소 청약 증거금</div>"
                     f"<div class=\"dep-v\"><b>{e(dep['label'])}</b>{''.join(chips)}</div>{basis}</div>")
 
+    # 상장일이 아직 공시되지 않은 종목은 줄을 빼는 대신 '미정 (공시 전)'으로 답합니다.
+    listing_text = (e(rec.get("listing_label")) or ("미정 (공시 전)"
+                    if rec["status"]["key"] != "cancel" else ""))
     rows = [
         _row("청약 기간", e(rec["period_label"])),
         _row("주관사", e(rec.get("brokers"))),
         _row("공모가", e(rec.get("price")),
              e(rec.get("price_note")) if rec.get("price_note") and "확정" not in str(rec.get("price_note")) else ""),
         _row("환불일", e(rec.get("refund_label"))),
-        _row("상장일", e(rec.get("listing_label"))),
+        _row("상장일", listing_text),
         _row("기관 경쟁률", e(rec.get("competition"))),
     ]
     spec = _dl(rows)
@@ -993,6 +1019,7 @@ def render_page(rec: dict, ref: dt.date, ipo: dict, related: list[dict],
     summary_html = (f'<section class="card" aria-label="요약">{summary_inner}</section>'
                     if summary_inner.strip() else "")
     spec_head = f'<h2 class="sh">청약 정보</h2>{spec}' if spec else ""
+    source_html = official_source_html(rec)
     extra_head = f'<h2 class="sh">종목 정보</h2>{spec2}' if spec2 else ""
     lockup_html = lockup_card(rec, ref)
 
@@ -1075,6 +1102,7 @@ gtag('config', '{GA_ID}');
   {summary_html}
 
   {spec_head}
+  {source_html}
   {extra_head}
   {lockup_html}
   {opinion_html}
