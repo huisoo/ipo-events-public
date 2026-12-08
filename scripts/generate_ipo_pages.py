@@ -30,8 +30,9 @@ from urllib.parse import quote
 SITE = "https://ipo.mydon.kr"
 SITE_NAME = "마이돈"
 BANNER = SITE + "/banner.png"
-# 공식 출처 링크 — DART 공시통합검색(회사명 미리 채움)과 38커뮤니케이션 공모주 일정
+# 공식 출처 링크 — DART 공시통합검색(회사명을 채우고 바로 검색까지 실행)과 38커뮤니케이션 공모주 일정
 DART_SEARCH = "https://dart.fss.or.kr/dsab007/main.do?option=corp&textCrpNm="
+DART_SEARCH_TAIL = "&autoSearch=Y"
 SOURCE_38 = "https://www.38.co.kr/html/fund/index.htm?o=k"
 GA_ID = "G-HEM23030KG"
 ADSENSE_CLIENT = "ca-pub-4762132472898728"
@@ -705,7 +706,7 @@ def _dl(rows: list[str]) -> str:
 def official_source_html(rec: dict) -> str:
     """청약 정보 표 아래에 붙는 공식 출처 링크 한 줄 — DART 공시와 38 일정."""
     name = rec["name"]
-    dart = DART_SEARCH + quote(name)
+    dart = DART_SEARCH + quote(name) + DART_SEARCH_TAIL
     links = (
         f'<a href="{e(dart)}" target="_blank" rel="nofollow noopener">'
         f'금융감독원 전자공시(DART)에서 「{e(name)}」 공시 검색</a>'
