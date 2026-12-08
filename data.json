@@ -1,16 +1,53 @@
 {
-  "date": "2026-12-08",
-  "dateLabel": "2026년 12월 8일 화요일",
-  "updatedLabel": "16:11",
+  "date": "2026-12-09",
+  "dateLabel": "2026년 12월 9일 수요일",
+  "updatedLabel": "04:28",
   "draft": false,
-  "draftNote": "공모주 16:11 기준 · 증권사 혜택 11/21 확인",
+  "draftNote": "공모주 04:28 기준 · 증권사 혜택 11/21 확인",
   "benefitsAsOf": "2026-11-21",
   "ipo": {
-    "date": "2026-12-08",
-    "dateLabel": "2026년 12월 8일 화요일",
-    "updatedAt": "2026-12-08T16:11:30+09:00",
-    "updatedLabel": "16:11",
-    "subscribe": [],
+    "date": "2026-12-09",
+    "dateLabel": "2026년 12월 9일 수요일",
+    "updatedAt": "2026-12-09T04:28:55+09:00",
+    "updatedLabel": "04:28",
+    "subscribe": [
+      {
+        "name": "다비오",
+        "market": "코스닥",
+        "period": "12/9(수) ~ 12/10(목)",
+        "brokers": "대신증권",
+        "refund": "12/14(월)",
+        "refundDate": "12/14",
+        "listing": "12/18(금) 예정",
+        "listingDate": "12/18",
+        "closeDate": "2026-12-10",
+        "closeDateLabel": "12/10",
+        "closeNote": "",
+        "dayBadge": "1일차",
+        "price": "10,000원",
+        "ipoPrice": "10,000원",
+        "priceNote": "확정",
+        "lockupRate": "0.00%"
+      },
+      {
+        "name": "인터엑스",
+        "market": "코스닥",
+        "period": "12/9(수) ~ 12/10(목)",
+        "brokers": "한국투자증권 · BNK투자증권",
+        "refund": "12/14(월)",
+        "refundDate": "12/14",
+        "listing": "12/21(월) 예정",
+        "listingDate": "12/21",
+        "closeDate": "2026-12-10",
+        "closeDateLabel": "12/10",
+        "closeNote": "",
+        "dayBadge": "1일차",
+        "price": "8,000원",
+        "ipoPrice": "8,000원",
+        "priceNote": "확정",
+        "lockupRate": "0.08%"
+      }
+    ],
     "cancelled": [
       {
         "name": "에이엔에이치스트럭쳐",
@@ -42,15 +79,15 @@
       }
     },
     "next": {
-      "name": "다비오",
-      "period": "12/9(수)~12/10(목)",
-      "price": "희망 12,300~16,600원",
-      "brokers": "대신증권",
-      "memo": "같은 날 인터엑스도 청약",
-      "closeDate": "2026-12-10",
-      "closeDateLabel": "12/10",
+      "name": "데스틴파워",
+      "period": "12/11(금)~12/14(월)",
+      "price": "희망 8,000~11,000원",
+      "brokers": "한국투자증권",
+      "memo": "",
+      "closeDate": "2026-12-14",
+      "closeDateLabel": "12/14",
       "closeNote": "예정",
-      "ipoPrice": "희망 12,300~16,600원",
+      "ipoPrice": "희망 8,000~11,000원",
       "minShares": "",
       "lockupRate": "",
       "marketCap": "",
@@ -60,7 +97,7 @@
       "expectedProRata": "",
       "proRata10Shares": "",
       "fullSubscription": "",
-      "refundDate": "12/14",
+      "refundDate": "12/16",
       "listingDate": "",
       "opinion": ""
     },
@@ -72,7 +109,7 @@
       "memo": "금요일 상장"
     },
     "upcoming": {
-      "asOf": "2026-12-08",
+      "asOf": "2026-12-09",
       "windowLabel": "12/9(수) ~ 1/26(화)",
       "source": {
         "label": "38커뮤니케이션 공모주 청약일정",
@@ -83,12 +120,13 @@
           "name": "다비오",
           "start": "2026-12-09",
           "end": "2026-12-10",
-          "price": "희망 12,300~16,600원",
+          "price": "확정 10,000원",
           "minShares": 10,
           "brokers": "대신증권",
           "market": "코스닥",
           "refund": "2026-12-14",
-          "code": "0012G0"
+          "code": "0012G0",
+          "lockupRate": "0.00%"
         },
         {
           "name": "인터엑스",
@@ -225,6 +263,13 @@
           "date": "2026-12-14",
           "price": "확정 2,000원",
           "brokers": "우리투자증권",
+          "market": ""
+        },
+        {
+          "name": "다비오",
+          "date": "2026-12-18",
+          "price": "확정 10,000원",
+          "brokers": "대신증권",
           "market": ""
         },
         {
@@ -444,5 +489,5 @@
     "이벤트의 혜택·마감일·보상 한도는 각 사 사정으로 예고 없이 바뀔 수 있으니 가입 전 공식 페이지에서 확인하세요.",
     "마감일이 지난 이벤트는 화면에서 자동으로 숨겨집니다."
   ],
-  "updatedAt": "2026-12-08T16:11:30+09:00"
+  "updatedAt": "2026-12-09T04:28:55+09:00"
 }
