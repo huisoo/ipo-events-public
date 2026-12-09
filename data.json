@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-09",
-  "dateLabel": "2026년 12월 9일 수요일",
-  "updatedLabel": "14:45",
+  "date": "2026-12-10",
+  "dateLabel": "2026년 12월 10일 목요일",
+  "updatedLabel": "07:22",
   "draft": false,
-  "draftNote": "공모주 14:45 기준 · 증권사 혜택 11/21 확인",
+  "draftNote": "공모주 07:22 기준 · 증권사 혜택 11/21 확인",
   "benefitsAsOf": "2026-11-21",
   "ipo": {
-    "date": "2026-12-09",
-    "dateLabel": "2026년 12월 9일 수요일",
-    "updatedAt": "2026-12-09T14:45:00+09:00",
-    "updatedLabel": "14:45",
+    "date": "2026-12-10",
+    "dateLabel": "2026년 12월 10일 목요일",
+    "updatedAt": "2026-12-10T07:22:39+09:00",
+    "updatedLabel": "07:22",
     "subscribe": [
       {
         "name": "다비오",
@@ -23,7 +23,7 @@
         "closeDate": "2026-12-10",
         "closeDateLabel": "12/10",
         "closeNote": "",
-        "dayBadge": "1일차",
+        "dayBadge": "2일차 · 마감",
         "price": "10,000원",
         "ipoPrice": "10,000원",
         "priceNote": "확정",
@@ -32,10 +32,7 @@
         "minSubscription": "10주 / 50,000원",
         "fee": "2,000원",
         "equalShares": "10.6만 주",
-        "expectedProRata": "",
-        "proRata10Shares": "",
         "fullSubscription": "3,500만 원",
-        "opinion": "균등·비례 패스 (기관 74:1·확약 0.01%)",
         "minEqual": {
           "shares": 10,
           "deposit": "50,000원",
@@ -54,7 +51,7 @@
         "closeDate": "2026-12-10",
         "closeDateLabel": "12/10",
         "closeNote": "",
-        "dayBadge": "1일차",
+        "dayBadge": "2일차 · 마감",
         "price": "8,000원",
         "ipoPrice": "8,000원",
         "priceNote": "확정",
@@ -63,10 +60,7 @@
         "minSubscription": "한투 20주(8만) · BNK 50주(20만)",
         "fee": "한투 2,000원 · BNK 1,000원",
         "equalShares": "30만 주",
-        "expectedProRata": "",
-        "proRata10Shares": "",
         "fullSubscription": "한투 3,600만 원 · BNK 2,400만 원",
-        "opinion": "균등·비례 패스 (기관 83:1·확약 0.08%)",
         "minEqual": {
           "shares": 20,
           "deposit": "80,000원",
@@ -103,14 +97,11 @@
       "body": "다음은 12/11(금) 엔키화이트햇"
     },
     "hanjan": {
-      "equal": "패스",
-      "proportional": "패스",
+      "equal": "",
+      "proportional": "",
       "note": "다비오(74:1)·인터엑스(83:1) 모두 기관 수요예측 최하위권·확약 거의 없어 패스 관망 권고",
       "channelUrl": "https://www.youtube.com/@공모주한잔",
-      "video": {
-        "title": "[오늘의 공모주] 다비오 vs 인터엑스 (다이어트했지만 군살은 남았다)",
-        "url": "https://www.youtube.com/watch?v=HIB84I9AXsU"
-      },
+      "video": "",
       "items": [
         {
           "name": "다비오",
@@ -171,7 +162,7 @@
       "memo": "금요일 상장"
     },
     "upcoming": {
-      "asOf": "2026-12-09",
+      "asOf": "2026-12-10",
       "windowLabel": "12/9(수) ~ 1/26(화)",
       "source": {
         "label": "38커뮤니케이션 공모주 청약일정",
@@ -551,5 +542,5 @@
     "이벤트의 혜택·마감일·보상 한도는 각 사 사정으로 예고 없이 바뀔 수 있으니 가입 전 공식 페이지에서 확인하세요.",
     "마감일이 지난 이벤트는 화면에서 자동으로 숨겨집니다."
   ],
-  "updatedAt": "2026-12-09T14:45:00+09:00"
+  "updatedAt": "2026-12-10T07:22:39+09:00"
 }
