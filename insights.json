@@ -274,8 +274,19 @@
       "collectedAt": "2026-12-09T13:55:11+09:00",
       "category": "청약 분석",
       "description": "고맙습니다.",
-      "attemptedAt": "2026-12-09T14:45:00+09:00",
-      "failCount": 2
+      "attemptedAt": "2026-12-10T06:26:53+09:00",
+      "failCount": 3
+    },
+    "egFCZAqAXh4": {
+      "title": "[간략/핵심소개] 다비오 vs 인터엑스(InterX) / 청약해야 할까요?",
+      "channelId": "UCPHt56f4p6wVsPIDttxXZ2g",
+      "channelTitle": "소유보다 경험 - 아이언 / 공모주",
+      "published": "2026-12-09T13:08:35+00:00",
+      "collectedAt": "2026-12-10T06:26:53+09:00",
+      "category": "청약 분석",
+      "description": "다비오 vs 인터엑스(InterX)를 비교한 영상입니다.\n두 종목의 청약이 겹쳐 어디에 얼마나 청약할지 고민이 될 수 있는 상황입니다.\n상장일정, 업종, 기관투자자 수요예측 결과, 상장일 유통금액과 기존주주 비율을 중심으로 차이를 정리했습니다.\n자세한 내용과 비교 자료는 블로그에서도 확인하실 수 있습니다.\n확인된 오류나 변경 사항이 있다면 고정 댓글로 안내하겠습니다.\n-\n영상이 도움이 되셨거나, 함께 라이브방송으로 스터디를 하고 싶으시면 채널 멤버십에 가입으로 함께해주시면 큰 힘이 됩니다.\nhttps://www.youtube.com/channel/UCPHt56f4p6wVsPIDttxXZ2g/join",
+      "attemptedAt": "2026-12-10T06:26:53+09:00",
+      "failCount": 1
     }
   },
   "today": {
@@ -368,36 +379,6 @@
       "url": "https://blog.naver.com/xuenxu/224493394534",
       "category": "공모주(IPO)/실권주 정보",
       "published": "2026-11-26T17:51:23+09:00",
-      "collectedAt": "2026-11-30T09:48:32+09:00",
-      "source": "재테크의 여왕 슈엔슈",
-      "blogId": "xuenxu"
-    },
-    "224491703639": {
-      "summary": [
-        "신영제12호스팩 청약에 총 증거금 7,900억원이 들어왔고 균등배정은 19~20주 수준입니다.",
-        "스팩은 상장일 공모가 대비 손실이 크지 않아 청약이 비교적 몰린 것으로 봤습니다.",
-        "환불일은 11월 27일, 상장일은 12월 3일이고 다음 청약은 27~30일 에이엔에이치스트럭쳐 한 건입니다."
-      ],
-      "summarySource": "post",
-      "title": "금일 신영제12호스팩 공모주 청약 마감 리뷰",
-      "url": "https://blog.naver.com/xuenxu/224491703639",
-      "category": "공모주(IPO)/실권주 정보",
-      "published": "2026-11-25T16:40:58+09:00",
-      "collectedAt": "2026-11-30T09:48:32+09:00",
-      "source": "재테크의 여왕 슈엔슈",
-      "blogId": "xuenxu"
-    },
-    "224491581482": {
-      "summary": [
-        "11월 25일까지 청약 일정이 있던 케이엠에프의 공모주 청약이 철회됐습니다.",
-        "일정대로 진행됐더라도 청약은 하지 않을 생각이었다고 전했습니다.",
-        "청약이 철회돼 이 종목의 마감 경쟁률 리뷰는 올리지 않는다고 밝혔습니다."
-      ],
-      "summarySource": "post",
-      "title": "케이엠에프 공모주 청약 철회",
-      "url": "https://blog.naver.com/xuenxu/224491581482",
-      "category": "공모주(IPO)/실권주 정보",
-      "published": "2026-11-25T15:26:43+09:00",
       "collectedAt": "2026-11-30T09:48:32+09:00",
       "source": "재테크의 여왕 슈엔슈",
       "blogId": "xuenxu"
@@ -932,7 +913,7 @@
     "name": "재테크의 여왕 슈엔슈",
     "url": "https://blog.naver.com/xuenxu",
     "rss": "https://rss.blog.naver.com/xuenxu.xml",
-    "updatedAt": "2026-12-09T03:51:07+09:00"
+    "updatedAt": "2026-12-10T06:26:53+09:00"
   },
   "blogs": [
     {
@@ -940,7 +921,7 @@
       "name": "재테크의 여왕 슈엔슈",
       "url": "https://blog.naver.com/xuenxu",
       "rss": "https://rss.blog.naver.com/xuenxu.xml",
-      "updatedAt": "2026-12-09T03:51:07+09:00"
+      "updatedAt": "2026-12-10T06:26:53+09:00"
     },
     {
       "id": "soonupp",
@@ -961,7 +942,7 @@
       "name": "소유보다 경험 (아이언)",
       "url": "https://blog.naver.com/msql",
       "rss": "https://rss.blog.naver.com/msql.xml",
-      "updatedAt": "2026-12-09T14:45:00+09:00"
+      "updatedAt": "2026-12-10T06:26:53+09:00"
     }
   ]
 }

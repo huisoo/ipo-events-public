@@ -1,16 +1,20 @@
 {
   "asOf": "2026-12-08",
-  "updatedAt": "2026-12-09T14:45:00+09:00",
+  "updatedAt": "2026-12-10T06:26:53+09:00",
   "windowDays": 30,
   "indices": [
     {
       "code": "KOSDAQ",
       "name": "코스닥",
-      "asOf": "2026-12-08",
-      "close": 729.53,
-      "dayChange": 3.15,
-      "fiveDay": -0.3,
+      "asOf": "2026-12-09",
+      "close": 724.63,
+      "dayChange": -0.67,
+      "fiveDay": -1.03,
       "history": [
+        {
+          "date": "2026-12-09",
+          "close": 724.63
+        },
         {
           "date": "2026-12-08",
           "close": 729.53
@@ -52,11 +56,15 @@
     {
       "code": "KOSPI",
       "name": "코스피",
-      "asOf": "2026-12-08",
-      "close": 5328.41,
-      "dayChange": 2.0,
-      "fiveDay": 0.83,
+      "asOf": "2026-12-09",
+      "close": 5260.88,
+      "dayChange": -1.27,
+      "fiveDay": -1.64,
       "history": [
+        {
+          "date": "2026-12-09",
+          "close": 5260.88
+        },
         {
           "date": "2026-12-08",
           "close": 5328.41
@@ -321,7 +329,7 @@
     }
   ],
   "pending": [],
-  "stale": false,
+  "stale": true,
   "source": {
     "indices": "네이버 금융 모바일 지수 시세 (m.stock.naver.com)",
     "listings": "38커뮤니케이션 신규상장 일정 (38.co.kr/html/fund/index.htm?o=nw)"
