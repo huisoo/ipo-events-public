@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-08",
-  "updatedAt": "2026-12-09T04:28:55+09:00",
+  "updatedAt": "2026-12-09T13:55:11+09:00",
   "windowDays": 30,
   "indices": [
     {
@@ -46,10 +46,6 @@
         {
           "date": "2026-11-26",
           "close": 655.71
-        },
-        {
-          "date": "2026-11-25",
-          "close": 650.64
         }
       ]
     },
@@ -96,10 +92,6 @@
         {
           "date": "2026-11-26",
           "close": 4711.21
-        },
-        {
-          "date": "2026-11-25",
-          "close": 4697.51
         }
       ]
     }
@@ -329,7 +321,7 @@
     }
   ],
   "pending": [],
-  "stale": false,
+  "stale": true,
   "source": {
     "indices": "네이버 금융 모바일 지수 시세 (m.stock.naver.com)",
     "listings": "38커뮤니케이션 신규상장 일정 (38.co.kr/html/fund/index.htm?o=nw)"
