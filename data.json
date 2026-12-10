@@ -1,15 +1,15 @@
 {
   "date": "2026-12-10",
   "dateLabel": "2026년 12월 10일 목요일",
-  "updatedLabel": "16:10",
+  "updatedLabel": "18:36",
   "draft": false,
-  "draftNote": "공모주 16:10 기준 · 증권사 혜택 11/21 확인",
+  "draftNote": "공모주 18:36 기준 · 증권사 혜택 11/21 확인",
   "benefitsAsOf": "2026-11-21",
   "ipo": {
     "date": "2026-12-10",
     "dateLabel": "2026년 12월 10일 목요일",
-    "updatedAt": "2026-12-10T16:15:00+09:00",
-    "updatedLabel": "16:15",
+    "updatedAt": "2026-12-10T18:36:50+09:00",
+    "updatedLabel": "18:36",
     "subscribe": [
       {
         "name": "다비오",
@@ -138,15 +138,15 @@
     "next": {
       "name": "데스틴파워",
       "period": "12/11(금)~12/14(월)",
-      "price": "희망 8,000~11,000원",
+      "price": "확정 6,000원",
       "brokers": "한국투자증권",
       "memo": "",
       "closeDate": "2026-12-14",
       "closeDateLabel": "12/14",
       "closeNote": "예정",
-      "ipoPrice": "희망 8,000~11,000원",
+      "ipoPrice": "확정 6,000원",
       "minShares": "",
-      "lockupRate": "",
+      "lockupRate": "1.85%",
       "marketCap": "",
       "minSubscription": "",
       "fee": "",
@@ -201,12 +201,13 @@
           "name": "데스틴파워",
           "start": "2026-12-11",
           "end": "2026-12-14",
-          "price": "희망 8,000~11,000원",
+          "price": "확정 6,000원",
           "minShares": 20,
           "brokers": "한국투자증권",
           "market": "코스닥",
           "refund": "2026-12-16",
-          "code": "273940"
+          "code": "273940",
+          "lockupRate": "1.85%"
         },
         {
           "name": "KTE",
@@ -334,6 +335,13 @@
           "date": "2026-12-21",
           "price": "확정 8,000원",
           "brokers": "한국투자증권 · BNK투자증권",
+          "market": ""
+        },
+        {
+          "name": "데스틴파워",
+          "date": "2026-12-22",
+          "price": "확정 6,000원",
+          "brokers": "한국투자증권",
           "market": ""
         }
       ],
@@ -546,5 +554,5 @@
     "이벤트의 혜택·마감일·보상 한도는 각 사 사정으로 예고 없이 바뀔 수 있으니 가입 전 공식 페이지에서 확인하세요.",
     "마감일이 지난 이벤트는 화면에서 자동으로 숨겨집니다."
   ],
-  "updatedAt": "2026-12-10T16:10:46+09:00"
+  "updatedAt": "2026-12-10T18:36:50+09:00"
 }
