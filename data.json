@@ -1,15 +1,15 @@
 {
   "date": "2026-12-11",
   "dateLabel": "2026년 12월 11일 금요일",
-  "updatedLabel": "07:35",
+  "updatedLabel": "08:33",
   "draft": false,
   "draftNote": "공모주 07:32 기준 · 증권사 혜택 11/21 확인",
   "benefitsAsOf": "2026-11-21",
   "ipo": {
     "date": "2026-12-11",
     "dateLabel": "2026년 12월 11일 금요일",
-    "updatedAt": "2026-12-11T07:35:03+09:00",
-    "updatedLabel": "07:35",
+    "updatedAt": "2026-12-11T08:33:00+09:00",
+    "updatedLabel": "08:33",
     "subscribe": [
       {
         "name": "데스틴파워",
@@ -68,14 +68,15 @@
       "ipoPrice": "16,500원",
       "openPrice": "",
       "openChange": "",
-      "closePrice": "",
-      "closeChange": "",
+      "closePrice": "16,500원",
+      "closeChange": "+0%",
       "code": "0091L0",
       "market": "코스닥",
       "lockupRate": "72.53%",
       "floatSummary": "29.36% (311.2만 주 · 약 513억)",
       "priceBand": "9,900원 ~ 66,000원 (60~400%)",
       "points": [
+        "종가 16,500원(+0%) · 시초 16,500원(+0%) 대비 +0.00%",
         "오펜시브 보안 기업 · 일반청약 523.63:1(균등 2~3주)",
         "물량·확약: 첫날 유통 29.36%(약 513억) · 최종 확약 72.53%",
         "주의할 점: 유통물량의 75%가 기존주주 · 15일/1개월 후 확약 해제 예정"
