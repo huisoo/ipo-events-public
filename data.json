@@ -1,87 +1,46 @@
 {
-  "date": "2026-12-10",
-  "dateLabel": "2026년 12월 10일 목요일",
-  "updatedLabel": "18:36",
+  "date": "2026-12-11",
+  "dateLabel": "2026년 12월 11일 금요일",
+  "updatedLabel": "07:35",
   "draft": false,
-  "draftNote": "공모주 18:36 기준 · 증권사 혜택 11/21 확인",
+  "draftNote": "공모주 07:32 기준 · 증권사 혜택 11/21 확인",
   "benefitsAsOf": "2026-11-21",
   "ipo": {
-    "date": "2026-12-10",
-    "dateLabel": "2026년 12월 10일 목요일",
-    "updatedAt": "2026-12-10T18:36:50+09:00",
-    "updatedLabel": "18:36",
+    "date": "2026-12-11",
+    "dateLabel": "2026년 12월 11일 금요일",
+    "updatedAt": "2026-12-11T07:35:03+09:00",
+    "updatedLabel": "07:35",
     "subscribe": [
       {
-        "name": "다비오",
+        "name": "데스틴파워",
         "market": "코스닥",
-        "period": "12/9(수) ~ 12/10(목)",
-        "brokers": "대신증권",
-        "refund": "12/14(월)",
-        "refundDate": "12/14",
-        "listing": "12/18(금) 예정",
-        "listingDate": "12/18",
-        "closeDate": "2026-12-10",
-        "closeDateLabel": "12/10",
+        "period": "12/11(금) ~ 12/14(월)",
+        "brokers": "한국투자증권",
+        "refund": "12/16(수)",
+        "refundDate": "12/16",
+        "listing": "12/22(화) 예정",
+        "listingDate": "12/22",
+        "closeDate": "2026-12-14",
+        "closeDateLabel": "12/14",
         "closeNote": "",
-        "dayBadge": "2일차 · 마감",
-        "price": "10,000원",
-        "ipoPrice": "10,000원",
-        "priceNote": "확정",
-        "lockupRate": "0.01%",
-        "marketCap": "840억",
-        "minSubscription": "10주 / 50,000원",
+        "dayBadge": "1일차",
+        "price": "6,000원",
+        "ipoPrice": "6,000원",
+        "priceNote": "하단 미만 확정",
+        "lockupRate": "1.85%",
+        "marketCap": "862억",
+        "minShares": 20,
+        "minSubscription": "20주 / 60,000원",
         "fee": "2,000원",
-        "equalShares": "10.6만 주",
-        "fullSubscription": "3,500만 원",
-        "minEqual": {
-          "shares": 10,
-          "deposit": "50,000원",
-          "basis": "10주 · 증거금률 50%"
-        },
-        "note": "16시 청약 마감 · 15시 기준 4.13:1(비례 8:1)",
-        "opinion": "균등·비례 패스 (기관 74:1·확약 0.01%)"
-      },
-      {
-        "name": "인터엑스",
-        "market": "코스닥",
-        "period": "12/9(수) ~ 12/10(목)",
-        "brokers": "한국투자증권 · BNK투자증권",
-        "refund": "12/14(월)",
-        "refundDate": "12/14",
-        "listing": "12/21(월) 예정",
-        "listingDate": "12/21",
-        "closeDate": "2026-12-10",
-        "closeDateLabel": "12/10",
-        "closeNote": "",
-        "dayBadge": "2일차 · 마감",
-        "price": "8,000원",
-        "ipoPrice": "8,000원",
-        "priceNote": "확정",
-        "lockupRate": "0.08%",
-        "marketCap": "1,120억",
-        "minSubscription": "한투 20주(8만) · BNK 50주(20만)",
-        "fee": "한투 2,000원 · BNK 1,000원",
-        "equalShares": "30만 주",
-        "fullSubscription": "한투 3,600만 원 · BNK 2,400만 원",
+        "equalShares": "25만 주",
+        "fullSubscription": "4,800만 원",
         "minEqual": {
           "shares": 20,
-          "deposit": "80,000원",
-          "basis": "주관사별 상이 (50%)",
-          "brokers": [
-            {
-              "name": "한투",
-              "shares": 20,
-              "deposit": "80,000원"
-            },
-            {
-              "name": "BNK",
-              "shares": 50,
-              "deposit": "200,000원"
-            }
-          ]
+          "deposit": "60,000원",
+          "basis": "20주 · 증거금률 50%"
         },
-        "note": "16시 청약 마감 · 15시 한투 1.40:1·BNK 0.08:1",
-        "opinion": "균등·비례 패스 (기관 83:1·확약 0.08%)"
+        "note": "수요예측 217.02:1 · 희망 8,000~11,000원 대비 25% 할인",
+        "opinion": ""
       }
     ],
     "cancelled": [
@@ -94,38 +53,41 @@
         "name": "마더스제약",
         "cancelledDate": "2026-12-07",
         "reason": "수요예측 결과에 따른 공모 철회 (12/8~9 청약 취소)"
+      },
+      {
+        "name": "KTE",
+        "cancelledDate": "2026-12-10",
+        "reason": "수요예측 결과에 따른 공모 철회 (12/14~15 청약 취소)"
       }
     ],
     "listing": {
-      "hasListing": false,
-      "body": "다음은 12/11(금) 엔키화이트햇"
+      "hasListing": true,
+      "name": "엔키화이트햇",
+      "date": "2026-12-11",
+      "brokers": "신영증권",
+      "ipoPrice": "16,500원",
+      "openPrice": "",
+      "openChange": "",
+      "closePrice": "",
+      "closeChange": "",
+      "code": "0091L0",
+      "market": "코스닥",
+      "lockupRate": "72.53%",
+      "floatSummary": "29.36% (311.2만 주 · 약 513억)",
+      "priceBand": "9,900원 ~ 66,000원 (60~400%)",
+      "points": [
+        "오펜시브 보안 기업 · 일반청약 523.63:1(균등 2~3주)",
+        "물량·확약: 첫날 유통 29.36%(약 513억) · 최종 확약 72.53%",
+        "주의할 점: 유통물량의 75%가 기존주주 · 15일/1개월 후 확약 해제 예정"
+      ]
     },
     "hanjan": {
       "equal": "",
       "proportional": "",
-      "note": "다비오(74:1)·인터엑스(83:1) 모두 기관 수요예측 최하위권·확약 거의 없어 패스 관망 권고",
+      "note": "데스틴파워·엔키화이트햇 분석 영상 미업로드",
       "channelUrl": "https://www.youtube.com/@공모주한잔",
       "video": "",
-      "items": [
-        {
-          "name": "다비오",
-          "equal": "패스",
-          "proportional": "패스",
-          "video": {
-            "title": "[오늘의 공모주] 다비오 vs 인터엑스 (다이어트했지만 군살은 남았다)",
-            "url": "https://www.youtube.com/watch?v=HIB84I9AXsU"
-          }
-        },
-        {
-          "name": "인터엑스",
-          "equal": "패스",
-          "proportional": "패스",
-          "video": {
-            "title": "[오늘의 공모주] 다비오 vs 인터엑스 (다이어트했지만 군살은 남았다)",
-            "url": "https://www.youtube.com/watch?v=HIB84I9AXsU"
-          }
-        }
-      ]
+      "items": []
     },
     "gongmorin": {
       "channelUrl": "https://www.youtube.com/@공모주투자의법칙",
@@ -136,67 +98,43 @@
       }
     },
     "next": {
-      "name": "데스틴파워",
-      "period": "12/11(금)~12/14(월)",
-      "price": "확정 6,000원",
-      "brokers": "한국투자증권",
-      "memo": "",
-      "closeDate": "2026-12-14",
-      "closeDateLabel": "12/14",
+      "name": "엠디에스코리아",
+      "period": "12/14(월)~12/15(화)",
+      "price": "희망 9,500~11,500원",
+      "brokers": "미래에셋증권",
+      "memo": "같은 날 제논(삼성증권)도 청약 · KTE는 12/10 철회",
+      "closeDate": "2026-12-15",
+      "closeDateLabel": "12/15",
       "closeNote": "예정",
-      "ipoPrice": "확정 6,000원",
-      "minShares": "",
-      "lockupRate": "1.85%",
+      "ipoPrice": "희망 9,500~11,500원",
+      "minShares": 20,
+      "lockupRate": "",
       "marketCap": "",
-      "minSubscription": "",
+      "minSubscription": "20주",
       "fee": "",
       "equalShares": "",
       "expectedProRata": "",
       "proRata10Shares": "",
       "fullSubscription": "",
-      "refundDate": "12/16",
+      "refundDate": "12/17",
       "listingDate": "",
       "opinion": ""
     },
     "nextListing": {
-      "name": "엔키화이트햇",
-      "period": "12/11(금)",
-      "price": "확정 16,500원",
-      "brokers": "신영증권",
-      "memo": "금요일 상장"
+      "name": "우리투자스팩1호",
+      "period": "12/14(월)",
+      "price": "확정 2,000원",
+      "brokers": "우리투자증권",
+      "memo": "월요일 상장"
     },
     "upcoming": {
-      "asOf": "2026-12-10",
-      "windowLabel": "12/9(수) ~ 1/26(화)",
+      "asOf": "2026-12-11",
+      "windowLabel": "12/11(금) ~ 1/26(화)",
       "source": {
         "label": "38커뮤니케이션 공모주 청약일정",
         "url": "https://www.38.co.kr/html/fund/index.htm?o=k"
       },
       "subscribe": [
-        {
-          "name": "다비오",
-          "start": "2026-12-09",
-          "end": "2026-12-10",
-          "price": "확정 10,000원",
-          "minShares": 10,
-          "brokers": "대신증권",
-          "market": "코스닥",
-          "refund": "2026-12-14",
-          "code": "0012G0",
-          "lockupRate": "0.00%"
-        },
-        {
-          "name": "인터엑스",
-          "start": "2026-12-09",
-          "end": "2026-12-10",
-          "price": "확정 8,000원",
-          "minShares": 20,
-          "brokers": "한국투자증권 · BNK투자증권",
-          "market": "코스닥",
-          "refund": "2026-12-14",
-          "code": "480200",
-          "lockupRate": "0.08%"
-        },
         {
           "name": "데스틴파워",
           "start": "2026-12-11",
@@ -208,17 +146,6 @@
           "refund": "2026-12-16",
           "code": "273940",
           "lockupRate": "1.85%"
-        },
-        {
-          "name": "KTE",
-          "start": "2026-12-14",
-          "end": "2026-12-15",
-          "price": "희망 19,000~23,000원",
-          "minShares": 10,
-          "brokers": "NH투자증권",
-          "market": "코스닥",
-          "refund": "2026-12-17",
-          "code": "103060"
         },
         {
           "name": "엠디에스코리아",
@@ -309,13 +236,6 @@
         }
       ],
       "listing": [
-        {
-          "name": "엔키화이트햇",
-          "date": "2026-12-11",
-          "price": "확정 16,500원",
-          "brokers": "신영증권",
-          "market": ""
-        },
         {
           "name": "우리투자스팩1호",
           "date": "2026-12-14",
@@ -554,5 +474,5 @@
     "이벤트의 혜택·마감일·보상 한도는 각 사 사정으로 예고 없이 바뀔 수 있으니 가입 전 공식 페이지에서 확인하세요.",
     "마감일이 지난 이벤트는 화면에서 자동으로 숨겨집니다."
   ],
-  "updatedAt": "2026-12-10T18:36:50+09:00"
+  "updatedAt": "2026-12-11T07:32:45+09:00"
 }
