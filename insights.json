@@ -304,8 +304,8 @@
       "collectedAt": "2026-12-10T18:36:50+09:00",
       "category": "기타",
       "description": "#공모주 #엔키화이트햇 #보안주\n엔키화이트햇의 상장일 체크 포인트를 공유 합니다!\n감사합니다.",
-      "attemptedAt": "2026-12-10T18:36:50+09:00",
-      "failCount": 1
+      "attemptedAt": "2026-12-10T19:32:48+09:00",
+      "failCount": 2
     },
     "ZNM2ZjiovL0": {
       "title": "데스틴파워, 공모주 청약 전 마지막 체크 ㅣ 12월 11일(금) ~ 14일(월) 청약",
@@ -315,7 +315,18 @@
       "collectedAt": "2026-12-10T18:36:50+09:00",
       "category": "청약 분석",
       "description": "내일 엔키화이트햇 라이브는 하지 않습니다. 청약 하신분들 잘 보내시길 !",
-      "attemptedAt": "2026-12-10T18:36:50+09:00",
+      "attemptedAt": "2026-12-10T19:32:48+09:00",
+      "failCount": 2
+    },
+    "i-0PVT50zoQ": {
+      "title": "[공모주] 데스틴파워, 데이터센터가 성장동력이자 불안요소 / 공모 물량 축소 + 하단 미만 = 이번엔 통할까? / 내맘 주가",
+      "channelId": "UC6Dbyc-0DV-I-iUoS2KqNoA",
+      "channelTitle": "주식애소리",
+      "published": "2026-12-10T09:50:31+00:00",
+      "collectedAt": "2026-12-10T19:32:48+09:00",
+      "category": "기타",
+      "description": "#공모주 #데스틴파워\n데스틴파워의 기업 분석 및 수요예측 결과를 공유 합니다!\n감사합니다.",
+      "attemptedAt": "2026-12-10T19:32:48+09:00",
       "failCount": 1
     }
   },
@@ -1019,7 +1030,7 @@
       "name": "소유보다 경험 (아이언)",
       "url": "https://blog.naver.com/msql",
       "rss": "https://rss.blog.naver.com/msql.xml",
-      "updatedAt": "2026-12-10T18:36:50+09:00"
+      "updatedAt": "2026-12-10T19:32:48+09:00"
     }
   ]
 }
