@@ -3052,9 +3052,13 @@
     var weekly = data && data.weekly;
     var weeklyIds = weekly ? (weekly.videoIds || []).concat(weekly.postIds || []) : [];
     var visibleIds = insightItems.map(function (item) { return item.id; });
-    if (weekly && weeklyIds.length && weeklyIds.every(function (id) { return visibleIds.indexOf(id) >= 0; })) {
+    /* 요약을 만든 뒤 7일 창을 살짝 넘긴 글·수집기가 못 찾은 글이 하나라도 섞이면
+       every() 가 실패해 요약 전체가 숨어 버렸다. 지금도 보이는 글만 세어서,
+       한 개라도 남아 있으면 요약을 그대로 보여 준다. */
+    var matchedIds = weeklyIds.filter(function (id) { return visibleIds.indexOf(id) >= 0; });
+    if (weekly && matchedIds.length) {
       $('weekly-insight').innerHTML = insightSummary(weekly,
-        '최근 7일 콘텐츠 ' + insightItems.length + '개 중 ' + weeklyIds.length + '개 반영 · 작성 ');
+        '최근 7일 콘텐츠 ' + insightItems.length + '개 중 ' + matchedIds.length + '개 반영 · 작성 ');
     } else {
       $('weekly-insight').textContent = data
         ? '최근 7일 콘텐츠의 종합 요약이 아직 없어요.'
