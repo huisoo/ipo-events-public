@@ -197,10 +197,12 @@ html[data-theme="dark"] .sched-link{text-decoration-color:var(--ink3)}  /* 다�
 .hero.is-empty{padding-bottom:0}
 .hero.is-list{border-top:3px solid var(--green)}
 
-.flags{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px}
+/* 배지 줄 간격·패딩은 요약 카드 첫 줄에 '배지 2개 + 내 청약 + 공유'가 함께 들어가는
+   폭(390px)에 맞춰 5px/6px 로 조여 둡니다. */
+.flags{display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:6px}
 .flag{
   font-size:11px; font-weight:700; letter-spacing:-.01em;
-  border-radius:6px; padding:2px 7px;
+  border-radius:6px; padding:2px 6px;
   background:var(--blue-soft); color:var(--blue-ink);
 }
 .flag.is-off{background:var(--bg2); color:var(--ink3)}
@@ -511,13 +513,25 @@ html[data-theme="dark"] .share-btn.done{background:var(--green-soft); color:var(
 .wk-top .card-share{min-height:24px}
 
 /* 히어로·미리보기 카드의 우상단 액션 묶음 — 오늘 요약에서도 전체 일정처럼
-   '내 청약 체크'와 '공유'를 오른쪽 끝에 나란히 둡니다. 좁으면 둘이 함께 다음 줄로 접힙니다. */
+   '내 청약'과 '공유'를 오른쪽 끝에 나란히 둡니다. 아주 좁은 화면에서는 둘이 함께 다음 줄로 접힙니다. */
 .hero-acts,.wk-acts{
   flex:none; margin-left:auto;
-  display:inline-flex; align-items:center; gap:5px;
+  display:inline-flex; align-items:center; gap:4px;
 }
 .hero-acts .card-share,.wk-acts .card-share{margin-left:0}
-.hero-acts .my-toggle{min-height:26px}
+.hero-acts .my-toggle{min-height:26px; padding:2px 6px}
+.hero-acts .card-share{padding:2px 8px 2px 6px}
+/* 375px 이하 — '오늘 청약 2일차 · 마감' + '오늘 상장 없음' + 내 청약 + 공유가 첫 줄에
+   남도록 배지·버튼을 한 단계 더 조입니다. 체크 전/후 어느 쪽도 다음 줄로 내려가지 않아야
+   버튼이 눌렀을 때 위아래로 움직이지 않습니다. */
+@media (max-width:374px){
+  .flags{gap:4px}
+  .flag{padding:2px 5px; font-size:10.5px}
+  .hero{padding:14px 12px 0}
+  .hero-acts{gap:3px}
+  .hero-acts .my-toggle{padding:2px 5px}
+  .hero-acts .card-share{padding:2px 6px 2px 5px}
+}
 
 /* 오늘 상장 포인트 */
 .pts{

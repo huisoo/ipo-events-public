@@ -1131,7 +1131,7 @@
   }
 
   /* ── 내 청약 (로그인 없는 개인 체크) ──────────
-   * 일정 카드의 '내 청약 체크'를 누른 종목을 브라우저 localStorage 에만 담아 둡니다.
+   * 일정 카드의 '내 청약' 토글을 누른 종목을 브라우저 localStorage 에만 담아 둡니다.
    * 서버·계정과 무관하고, 저장이 막힌 환경(사생활 모드·용량 초과·localStorage 차단)에서도
    * 오류 없이 이번 화면 안에서는 체크가 되고 저장만 조용히 건너뜁니다.
    *
@@ -1191,7 +1191,9 @@
     return out;
   }
 
-  /* 카드 우상단 토글 — 미체크: 아웃라인 '+ 내 청약 체크' / 체크됨: ✓ 청약완료(파란 소프트) */
+  /* 카드 우상단 토글 — 미체크: 아웃라인 '+ 내 청약' / 체크됨: ✓ 청약완료(파란 소프트)
+   * 두 라벨 폭을 비슷하게 맞춰(390px 요약 카드 첫째 줄) 누를 때 버튼이 둘째 줄로 내려갔다
+   * 올라오지 않게 합니다. 뜻은 aria-label·title 로 온전히 남깁니다. */
   function myToggle(item) {
     var k = myKey(item);
     if (!k) return '';
@@ -1203,7 +1205,7 @@
       ' title="' + esc(on ? '내 청약에서 빼기' : '이 브라우저에 내 청약으로 저장') + '">' +
       (on
         ? '<span class="ck" aria-hidden="true">✓</span>청약완료'
-        : '<span class="plus" aria-hidden="true">+</span>내 청약 체크') +
+        : '<span class="plus" aria-hidden="true">+</span>내 청약') +
       '</button>';
   }
 
@@ -1228,7 +1230,7 @@
     if (!list.length) {
       return '<div class="my-empty">' +
           '<b class="my-empty-t">지금 일정에 체크한 청약이 없어요</b>' +
-          '<p class="my-empty-n">일정 카드 오른쪽 <b>+ 내 청약 체크</b>를 누르면 여기에 모여요.<br>' +
+          '<p class="my-empty-n">일정 카드 오른쪽 <b>+ 내 청약</b>을 누르면 여기에 모여요.<br>' +
             '로그인 없이 이 브라우저에만 저장돼요.</p>' +
           '<button type="button" class="my-empty-btn" data-my-filter="all">전체 일정에서 체크하기</button>' +
         '</div>';
