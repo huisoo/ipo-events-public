@@ -63,7 +63,7 @@ gtag('config', 'G-HEM23030KG');
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261206-mysubs">
+<link rel="stylesheet" href="styles.css?v=20261210-detail">
 <!-- 구조화 데이터 — 검색엔진이 사이트 이름·성격(무료 웹 앱·금융 정보)을 읽게 한다.
      화면에는 아무 영향이 없고, 값은 위 title·description 과 같은 내용만 담는다. -->
 <script type="application/ld+json">
@@ -166,9 +166,11 @@ gtag('config', 'G-HEM23030KG');
         <div id="ipo-body"></div>
       </section>
 
-      <!-- D-7 이내 보호예수 해제가 있을 때만 보이는 한 줄 띠 (없으면 hidden) -->
-      <a class="lk-nudge" id="lockup-nudge" href="?tab=schedule&amp;view=lockup"
-        data-tab="schedule" data-view="lockup" hidden></a>
+      <!-- D-7 이내 보호예수 해제가 있을 때만 보이는 한 줄 띠 (없으면 hidden)
+           탭 이동은 화면 안 동작이라 링크(?tab=) 대신 버튼으로 둔다 —
+           검색엔진이 같은 내용의 ?tab= 주소를 중복 페이지로 수집하지 않게. -->
+      <button type="button" class="lk-nudge" id="lockup-nudge"
+        data-tab="schedule" data-view="lockup" hidden></button>
 
       <!-- 정보 공유 — 카톡 단톡방에 붙여넣기 좋은 청약 정보 / 상장 정보
            버튼은 항상 2개 고정(2열). 없는 쪽은 이유를 적은 비활성 버튼으로 남깁니다.
@@ -191,17 +193,17 @@ gtag('config', 'G-HEM23030KG');
       <section class="insight-card" aria-labelledby="h-today-insight">
         <div class="insight-heading">
           <h2 id="h-today-insight">오늘의 인사이트</h2>
-          <a href="?tab=insights" data-tab="insights">인사이트 보기</a>
+          <button type="button" class="insight-more" data-tab="insights">인사이트 보기</button>
         </div>
         <div id="today-insight" aria-live="polite">인사이트를 불러오고 있어요.</div>
       </section>
 
       <!-- 2레벨 · 혜택 탭으로 가는 한 줄 배너 (혜택 상세는 혜택 탭에 모아 둡니다) -->
-      <a class="ben-link" id="ben-link" href="?tab=benefits" data-tab="benefits"
+      <button type="button" class="ben-link" id="ben-link" data-tab="benefits"
         aria-label="증권사 개설·현금성 혜택 전체 보기 (혜택 탭)">
         <span class="ben-link-txt">증권사 개설·현금성 혜택 <b><span id="ben-count">0</span>건</b> 보기</span>
         <span class="ben-link-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
-      </a>
+      </button>
 
       <!-- 홈 화면에 앱으로 추가 (PWA) — 오늘 요약 하단 한 줄
            · 이미 홈 화면에서 연 상태(standalone)면 app.js 가 숨깁니다
@@ -321,6 +323,6 @@ gtag('config', 'G-HEM23030KG');
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261206-mysubs"></script>
+<script src="app.js?v=20261210-detail"></script>
 </body>
 </html>

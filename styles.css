@@ -223,6 +223,21 @@ html[data-theme="dark"] .sched-link{text-decoration-color:var(--ink3)}  /* 다�
 .hmarket{font-size:12px; font-weight:500; color:var(--ink3); letter-spacing:0}
 .hempty{margin:6px 0 14px; font-size:13px; color:var(--ink3); line-height:1.45}
 
+/* ── 카드 속 종목명 → 종목별 상세 페이지(/ipo/{slug}/) 링크 ──────────
+   카드 전체를 링크로 감싸면 + 내 청약 체크·공유 버튼과 충돌하므로 종목명만 링크합니다.
+   slug 표에 없는 종목은 app.js 가 같은 모양의 글자로 남깁니다(404 방지).
+   지금은 글자인데 눌러야 하는 곳임을 알 수 있게 이름 끝에 작은 › 를 붙입니다. */
+.nm-link{color:inherit; text-decoration:none; cursor:pointer}
+/* 이름 끝의 › 는 CSS 로 그립니다(종목명 텍스트·복사·검사에 섬이지 않게) */
+.nm-link.nm-go::after{
+  content:'›'; display:inline-block; margin-left:3px;
+  font-size:.86em; font-weight:600; line-height:1; color:var(--ink3);
+  transform:translateY(-1px);
+}
+.nm-link:hover,.nm-link:active{color:var(--blue-ink)}
+.nm-link:hover::after,.nm-link:active::after{color:var(--blue)}
+.nm-link:focus-visible{outline:2px solid var(--blue); outline-offset:2px; border-radius:4px}
+
 /* ── 주말 모드 · 다음 주 청약 미리보기 카드 ──────────
    히어로 하나에 ① 다음 주 기간·건수 ② 피크 자금 ③ 종목 줄(기간·공모가·균등 증거금·주관)
    만 담습니다. 카드 폭을 꽉 채우는 띠로 두어 평일 히어로와 같은 무게를 유지합니다. */
@@ -560,6 +575,8 @@ html[data-theme="dark"] .share-btn.done{background:var(--green-soft); color:var(
 /* ── 2레벨 · 혜택 탭으로 가는 한 줄 배너 ── */
 .ben-link{
   display:flex; align-items:center; gap:8px;
+  width:100%; text-align:left; font:inherit; cursor:pointer;
+  -webkit-appearance:none; appearance:none;
   margin-top:14px; padding:14px;
   background:var(--card);
   border:1px solid var(--line); border-radius:14px;
@@ -1150,6 +1167,14 @@ html[data-theme="dark"] .toast.ok{background:rgba(62,207,142,.96); color:#0d1117
 .insight-heading{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px}
 .insight-heading h2{margin:0; font-size:16px}
 .insight-heading a{color:var(--blue-ink); font-size:13px; font-weight:700; padding:6px 0}
+/* 같은 자리의 탭 이동 버튼(인사이트 보기) — 링크와 같은 모양 */
+.insight-more{
+  -webkit-appearance:none; appearance:none;
+  font:inherit; font-size:13px; font-weight:700; letter-spacing:-.01em;
+  color:var(--blue-ink); background:none; border:0; padding:6px 0;
+  cursor:pointer; -webkit-tap-highlight-color:transparent;
+}
+.insight-more:focus-visible{outline:2px solid var(--blue); outline-offset:2px; border-radius:6px}
 .insight-card p{margin:6px 0 0}
 .insight-meta{color:var(--ink2); font-size:12px}
 
@@ -1269,7 +1294,9 @@ html[data-theme="dark"] .toast.ok{background:rgba(62,207,142,.96); color:#0d1117
 .lk-foot b{font-weight:600; color:var(--ink2)}
 
 /* 오늘 요약 — D-7 이내 해제 한 줄 띠 */
-.lk-nudge{display:flex; align-items:center; gap:7px; margin:0 0 10px; padding:9px 12px;
+.lk-nudge{display:flex; align-items:center; gap:7px; width:100%; text-align:left; font:inherit;
+  -webkit-appearance:none; appearance:none; cursor:pointer;
+  margin:0 0 10px; padding:9px 12px;
   border:1px solid var(--line); border-radius:12px; background:var(--bg2);
   color:var(--ink2); text-decoration:none; font-size:12px; line-height:1.35; min-width:0}
 .lk-nudge .lkn-k{flex:none; font-size:10.5px; font-weight:600; color:var(--ink3); letter-spacing:-.01em}

@@ -1647,7 +1647,12 @@ async def main():
             results["ben_link_visible"] = await page.locator("#ben-link").is_visible()
             results["ben_link_text"] = (await page.inner_text("#ben-link")).replace("\n", " ")
             results["ben_link_href"] = await page.get_attribute("#ben-link", "href")
+            results["ben_link_tag"] = await page.evaluate(
+                "document.getElementById('ben-link').tagName.toLowerCase()")
             results["ben_link_tab"] = await page.get_attribute("#ben-link", "data-tab")
+            # 탭 이동은 화면 안 동작이라 ?tab= 주소를 링크로 노출하지 않는다(중복 페이지 방지)
+            results["tab_query_links"] = await page.eval_on_selector_all(
+                "a[href*='?tab=']", "els => els.map(a => a.getAttribute('href'))")
             results["ben_link_count"] = (await page.inner_text("#ben-count")).strip()
             results["ben_link_pos"] = await page.evaluate("""(() => {
                 const r = s => document.querySelector(s).getBoundingClientRect();
@@ -3702,7 +3707,9 @@ async def main():
         'results["ben_link_visible"]',
         'results["ben_link_text"] == "증권사 개설·현금성 혜택 " + results["ben_link_count"] + "건 보기"',
         'results["ben_link_icon"] == 1',
-        'results["ben_link_href"] == "?tab=benefits"',
+        'results["ben_link_tag"] == "button"',
+        'results["ben_link_href"] is None',
+        'results["tab_query_links"] == []',
         'results["ben_link_tab"] == "benefits"',
         'results["ben_link_count"] == str(len(sec_benefits))',
         'results["ben_link_placed"]',

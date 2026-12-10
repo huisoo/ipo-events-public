@@ -544,7 +544,7 @@
       if (has(n.memo)) sub.push(esc(n.memo));
       rows += '<div class="nrow">' +
           '<span class="nk">다음 청약</span>' +
-          '<b>' + esc(n.name) + '</b>' +
+          nameLink(n.name, { tag: 'b' }) +
           (dd ? '<span class="dday ' + dd.cls + '">' + dd.text + '</span>' : '') +
           (has(n.period) ? '<span class="nd">' + esc(n.period) + '</span>' : '') +
         '</div>' +
@@ -601,7 +601,7 @@
 
     return '<article class="hero">' +
         '<div class="flags">' + flags + '</div>' +
-        '<div class="hname">' + esc(s.name) +
+        '<div class="hname">' + nameLink(s.name, { cls: 'hname-t', arrow: true }) +
           (has(s.market) ? '<span class="hmarket">' + esc(s.market) + '</span>' : '') +
         '</div>' +
         '<div class="hprice"><b>' + esc(priceNum) + '</b>' +
@@ -667,7 +667,7 @@
           (badge ? '<span class="flag is-soft">' + esc(badge) + '</span>' : '') +
           '<span class="hero-acts">' + myToggle(l) + cardShare(l, 'list', '오늘 상장') + '</span>' +
         '</div>' +
-        '<div class="hname">' + esc(l.name) +
+        '<div class="hname">' + nameLink(l.name, { cls: 'hname-t', arrow: true }) +
           (has(l.code) ? '<span class="hmarket">' + esc(l.code) + '</span>' : '') +
           (has(l.market) ? '<span class="hmarket">' + esc(l.market) + '</span>' : '') +
         '</div>' +
@@ -764,7 +764,7 @@
     return '<li class="wk-i">' +
         '<div class="wk-top">' +
           (has(it.start) ? '<span class="wk-when">' + esc(dayRange(it)) + '</span>' : '') +
-          '<b class="wk-name">' + esc(it.name) + '</b>' +
+          nameLink(it.name, { cls: 'wk-name', tag: 'b', arrow: true }) +
           (it.spac ? '<span class="wk-tag">스팩</span>' : '') +
           '<span class="wk-acts">' + myToggle(it) + cardShare(it, 'sub', '청약') + '</span>' +
         '</div>' +
@@ -1353,7 +1353,7 @@
     return '<li class="sc' + (isList ? ' is-list' : '') + '">' +
         '<div class="sc-top">' +
           (dd ? '<span class="sc-dd' + (dd.cls ? ' ' + dd.cls : '') + '">' + esc(dd.text) + '</span>' : '') +
-          '<span class="sc-name">' + esc(item.name) + '</span>' +
+          nameLink(item.name, { cls: 'sc-name', arrow: true }) +
           (item.spac ? '<span class="sc-tag">스팩</span>' : '') +
           (acts ? '<span class="sc-acts">' + acts + '</span>' : '') +
         '</div>' +
@@ -2124,6 +2124,28 @@
     }
     var base = slug ? SITE_URL + '/ipo/' + slug + '/' : SITE_URL + '/';
     return share ? base + '?utm_source=share' : base;
+  }
+
+  /* 종목명 → 상세 페이지 경로. ipo/slugs.json 표에 있는 종목만 링크합니다
+     (페이지를 아직 만들지 않은 종목까지 링크하면 404 가 나므로, 표에 없으면 글자만 남깁니다). */
+  function stockHref(name) {
+    var key = String(name == null ? '' : name).trim();
+    if (!key || !SLUGS || !Object.prototype.hasOwnProperty.call(SLUGS, key)) return '';
+    return '/ipo/' + SLUGS[key] + '/';
+  }
+
+  /* 카드 속 종목명 — 상세 페이지가 있으면 그 종목 페이지로 가는 링크, 없으면 같은 모양의 글자.
+     › 는 CSS(::after)로 그려 안내 문구는 종목명 그대로 두고, 화면 낭독기에는 aria-label 로 알립니다. */
+  function nameLink(name, opts) {
+    opts = opts || {};
+    var cls = opts.cls || '';
+    var tag = opts.tag || 'span';
+    var href = stockHref(name);
+    var text = esc(name);
+    if (!href) return '<' + tag + (cls ? ' class="' + cls + '"' : '') + '>' + text + '</' + tag + '>';
+    return '<a class="' + (cls ? cls + ' ' : '') + 'nm-link' + (opts.arrow ? ' nm-go' : '') + '"' +
+      ' href="' + esc(href) + '"' +
+      ' aria-label="' + esc(String(name).trim() + ' 상세 페이지 — 청약 일정·최소증거금') + '">' + text + '</a>';
   }
 
   /* 제목 줄 — '[오늘 청약] 엔키화이트햇 · 우리투자스팩1호' */
