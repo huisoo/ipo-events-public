@@ -1,16 +1,20 @@
 {
-  "asOf": "2026-12-10",
-  "updatedAt": "2026-12-11T14:59:56+09:00",
+  "asOf": "2026-12-11",
+  "updatedAt": "2026-12-11T19:54:34+09:00",
   "windowDays": 30,
   "indices": [
     {
       "code": "KOSDAQ",
       "name": "코스닥",
-      "asOf": "2026-12-10",
-      "close": 733.78,
-      "dayChange": 1.26,
-      "fiveDay": -2.96,
+      "asOf": "2026-12-11",
+      "close": 707.88,
+      "dayChange": -3.53,
+      "fiveDay": -0.49,
       "history": [
+        {
+          "date": "2026-12-11",
+          "close": 707.88
+        },
         {
           "date": "2026-12-10",
           "close": 733.78
@@ -52,11 +56,15 @@
     {
       "code": "KOSPI",
       "name": "코스피",
-      "asOf": "2026-12-10",
-      "close": 5351.09,
-      "dayChange": 1.71,
-      "fiveDay": -3.03,
+      "asOf": "2026-12-11",
+      "close": 5064.32,
+      "dayChange": -5.36,
+      "fiveDay": -3.38,
       "history": [
+        {
+          "date": "2026-12-11",
+          "close": 5064.32
+        },
         {
           "date": "2026-12-10",
           "close": 5351.09
@@ -99,44 +107,44 @@
   "stats": {
     "d14": {
       "days": 14,
-      "n": 1,
-      "wins": 0,
+      "n": 2,
+      "wins": 1,
       "flat": 0,
-      "winRate": 0.0,
-      "medianOpen": -26.05,
-      "avgOpen": -26.05,
-      "closeN": 1,
-      "closeWins": 0,
-      "closeMedian": -27.95,
+      "winRate": 50.0,
+      "medianOpen": 58.64,
+      "avgOpen": 58.64,
+      "closeN": 2,
+      "closeWins": 1,
+      "closeMedian": 105.72,
       "spacExcluded": 1
     },
     "d30": {
       "days": 30,
-      "n": 8,
-      "wins": 3,
+      "n": 9,
+      "wins": 4,
       "flat": 0,
-      "winRate": 37.5,
-      "medianOpen": -3.59,
-      "avgOpen": 27.54,
-      "closeN": 8,
-      "closeWins": 2,
-      "closeMedian": -26.13,
+      "winRate": 44.4,
+      "medianOpen": -2.44,
+      "avgOpen": 40.41,
+      "closeN": 9,
+      "closeWins": 3,
+      "closeMedian": -24.32,
       "spacExcluded": 1
     }
   },
   "basis": "d30",
   "indexOk": true,
-  "temperature": "cold",
-  "line": "상장 표본이 적어 최근 30일 흐름으로 봤어요. 공모가를 밑도는 상장이 더 많았던 구간이에요.",
+  "temperature": "mid",
+  "line": "상장 표본이 적어 최근 30일 흐름으로 봤어요. 공모가 위·아래가 비슷하게 갈린 구간이에요.",
   "listings": [
     {
       "name": "엔키화이트햇",
       "date": "2026-12-11",
       "ipoPrice": 16500,
-      "open": null,
-      "openChange": null,
-      "close": null,
-      "closeChange": null,
+      "open": 40150,
+      "openChange": 143.33,
+      "close": 56000,
+      "closeChange": 239.39,
       "spac": false
     },
     {
@@ -330,13 +338,8 @@
       "spac": true
     }
   ],
-  "pending": [
-    {
-      "name": "엔키화이트햇",
-      "date": "2026-12-11"
-    }
-  ],
-  "stale": true,
+  "pending": [],
+  "stale": false,
   "source": {
     "indices": "네이버 금융 모바일 지수 시세 (m.stock.naver.com)",
     "listings": "38커뮤니케이션 신규상장 일정 (38.co.kr/html/fund/index.htm?o=nw)"
