@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-11T09:02:08+09:00",
+ "updated_at": "2026-12-11T14:59:56+09:00",
  "channels": [
   {
    "name": "공모주한잔",
@@ -143,7 +143,7 @@
     "period": "2026.12.09~12.10",
     "price_fixed": "8,000",
     "price_band": "10,000~13,000",
-    "competition": "",
+    "competition": "1.60:1",
     "brokers": "한국투자증권,BNK투자증권"
    },
    {
@@ -177,14 +177,6 @@
     "price_band": "9,500~11,500",
     "competition": "",
     "brokers": "미래에셋증권"
-   },
-   {
-    "name": "KTE",
-    "period": "2026.12.14~12.15",
-    "price_fixed": "-",
-    "price_band": "19,000~23,000",
-    "competition": "",
-    "brokers": "NH투자증권"
    },
    {
     "name": "피지티",
