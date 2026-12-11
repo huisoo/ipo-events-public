@@ -15,5 +15,11 @@ Thumbs.db
 # 로컬 전용 개인정보 검사어 (저장소에 올리지 않음)
 privacy_terms.txt
 
+# 웹 푸시 Worker 비밀값 (wrangler secret 으로만 등록 — 절대 커밋 금지)
+worker/.dev.vars
+worker/.env
+worker/vapid-keys.txt
+*VAPID_PRIVATE*
+
 # 리디자인 검증 스크린샷 (check 가 아니라 손으로 찍는 발표용 컷)
 redesign-*.png

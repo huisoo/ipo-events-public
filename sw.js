@@ -75,3 +75,51 @@ self.addEventListener('fetch', function (event) {
     })
   );
 });
+
+/* ── 웹 푸시 ──────────────────────────────────────
+ * Worker 가 보낸 aes128gcm 본문을 브라우저가 여기서 풀어 줍니다(푸시 서비스 → SW).
+ *   { title, body, url, tag, icon }
+ * 알림을 누르면 이미 열려 있는 탭을 찾아 그 주소로 이동하고, 없으면 새 창을 엽니다.
+ * 알림 문구·대상은 Worker(worker/src/index.js)가 정합니다 — 여기서는 표시만. */
+self.addEventListener('push', function (event) {
+  var data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  var title = data.title || '마이돈 공모주';
+  var url = data.url || '/?tab=today';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || '',
+    icon: data.icon || '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag: data.tag || 'ipo-push',
+    lang: 'ko',
+    data: { url: url }
+  }));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var target;
+  try {
+    target = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  } catch (e) {
+    target = self.location.origin + '/';
+  }
+
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      var client = list[i];
+      if (client.url.indexOf(self.location.origin) !== 0) continue;
+      return client.focus().then(function (focused) {
+        if (focused && 'navigate' in focused) {
+          return focused.navigate(target).catch(function () { return focused; });
+        }
+        return focused;
+      });
+    }
+    return self.clients.openWindow(target);
+  }));
+});

@@ -1320,3 +1320,137 @@ html[data-theme="dark"] .toast.ok{background:rgba(62,207,142,.96); color:#0d1117
 .lk-nudge .lkn-l{color:var(--ink3); font-weight:500}
 .lk-nudge .lkn-arrow{flex:none; color:var(--ink3); font-size:15px; line-height:1}
 .lk-nudge:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+
+/* ── 웹 푸시 알림 띠 (오늘 요약 최상단) ─────────────
+ * 390px 목업(drafts/push-mockup-390.html) 기준.
+ *   미구독  .push-bar           남색 그라데이션 + 파랑 [알림 켜기]
+ *   구독 중 .push-bar.is-on     옅은 파랑 + [설정]
+ *   대체    .push-bar.is-alt    iOS·인앱·알림 차단 — [📅 캘린더(.ics)]
+ * 그림자는 카드 한 겹만. 다크 모드에서도 남색 띠는 그대로 둔다(브랜드 띠). */
+.pushbar{margin:0 0 12px}
+.push-bar{
+  display:flex; align-items:center; gap:10px;
+  padding:12px 13px; border-radius:16px;
+  background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%);
+  color:#fff; box-shadow:0 4px 12px rgba(15,23,42,.12);
+}
+.push-bar-txt{flex:1 1 auto; min-width:0}
+.push-bar-txt b{display:block; font-size:13.5px; font-weight:700; letter-spacing:-.015em; line-height:1.3}
+.push-bar-txt span{display:block; margin-top:3px; font-size:11.5px; line-height:1.4; color:#cbd5e1}
+.push-btn{
+  flex:none; -webkit-appearance:none; appearance:none; cursor:pointer;
+  border:0; border-radius:10px; padding:9px 12px;
+  background:#3b82f6; color:#fff; font:inherit; font-size:12.5px; font-weight:700;
+  white-space:nowrap; letter-spacing:-.01em;
+}
+.push-btn:focus-visible{outline:2px solid #fff; outline-offset:2px}
+.push-btn:disabled{opacity:.6; cursor:default}
+
+/* 구독 중 — 옅은 파랑 */
+.push-bar.is-on{
+  background:var(--blue-soft); color:var(--blue-deep);
+  border:1px solid rgba(49,130,246,.22); box-shadow:none;
+}
+.push-bar.is-on .push-bar-txt b{color:var(--blue-deep)}
+.push-bar.is-on .push-bar-txt span{color:var(--blue); opacity:.9}
+.push-bar.is-on .push-btn{
+  background:var(--card); color:var(--blue-deep);
+  border:1px solid rgba(49,130,246,.28);
+}
+
+/* 대체 — iOS·카톡/네이버 인앱·알림 차단 */
+.push-bar.is-alt{
+  background:var(--sunken); color:var(--ink2);
+  border:1px solid var(--line); box-shadow:none;
+}
+.push-bar.is-alt .push-bar-txt b{color:var(--ink); font-size:12.5px}
+.push-bar.is-alt .push-bar-txt span{color:var(--ink3); font-size:11px}
+.push-bar.is-alt .push-btn{
+  background:var(--card); color:var(--ink); border:1px solid var(--line2);
+  font-weight:600;
+}
+html[data-theme="dark"] .push-bar.is-on{border-color:#233a5c}
+html[data-theme="dark"] .push-bar.is-on .push-btn{background:#1d2c45; border-color:#2c4670}
+html[data-theme="dark"] .push-bar.is-alt .push-btn{background:#20202a}
+
+/* ── 공모주 웹 푸시 설정 시트 ─────────────────── */
+.ps-scrim{
+  position:fixed; top:0; left:0; right:0; z-index:70;
+  height:100vh;
+  height:100dvh;   /* 모바일 주소창이 접히는 만큼만 — 시트가 화면 밖으로 나가지 않게 */
+  display:flex; align-items:flex-end; justify-content:center;
+  background:rgba(15,23,42,.46);
+  -webkit-backdrop-filter:blur(1px); backdrop-filter:blur(1px);
+}
+.ps{
+  width:100%; max-width:460px;
+  max-height:100%;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  background:var(--card); color:var(--ink);
+  border-radius:20px 20px 0 0;
+  padding:16px 18px calc(16px + env(safe-area-inset-bottom));
+  box-shadow:0 -8px 30px rgba(15,23,42,.18);
+  animation:ps-up .2s ease-out;
+}
+@keyframes ps-up{from{transform:translateY(18px); opacity:.6} to{transform:none; opacity:1}}
+@media (prefers-reduced-motion:reduce){.ps{animation:none}}
+@media (min-width:760px){
+  .ps-scrim{align-items:center}
+  .ps{border-radius:20px; max-width:420px; border:1px solid var(--line)}
+}
+.ps-head{display:flex; align-items:center; gap:8px; padding-bottom:10px;
+  border-bottom:1px solid var(--line); margin-bottom:4px}
+.ps-title{flex:1 1 auto; margin:0; font-size:15px; font-weight:800; letter-spacing:-.02em}
+.ps-tag{
+  flex:none; font-size:10.5px; font-weight:700; color:var(--ink3);
+  background:var(--bg2); border-radius:999px; padding:3px 8px;
+}
+.ps-x{
+  flex:none; -webkit-appearance:none; appearance:none; cursor:pointer;
+  width:30px; height:30px; margin:-4px -6px -4px 0; padding:0;
+  display:grid; place-items:center;
+  border:0; border-radius:9px; background:transparent; color:var(--ink3);
+}
+.ps-x svg{width:16px; height:16px; stroke-width:2}
+.ps-x:focus-visible{outline:2px solid var(--blue); outline-offset:1px}
+
+.ps-row{
+  display:flex; align-items:center; gap:12px;
+  padding:11px 0; cursor:pointer; position:relative;
+  border-bottom:1px solid var(--line);
+}
+.ps-row:last-of-type{border-bottom:0}
+.ps-txt{flex:1 1 auto; min-width:0}
+.ps-txt b{display:block; font-size:13px; font-weight:700; letter-spacing:-.015em}
+.ps-txt span{display:block; margin-top:2px; font-size:11px; color:var(--ink3)}
+
+.ps-toggle{
+  position:absolute; width:1px; height:1px; opacity:0; margin:0; pointer-events:none;
+}
+.ps-sw{
+  flex:none; width:42px; height:24px; border-radius:999px; position:relative;
+  background:var(--line2); transition:background .16s ease;
+}
+.ps-sw::after{
+  content:""; position:absolute; top:2px; left:2px; width:20px; height:20px;
+  border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(15,23,42,.2);
+  transition:transform .16s ease;
+}
+.ps-toggle:checked + .ps-sw{background:var(--blue)}
+.ps-toggle:checked + .ps-sw::after{transform:translateX(18px)}
+.ps-toggle:focus-visible + .ps-sw{outline:2px solid var(--blue); outline-offset:2px}
+
+.ps-actions{display:grid; grid-template-columns:1fr 1.2fr; gap:8px; margin-top:14px}
+.ps-btn{
+  -webkit-appearance:none; appearance:none; cursor:pointer;
+  border:0; border-radius:11px; padding:12px 10px; min-height:44px;
+  font:inherit; font-size:13px; font-weight:700; letter-spacing:-.01em;
+}
+.ps-btn.is-off{background:var(--bg2); color:var(--red); font-weight:600}
+.ps-btn.is-save{background:var(--ink); color:var(--card)}
+.ps-btn:disabled{opacity:.55; cursor:default}
+.ps-btn:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+html[data-theme="dark"] .ps-btn.is-save{background:var(--blue); color:#0d1117}
+.ps-note{margin:10px 0 0; text-align:center; font-size:10.5px; line-height:1.45; color:var(--ink3)}
+body.ps-lock{overflow:hidden}

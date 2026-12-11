@@ -1270,6 +1270,7 @@
     saveMySubs();
     renderToday();
     renderSchedule();
+    pushWatchChanged();   /* 구독 중이면 감시 목록(Worker)도 새로 맞춘다 */
     /* 다시 그리면 버튼이 새로 생기므로 같은 종목 버튼으로 초점을 옮긴다.
        보이는 탭 안에서 먼저 찾고, 내 청약 보기에서 해제해 카드가 사라졌으면 필터 칩으로 보냅니다. */
     try {
@@ -1757,6 +1758,7 @@
 
     var week = weekend && d.ipo ? weekPreview(d.ipo, today) : null;
     lastData = d;
+    renderPushBar();
     $('ipo-body').innerHTML = ipoSection(d.ipo, today, week);
     setWeeklyShare(week, d.ipo && (d.ipo.updatedAt || d.ipo.date) || d.updatedAt || d.date);
     $('ipo-foot').innerHTML = ipoFoot(d.ipo, today);
@@ -3079,11 +3081,581 @@
     $('today-insight').innerHTML = insightSummary(today, fresh ? '작성 ' : '이전 요약 · 작성 ');
   }
 
+  /* ── 웹 푸시 알림 (로그인 없음) ─────────────────
+   * 오늘 요약 최상단 띠 + 설정 시트 + iOS·인앱 .ics 대체.
+   *
+   *   미구독  남색 띠 [알림 켜기] → 권한 허용 → PushManager.subscribe
+   *   구독 중 옅은 파랑 '알림 켜짐 · 내 청약 N종목 감시 중' + 다음 알림 + [설정]
+   *   대체    iOS(Safari 비설치)·카톡/네이버 인앱·알림 차단 → [📅 캘린더(.ics)]
+   *
+   * 서버(Cloudflare Worker)에는 브라우저가 만든 구독(endpoint·p256dh·auth)과
+   * 체크한 종목 slug·설정 3개만 보냅니다. 이름·전화번호·이메일은 보내지 않습니다.
+   * 첫 구독이 성공하면 Worker 가 확인 푸시 1건('마이돈 공모주 알림이 켜졌어요!')을 보냅니다.
+   * 체크/해제할 때마다 감시 목록을 조용히 다시 동기화합니다(구독 중일 때만).
+   *
+   * PUSH_CONFIG.api 는 Worker 배포 주소, vapid 는 그 Worker 와 같은 키 쌍의 공개키입니다.
+   * 둘이 맞지 않거나 서버에 닿지 않으면 띠는 .ics 안내로 내려갑니다(기능이 막히지 않게).
+   */
+  var PUSH_CONFIG = {
+    api: 'https://push.mydon.kr',
+    vapid: 'BEvGiKD2RbZbmNdSFkI3L8RpYQkrrML6NDaRk77Ikjn4qmoHgYNr80ioOhSdwqJw0Z0waBBlxTb14bjF9DHCMRk'
+  };
+  var PUSH_PREFS_KEY = 'mydon-push-prefs';
+  var PUSH_ON_KEY = 'mydon-push-on';
+  var pushMode = 'loading';      /* loading | off | on | alt | denied | offline | preparing */
+  var pushSub = null;
+  var pushBusy = false;
+  var pushPrefs = loadPushPrefs();
+  var pushSyncTimer = null;
+  var pushReturnFocus = null;
+
+  function loadPushPrefs() {
+    var p = { myListing: true, myClosing: true, allListing: false };
+    try {
+      var raw = localStorage.getItem(PUSH_PREFS_KEY);
+      var saved = raw ? JSON.parse(raw) : null;
+      if (saved && typeof saved === 'object') {
+        if (saved.myListing === false) p.myListing = false;
+        if (saved.myClosing === false) p.myClosing = false;
+        if (saved.allListing === true) p.allListing = true;
+      }
+    } catch (e) { /* 저장값이 깨졌으면 기본값 */ }
+    return p;
+  }
+
+  function savePushPrefs() {
+    try { localStorage.setItem(PUSH_PREFS_KEY, JSON.stringify(pushPrefs)); } catch (e) { /* noop */ }
+  }
+
+  function pushWasOn() {
+    try { return localStorage.getItem(PUSH_ON_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function rememberPushOn(on) {
+    try {
+      if (on) localStorage.setItem(PUSH_ON_KEY, '1');
+      else localStorage.removeItem(PUSH_ON_KEY);
+    } catch (e) { /* noop */ }
+  }
+
+  function pushConfigured() {
+    return /^https:\/\//.test(PUSH_CONFIG.api) && /^[A-Za-z0-9_-]{80,90}$/.test(PUSH_CONFIG.vapid);
+  }
+
+  /* VAPID 공개키(base64url) → Uint8Array (PushManager.subscribe 의 applicationServerKey) */
+  function urlB64ToBytes(input) {
+    var s = String(input || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var raw = atob(s);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function slugOf(name) {
+    var n = String(name == null ? '' : name).trim();
+    if (!n) return '';
+    return (SLUGS && Object.prototype.hasOwnProperty.call(SLUGS, n)) ? SLUGS[n] : slugifyKo(n);
+  }
+
+  /* 체크한 종목만 — mySubs 는 's:{slug}' 키를 씁니다 */
+  function watchedSlugs() {
+    return Object.keys(mySubs).map(function (k) {
+      return String(k).replace(/^s:/, '');
+    }).filter(Boolean);
+  }
+
+  /* 서비스 워커가 준비될 때까지 최대 4초 — ready 가 영영 안 풀리는 환경에서 띠가 멈추지 않게 */
+  function waitForSw() {
+    return new Promise(function (resolve) {
+      if (!('serviceWorker' in navigator)) return resolve(null);
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 4000);
+      navigator.serviceWorker.ready.then(function (reg) {
+        if (done) return;
+        done = true; clearTimeout(timer); resolve(reg);
+      }, function () {
+        if (done) return;
+        done = true; clearTimeout(timer); resolve(null);
+      });
+    });
+  }
+
+  function pushApi(path, body) {
+    return fetch(PUSH_CONFIG.api + path, {
+      method: 'POST',
+      mode: 'cors',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) return { ok: false, status: res.status, error: (data && data.error) || ('HTTP ' + res.status) };
+        return data || {};
+      });
+    });
+  }
+
+  /* ── 오늘·앞으로의 알림 이벤트 (data.json) ───────
+   * 상장일: 08:40 · 청약 마감일: 14:00. slug 는 /ipo/{slug}/ 주소와 같은 규칙. */
+  function pushEvents() {
+    var out = [];
+    var data = lastData;
+    var ipo = data && data.ipo;
+    if (!ipo) return out;
+    var today = todayDay();
+    var seen = {};
+    function add(name, iso, kind, meta) {
+      var d = parseDay(iso);
+      if (!d) return;
+      var slug = slugOf(name);
+      var key = slug + '|' + kind + '|' + dayKey(d);
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push({
+        name: String(name || '').trim(), slug: slug, kind: kind, day: d, iso: dayKey(d),
+        time: kind === 'listing' ? '08:40' : '14:00',
+        price: (meta && meta.price) || '', brokers: (meta && meta.brokers) || '',
+        past: d < today
+      });
+    }
+    (ipo.subscribe || []).forEach(function (it) {
+      add(it.name, it.closeDate || it.end, 'closing', it);
+    });
+    var up = ipo.upcoming || {};
+    (up.subscribe || []).forEach(function (it) {
+      add(it.name, it.end, 'closing', it);
+    });
+    if (ipo.listing && ipo.listing.hasListing) {
+      add(ipo.listing.name, ipo.listing.date || ipo.date, 'listing', {
+        price: ipo.listing.ipoPrice || ipo.listing.price, brokers: ipo.listing.brokers
+      });
+    }
+    (up.listing || []).forEach(function (it) {
+      add(it.name, it.date, 'listing', it);
+    });
+    out.sort(function (a, b) {
+      return (a.day - b.day) || (a.kind === 'closing' ? -1 : 1);
+    });
+    return out;
+  }
+
+  function watchedEvents() {
+    return pushEvents().filter(function (e) { return mySubs['s:' + e.slug]; });
+  }
+
+  function watchedCount() {
+    var seen = {};
+    watchedEvents().forEach(function (e) { seen[e.slug] = 1; });
+    return Object.keys(seen).length;
+  }
+
+  function nextPushLabel() {
+    var upcoming = watchedEvents().filter(function (e) { return !e.past; });
+    if (!upcoming.length) {
+      return watchedCount() ? '체크한 종목의 다음 일정이 아직 없어요' : '내 청약을 체크하면 그 종목만 알려드려요';
+    }
+    var e = upcoming[0];
+    return '다음: ' + shortDay(e.iso) + ' ' + e.time + ' ' + e.name + (e.kind === 'listing' ? ' 상장' : ' 마감');
+  }
+
+  /* ── 띠 렌더 ────────────────────────────────── */
+  function altBarHtml() {
+    var b, span;
+    if (pushMode === 'denied') {
+      b = '알림이 차단돼 있어요';
+      span = '브라우저 설정에서 이 사이트 알림을 허용하면 푸시로 받을 수 있어요';
+    } else if (pushMode === 'offline') {
+      b = '지금은 알림 서버에 연결하지 못했어요';
+      span = '캘린더 파일로는 바로 받을 수 있어요';
+    } else if (pushMode === 'preparing') {
+      b = '푸시 알림 준비 중이에요';
+      span = '캘린더 파일로 상장일 08:40 · 마감일 14:00 알림을 받아보세요';
+    } else {
+      b = 'iOS·인앱에서는 캘린더 파일로 알림 받기';
+      span = '상장일 08:40 · 마감일 14:00 일정을 .ics 로 저장';
+    }
+    return '<div class="push-bar is-alt">' +
+        '<div class="push-bar-txt"><b>' + esc(b) + '</b><span>' + esc(span) + '</span></div>' +
+        '<button type="button" class="push-btn" id="push-ics">📅 캘린더(.ics)</button>' +
+      '</div>';
+  }
+
+  function renderPushBar() {
+    var host = $('pushbar');
+    if (!host) return;
+    if (pushMode === 'loading') { host.hidden = true; return; }
+    var html;
+    if (pushMode === 'on') {
+      var n = watchedCount();
+      html = '<div class="push-bar is-on">' +
+          '<div class="push-bar-txt">' +
+            '<b>🔔 알림 켜짐 · ' + (n ? '내 청약 ' + n + '종목 감시 중' : '체크한 종목 알림') + '</b>' +
+            '<span>' + esc(nextPushLabel()) + '</span>' +
+          '</div>' +
+          '<button type="button" class="push-btn" id="push-settings">설정</button>' +
+        '</div>';
+    } else if (pushMode === 'off') {
+      html = '<div class="push-bar">' +
+          '<div class="push-bar-txt">' +
+            '<b>🔔 상장일·청약 마감 놓치지 마세요</b>' +
+            '<span>체크한 종목 상장일 08:40 · 마감일 14:00 알림</span>' +
+          '</div>' +
+          '<button type="button" class="push-btn" id="push-on">알림 켜기</button>' +
+        '</div>';
+    } else {
+      html = altBarHtml();
+    }
+    host.innerHTML = html;
+    host.hidden = false;
+  }
+
+  function setPushBusy(busy, label) {
+    var on = $('push-on');
+    if (on) {
+      on.disabled = busy;
+      if (busy && label) on.textContent = label;
+    }
+    ['push-save', 'push-off'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.disabled = busy;
+    });
+  }
+
+  /* ── 켜기 / 끄기 / 저장 ─────────────────────── */
+  function enablePush() {
+    if (pushBusy) return;
+    pushBusy = true;
+    setPushBusy(true, '켜는 중…');
+    var permission = ('Notification' in window) ? Notification.permission : 'denied';
+    var p = permission === 'default'
+      ? Notification.requestPermission()
+      : Promise.resolve(permission);
+
+    p.then(function (result) {
+      if (result !== 'granted') {
+        pushMode = result === 'denied' ? 'denied' : 'off';
+        renderPushBar();
+        toast(result === 'denied' ? '브라우저에서 알림이 차단돼 있어요' : '알림 권한이 필요해요');
+        return null;
+      }
+      return waitForSw().then(function (reg) {
+        if (!reg || !reg.pushManager) throw new Error('push-unsupported');
+        return reg.pushManager.getSubscription().then(function (sub) {
+          return sub || reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlB64ToBytes(PUSH_CONFIG.vapid)
+          });
+        });
+      }).then(function (sub) {
+        return pushApi('/subscribe', {
+          subscription: sub.toJSON(),
+          prefs: pushPrefs,
+          watched: watchedSlugs(),
+          sendWelcome: true
+        }).then(function (res) {
+          if (!res || !res.ok) throw new Error((res && res.error) || 'subscribe-failed');
+          pushSub = sub;
+          pushMode = 'on';
+          rememberPushOn(true);
+          renderPushBar();
+          toast('알림을 켰어요 — 확인 푸시를 보냈어요', 'ok');
+          return null;
+        });
+      });
+    }).catch(function () {
+      pushMode = 'offline';
+      renderPushBar();
+    }).then(function () {
+      pushBusy = false;
+      setPushBusy(false);
+    });
+  }
+
+  function disablePush() {
+    if (pushBusy) return;
+    pushBusy = true;
+    setPushBusy(true);
+    var jobs = [];
+    if (pushSub) {
+      jobs.push(pushApi('/unsubscribe', { subscription: { endpoint: pushSub.endpoint } })
+        .catch(function () { return null; }));
+      jobs.push(pushSub.unsubscribe().catch(function () { return null; }));
+    }
+    Promise.all(jobs).then(function () {
+      pushSub = null;
+      pushMode = 'off';
+      rememberPushOn(false);
+      closePushSheet();
+      renderPushBar();
+      toast('알림을 껐어요');
+    }).then(function () {
+      pushBusy = false;
+      setPushBusy(false);
+    });
+  }
+
+  function readPushToggles() {
+    pushPrefs = {
+      myListing: !$('pref-my-listing') || $('pref-my-listing').checked,
+      myClosing: !$('pref-my-closing') || $('pref-my-closing').checked,
+      allListing: !!(  $('pref-all-listing') && $('pref-all-listing').checked)
+    };
+    savePushPrefs();
+    return pushPrefs;
+  }
+
+  function fillPushToggles() {
+    var map = { 'pref-my-listing': pushPrefs.myListing, 'pref-my-closing': pushPrefs.myClosing, 'pref-all-listing': pushPrefs.allListing };
+    Object.keys(map).forEach(function (id) {
+      var el = $(id);
+      if (el) el.checked = !!map[id];
+    });
+  }
+
+  function savePushSettings() {
+    if (pushBusy) return;
+    readPushToggles();
+    if (pushMode !== 'on' || !pushSub) {
+      closePushSheet();
+      renderPushBar();
+      toast('설정을 저장했어요', 'ok');
+      return;
+    }
+    pushBusy = true;
+    setPushBusy(true);
+    pushApi('/subscribe', {
+      subscription: pushSub.toJSON(),
+      prefs: pushPrefs,
+      watched: watchedSlugs(),
+      sendWelcome: false
+    }).then(function (res) {
+      if (!res || !res.ok) throw new Error('save-failed');
+      closePushSheet();
+      renderPushBar();
+      toast('설정을 저장했어요', 'ok');
+    }).catch(function () {
+      toast('저장하지 못했어요 — 잠시 뒤 다시 시도해 주세요');
+    }).then(function () {
+      pushBusy = false;
+      setPushBusy(false);
+    });
+  }
+
+  /* 체크/해제가 바뀌면 감시 목록만 조용히 동기화(구독 중일 때만, 0.7초 묶음) */
+  function pushWatchChanged() {
+    if (pushMode !== 'on' || !pushSub) return;
+    renderPushBar();   /* '내 청약 N종목 감시 중' 카운트는 바로 반영 */
+    clearTimeout(pushSyncTimer);
+    pushSyncTimer = setTimeout(function () {
+      pushApi('/subscribe', {
+        subscription: pushSub.toJSON(),
+        prefs: pushPrefs,
+        watched: watchedSlugs(),
+        sendWelcome: false
+      }).catch(function () { /* 조용히 넘어감 — 다음 체크 때 다시 맞춰진다 */ });
+    }, 700);
+  }
+
+  /* ── 설정 시트 ──────────────────────────────── */
+  function openPushSheet() {
+    var sheet = $('push-sheet');
+    if (!sheet) return;
+    fillPushToggles();
+    pushReturnFocus = document.activeElement;
+    sheet.hidden = false;
+    document.body.classList.add('ps-lock');
+    var first = $('pref-my-listing');
+    if (first) { try { first.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
+  }
+
+  function closePushSheet() {
+    var sheet = $('push-sheet');
+    if (!sheet || sheet.hidden) return;
+    sheet.hidden = true;
+    document.body.classList.remove('ps-lock');
+    if (pushReturnFocus && pushReturnFocus.focus) {
+      try { pushReturnFocus.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+    }
+    pushReturnFocus = null;
+  }
+
+  /* ── .ics 캘린더 파일 (iOS·인앱·알림 차단 대체) ──
+   * 체크한 종목의 상장일 08:40 · 마감일 14:00 일정에 '시작 시각 알림'을 답니다.
+   * 체크한 종목이 없으면 앞으로의 전체 일정(최대 20건)으로 만듭니다. */
+  function icsEscape(s) {
+    return String(s == null ? '' : s)
+      .replace(/\\/g, '\\\\')
+      .replace(/\r?\n/g, '\\n')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,');
+  }
+
+  /* 75옥텟 접기 — 한글(3바이트) 중간에서 줄이 갈라지지 않게 문자 단위로 센다 */
+  function icsFold(line) {
+    var out = [];
+    var cur = '';
+    var bytes = 0;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      var b = 0;
+      var code = line.charCodeAt(i);
+      if (code < 0x80) b = 1;
+      else if (code < 0x800) b = 2;
+      else if (code >= 0xd800 && code <= 0xdbff) b = 4;
+      else b = 3;
+      if (bytes + b > 73) { out.push(cur); cur = ' '; bytes = 1; }
+      cur += ch;
+      bytes += b;
+      if (b === 4 && i + 1 < line.length) { i++; cur += line.charAt(i); }
+    }
+    out.push(cur);
+    return out.join('\r\n');
+  }
+
+  function icsStamp(day, hhmm) {
+    var p = String(hhmm || '0840');
+    return day.getFullYear() + pad2(day.getMonth() + 1) + pad2(day.getDate()) + 'T' + p + '00';
+  }
+
+  function pushIcsEvents() {
+    var all = pushEvents().filter(function (e) { return !e.past; });
+    var mine = all.filter(function (e) { return mySubs['s:' + e.slug]; });
+    var list = mine.length ? mine : all;
+    return list.slice(0, 30);
+  }
+
+  function buildIcs() {
+    var now = new Date();
+    var stamp = now.getUTCFullYear() + pad2(now.getUTCMonth() + 1) + pad2(now.getUTCDate()) + 'T' +
+      pad2(now.getUTCHours()) + pad2(now.getUTCMinutes()) + pad2(now.getUTCSeconds()) + 'Z';
+    var lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//mydon//ipo push calendar//KO',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'X-WR-CALNAME:마이돈 공모주 알림',
+      'X-WR-TIMEZONE:Asia/Seoul',
+      'BEGIN:VTIMEZONE',
+      'TZID:Asia/Seoul',
+      'BEGIN:STANDARD',
+      'DTSTART:19881009T000000',
+      'TZOFFSETFROM:+0900',
+      'TZOFFSETTO:+0900',
+      'TZNAME:KST',
+      'END:STANDARD',
+      'END:VTIMEZONE'
+    ];
+    pushIcsEvents().forEach(function (e) {
+      var end = new Date(e.day.getFullYear(), e.day.getMonth(), e.day.getDate(),
+        e.kind === 'listing' ? 8 : 14, e.kind === 'listing' ? 50 : 10);
+      var summary = '[마이돈] ' + e.name + (e.kind === 'listing' ? ' 상장일' : ' 청약 마감');
+      var desc = [];
+      if (e.price) desc.push('공모가 ' + e.price);
+      if (e.brokers) desc.push('주관 ' + e.brokers);
+      desc.push(e.kind === 'listing' ? '08:40 장 시작 전에 확인해 보세요.' : '16:00까지 청약할 수 있어요. 14:00 미리 알림.');
+      desc.push('https://ipo.mydon.kr/ipo/' + e.slug + '/');
+      lines.push('BEGIN:VEVENT');
+      lines.push('UID:' + e.slug + '-' + e.kind + '-' + e.iso.replace(/-/g, '') + '@ipo.mydon.kr');
+      lines.push('DTSTAMP:' + stamp);
+      lines.push('DTSTART;TZID=Asia/Seoul:' + icsStamp(e.day, e.kind === 'listing' ? '0840' : '1400'));
+      lines.push('DTEND;TZID=Asia/Seoul:' + icsStamp(end, e.kind === 'listing' ? '0850' : '1410'));
+      lines.push('SUMMARY:' + icsEscape(summary));
+      lines.push('DESCRIPTION:' + icsEscape(desc.join('\n')));
+      lines.push('URL:https://ipo.mydon.kr/ipo/' + e.slug + '/');
+      lines.push('TRANSP:OPAQUE');
+      lines.push('BEGIN:VALARM');
+      lines.push('ACTION:DISPLAY');
+      lines.push('DESCRIPTION:' + icsEscape(summary));
+      lines.push('TRIGGER:-PT0M');
+      lines.push('END:VALARM');
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    return lines.map(icsFold).join('\r\n') + '\r\n';
+  }
+
+  function downloadIcs() {
+    var events = pushIcsEvents();
+    if (!events.length) {
+      toast('지금은 담을 일정이 없어요');
+      return;
+    }
+    var ics = buildIcs();
+    var name = '마이돈-공모주-알림.ics';
+    try {
+      var blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      toast('캘린더 파일을 저장했어요 — 열어서 추가해 주세요', 'ok');
+    } catch (e) {
+      toast('캘린더 파일을 만들지 못했어요');
+    }
+  }
+
+  /* ── 띠·시트 클릭 (한 곳에서 위임) ───────────────── */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#push-on')) { e.preventDefault(); enablePush(); return; }
+    if (t.closest('#push-settings')) { e.preventDefault(); openPushSheet(); return; }
+    if (t.closest('#push-ics')) { e.preventDefault(); downloadIcs(); return; }
+    if (t.closest('#push-sheet-x')) { e.preventDefault(); closePushSheet(); return; }
+    if (t.closest('#push-save')) { e.preventDefault(); savePushSettings(); return; }
+    if (t.closest('#push-off')) { e.preventDefault(); disablePush(); return; }
+    var scrim = document.getElementById('push-sheet');
+    if (scrim && !scrim.hidden && t === scrim) { closePushSheet(); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.key === 'Esc') closePushSheet();
+  });
+
+  /* 처음 한 번 — 지원 여부를 보고 띠를 그린 뒤, 조용히 현재 구독 상태를 확인합니다. */
+  function initPush() {
+    var host = $('pushbar');
+    if (!host) return;
+    if (!pushConfigured()) { pushMode = 'preparing'; renderPushBar(); return; }
+    var supported = window.isSecureContext !== false && 'serviceWorker' in navigator &&
+      'PushManager' in window && 'Notification' in window;
+    if (isInAppBrowser() || !supported) { pushMode = 'alt'; renderPushBar(); return; }
+    if (Notification.permission === 'denied') { pushMode = 'denied'; renderPushBar(); return; }
+
+    pushMode = pushWasOn() ? 'on' : 'off';
+    renderPushBar();
+
+    waitForSw().then(function (reg) {
+      if (!reg || !reg.pushManager) { pushMode = 'alt'; renderPushBar(); return null; }
+      return reg.pushManager.getSubscription().then(function (sub) {
+        pushSub = sub || null;
+        if (sub) {
+          pushMode = 'on';
+          rememberPushOn(true);
+          pushWatchChanged();   /* localStorage 체크 목록과 서버를 맞춰 둔다 */
+        } else if (pushMode === 'on') {
+          /* 브라우저에서 구독이 사라졌으면(사이트 데이터 삭제 등) 띠도 미구독으로 */
+          pushMode = 'off';
+          rememberPushOn(false);
+        }
+        renderPushBar();
+      });
+    }).catch(function () { /* 띠는 이미 그려져 있다 */ });
+  }
+
   /* ── 시작 ─────────────────────────────── */
   initTheme();
   initBanner();
   initInstall();
   initServiceWorker();
+  initPush();
 
   /* data.json(사람이 쓰는 오늘 요약) + feeds.json(수집기가 모은 최신 유튜브 영상)
      — 영상 목록을 먼저 받아 두고 한 번에 그립니다. feeds 가 실패해도 화면은 그대로 뜸니다. */

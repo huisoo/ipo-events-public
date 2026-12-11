@@ -63,7 +63,7 @@ gtag('config', 'G-HEM23030KG');
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261210-weekly">
+<link rel="stylesheet" href="styles.css?v=20261211-push">
 <!-- 구조화 데이터 — 검색엔진이 사이트 이름·성격(무료 웹 앱·금융 정보)을 읽게 한다.
      화면에는 아무 영향이 없고, 값은 위 title·description 과 같은 내용만 담는다. -->
 <script type="application/ld+json">
@@ -160,6 +160,11 @@ gtag('config', 'G-HEM23030KG');
 
   <main id="main" hidden>
     <section class="panel" id="panel-today" role="tabpanel" aria-labelledby="tab-today">
+      <!-- 웹 푸시 알림 띠 — app.js 가 상태(미구독·구독 중·iOS/인앱)에 따라 채웁니다.
+           미구독: 남색 배너 [알림 켜기] / 구독 중: 옅은 파랑 [설정] /
+           iOS·인앱·알림 차단: [📅 캘린더(.ics)] 대체 안내. 로그인 없음. -->
+      <div class="pushbar" id="pushbar" hidden></div>
+
       <!-- 1레벨 · 오늘의 공모주 1분 요약 -->
       <section class="hero-sec" id="sec-ipo" aria-labelledby="h-ipo">
         <h2 class="sr-only" id="h-ipo">오늘의 공모주 1분 요약</h2>
@@ -323,6 +328,53 @@ gtag('config', 'G-HEM23030KG');
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261210-weekly"></script>
+<!-- 공모주 웹 푸시 설정 — 바텀 시트. 구독 중일 때 [설정] 으로 엽니다.
+     로그인·계정 없이 이 브라우저의 구독과 체크한 종목만 서버(Worker)에 동기화합니다. -->
+<div class="ps-scrim" id="push-sheet" hidden>
+  <section class="ps" role="dialog" aria-modal="true" aria-labelledby="push-sheet-title">
+    <div class="ps-head">
+      <h2 class="ps-title" id="push-sheet-title">공모주 웹 푸시 설정</h2>
+      <span class="ps-tag">로그인 없음</span>
+      <button type="button" class="ps-x" id="push-sheet-x" aria-label="설정 닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <label class="ps-row" for="pref-my-listing">
+      <span class="ps-txt">
+        <b>내 청약 종목 · 상장일 아침 알림</b>
+        <span>상장일 오전 08:40 푸시</span>
+      </span>
+      <input type="checkbox" class="ps-toggle" id="pref-my-listing" checked>
+      <span class="ps-sw" aria-hidden="true"></span>
+    </label>
+
+    <label class="ps-row" for="pref-my-closing">
+      <span class="ps-txt">
+        <b>내 청약 종목 · 마감일 리마인드</b>
+        <span>청약 마감일 오후 14:00 푸시</span>
+      </span>
+      <input type="checkbox" class="ps-toggle" id="pref-my-closing" checked>
+      <span class="ps-sw" aria-hidden="true"></span>
+    </label>
+
+    <label class="ps-row" for="pref-all-listing">
+      <span class="ps-txt">
+        <b>전체 종목 · 오늘 상장일 아침 알림</b>
+        <span>체크 안 한 종목도 상장일 08:40 알림</span>
+      </span>
+      <input type="checkbox" class="ps-toggle" id="pref-all-listing">
+      <span class="ps-sw" aria-hidden="true"></span>
+    </label>
+
+    <div class="ps-actions">
+      <button type="button" class="ps-btn is-off" id="push-off">알림 끄기</button>
+      <button type="button" class="ps-btn is-save" id="push-save">저장하기</button>
+    </div>
+    <p class="ps-note" id="push-note">이 브라우저에만 저장돼요 · 계정·전화번호는 받지 않아요</p>
+  </section>
+</div>
+
+<script src="app.js?v=20261211-push"></script>
 </body>
 </html>

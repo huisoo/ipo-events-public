@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마이돈 웹 푸시 알림 390px 목업</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --green: #059669;
+    --green-bg: #ecfdf5;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 390px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;
+    padding: 14px 14px 24px;
+    line-height: 1.4;
+  }
+  .brandbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .brand { display: flex; align-items: center; gap: 6px; }
+  .logo {
+    width: 18px; height: 18px; border-radius: 5px; background: #111827;
+    display: inline-flex; align-items: flex-end; justify-content: center; gap: 2px; padding: 3px;
+  }
+  .logo i { display: block; width: 2.5px; background: #fff; border-radius: 1px; }
+  .logo i:nth-child(1) { height: 5px; }
+  .logo i:nth-child(2) { height: 8px; }
+  .logo i:nth-child(3) { height: 11px; }
+  .updated { font-size: 11px; color: var(--muted); font-weight: 500; }
+  h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; }
+
+  /* Tabs */
+  .tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: #e9ecf1; border-radius: 10px; padding: 3px; margin-bottom: 12px;
+  }
+  .tab {
+    text-align: center; font-size: 12.5px; font-weight: 600; padding: 7px 0;
+    border-radius: 8px; color: var(--muted);
+  }
+  .tab.on { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+
+  /* NEW: Push Banner (Before subscribe) */
+  .push-banner {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: #fff;
+    border-radius: 14px;
+    padding: 13px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .12);
+  }
+  .push-banner-txt b { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 2px; }
+  .push-banner-txt span { display: block; font-size: 11.5px; color: #cbd5e1; }
+  .push-btn {
+    flex-shrink: 0;
+    background: #3b82f6;
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* Section label */
+  .sec-label {
+    font-size: 11.5px; font-weight: 700; color: var(--muted);
+    margin: 14px 2px 6px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .pill-tag {
+    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+  }
+
+  /* Today listing card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+  }
+  .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .badge-listing {
+    background: var(--green-bg); color: var(--green);
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+  }
+  .badge-sub {
+    background: var(--blue-bg); color: var(--blue);
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+  }
+  .badge-my {
+    background: var(--amber-bg); color: var(--amber);
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+  }
+  .title-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .title-row h2 { font-size: 16px; font-weight: 800; }
+  .broker { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .meta { font-size: 12.5px; color: #374151; }
+  .big-num { font-size: 15px; font-weight: 800; color: #dc2626; margin-top: 4px; }
+
+  /* State 2: Subscribed bar + Settings Sheet preview */
+  .push-on-bar {
+    background: var(--blue-bg);
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .push-on-left { font-size: 12.5px; font-weight: 700; color: #1e40af; }
+  .push-on-left span { display: block; font-size: 11px; font-weight: 500; color: #3b82f6; margin-top: 1px; }
+  .mini-btn {
+    background: #fff; border: 1px solid #bfdbfe; color: #1d4ed8;
+    font-size: 11.5px; font-weight: 700; padding: 5px 9px; border-radius: 8px;
+  }
+
+  /* Settings Sheet */
+  .sheet {
+    background: #fff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.08);
+    margin-bottom: 10px;
+  }
+  .sheet-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 10px;
+  }
+  .sheet-head b { font-size: 14px; font-weight: 800; }
+  .sheet-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 0;
+  }
+  .sheet-row-txt b { display: block; font-size: 13px; font-weight: 700; }
+  .sheet-row-txt span { display: block; font-size: 11px; color: var(--muted); }
+  .toggle {
+    width: 40px; height: 22px; border-radius: 99px; background: #2563eb; position: relative; flex-shrink: 0;
+  }
+  .toggle::after {
+    content: ""; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+    position: absolute; top: 2px; right: 2px;
+  }
+  .toggle.off { background: #d1d5db; }
+  .toggle.off::after { right: auto; left: 2px; }
+  .sheet-actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+  }
+  .btn-sec {
+    background: #f3f4f6; color: #374151; border: none; border-radius: 9px;
+    padding: 9px; font-size: 12px; font-weight: 700; text-align: center;
+  }
+  .btn-pri {
+    background: #111827; color: #fff; border: none; border-radius: 9px;
+    padding: 9px; font-size: 12px; font-weight: 700; text-align: center;
+  }
+
+  /* iOS fallback */
+  .ios-fallback {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: #475569;
+  }
+  .ios-fallback b { color: #0f172a; display: block; font-size: 12px; }
+  .ics-btn {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+    padding: 6px 9px; font-size: 11px; font-weight: 700; color: #0f172a; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+  <div class="brandbar">
+    <span class="brand"><span class="logo"><i></i><i></i><i></i></span>마이돈 · 공모주</span>
+    <span class="updated">12/11(금) 16:09 기준</span>
+  </div>
+  <h1>오늘의 공모주 1분 요약</h1>
+
+  <div class="tabs">
+    <div class="tab on">오늘</div>
+    <div class="tab">전체 일정</div>
+    <div class="tab">인사이트</div>
+    <div class="tab">혜택</div>
+  </div>
+
+  <!-- 1) 미구독 상태 상단 배너 -->
+  <div class="push-banner">
+    <div class="push-banner-txt">
+      <b>🔔 상장일·청약 마감 놓치지 마세요</b>
+      <span>체크한 종목 상장일 08:40 · 마감일 14:00 푸시</span>
+    </div>
+    <button class="push-btn">알림 켜기</button>
+  </div>
+
+  <!-- 2) 오늘 카드 -->
+  <div class="card">
+    <div class="card-top">
+      <span class="badge-listing">오늘 상장</span>
+      <span class="badge-my">★ 내 청약 체크</span>
+    </div>
+    <div class="title-row">
+      <h2>엔키화이트햇</h2>
+      <span class="broker">신영증권</span>
+    </div>
+    <div class="meta">공모가 16,500원 · 확약 72.53%</div>
+    <div class="big-num">종가 56,000원 (+239.4%)</div>
+  </div>
+
+  <div class="card">
+    <div class="card-top">
+      <span class="badge-sub">청약 1일차</span>
+      <span class="meta">12/11 ~ 12/14</span>
+    </div>
+    <div class="title-row">
+      <h2>데스틴파워</h2>
+      <span class="broker">한국투자증권</span>
+    </div>
+    <div class="meta">확정 6,000원 · 최소 20주(60,000원) · 한잔 패스</div>
+  </div>
+
+  <!-- 구분선: 구독 후 & 설정 시트 -->
+  <div class="sec-label">
+    <span>▼ 알림 켠 뒤 상태 + 설정 시트</span>
+    <span class="pill-tag" style="background:#e0e7ff;color:#3730a3;">Android · PC</span>
+  </div>
+
+  <div class="push-on-bar">
+    <div class="push-on-left">
+      🔔 알림 켜짐 · 내 청약 2종목 감시 중
+      <span>다음 알림: 12/14(월) 14:00 데스틴파워 마감</span>
+    </div>
+    <button class="mini-btn">설정</button>
+  </div>
+
+  <div class="sheet">
+    <div class="sheet-head">
+      <b>🔔 공모주 알림 설정</b>
+      <span style="font-size:11.5px;color:#6b7280;">로그인 없음</span>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-txt">
+        <b>내 청약 종목 · 상장일 아침 알림</b>
+        <span>상장일 오전 08:40 푸시 발송</span>
+      </div>
+      <div class="toggle"></div>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-txt">
+        <b>내 청약 종목 · 마감일 리마인드</b>
+        <span>청약 마감일 오후 14:00 푸시 발송</span>
+      </div>
+      <div class="toggle"></div>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-txt">
+        <b>전체 종목 · 오늘 상장일 아침 알림</b>
+        <span>체크 안 한 종목도 상장일 08:40 알림</span>
+      </div>
+      <div class="toggle off"></div>
+    </div>
+    <div class="sheet-actions">
+      <div class="btn-sec">테스트 알림 받기</div>
+      <div class="btn-pri">저장하기</div>
+    </div>
+  </div>
+
+  <div class="ios-fallback">
+    <div>
+      <b>iOS · 카톡 인앱 브라우저 분기</b>
+      웹 푸시 미지원 환경에선 캘린더 파일로 대체
+    </div>
+    <button class="ics-btn">📅 캘린더(.ics)</button>
+  </div>
+</body>
+</html>

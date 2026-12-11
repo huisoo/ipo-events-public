@@ -1,0 +1,15 @@
+{
+  "name": "mydon-ipo-push",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "마이돈 공모주 웹 푸시 — 로그인 없는 구독·발송 Worker",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "wrangler": "^4.42.0"
+  }
+}

@@ -1,0 +1,33 @@
+# 마이돈 공모주 — 웹 푸시 Worker (Cloudflare Workers + D1)
+#
+# 배포 순서는 worker/README.md 참고. 아래 REPLACE_* 두 개를 실제 값으로 바꾼 뒤 배포합니다.
+#   · database_id  : `wrangler d1 create mydon-ipo-push` 결과의 database_id
+#   · VAPID_PUBLIC_KEY : `node scripts/gen-vapid.mjs` 로 만든 공개키 (공개값 — 커밋해도 됨)
+# 비밀값(VAPID_PRIVATE_KEY · PUSH_API_KEY)은 여기 쓰지 않고 `wrangler secret put` 으로 넣습니다.
+
+name = "mydon-ipo-push"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# workers.dev 주소로도 확인할 수 있게 둡니다. 정식 주소는 아래 push.mydon.kr.
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mydon-ipo-push"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+VAPID_PUBLIC_KEY = "BEvGiKD2RbZbmNdSFkI3L8RpYQkrrML6NDaRk77Ikjn4qmoHgYNr80ioOhSdwqJw0Z0waBBlxTb14bjF9DHCMRk"
+VAPID_SUBJECT = "mailto:huiwater@gmail.com"
+ALLOWED_ORIGINS = "https://ipo.mydon.kr,http://localhost:8000,http://127.0.0.1:8000"
+
+# 정식 주소 — mydon.kr 존의 서브도메인. 배포하면 DNS·인증서가 자동으로 붙습니다.
+# (존이 다른 계정에 있거나 서브도메인을 쓰지 않으려면 이 블록을 지우고
+#  app.js 의 PUSH_CONFIG.api 를 workers.dev 주소로 바꾸면 됩니다.)
+[[routes]]
+pattern = "push.mydon.kr"
+custom_domain = true
+
+[observability]
+enabled = true
