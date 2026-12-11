@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-10",
-  "updatedAt": "2026-12-10T19:32:48+09:00",
+  "updatedAt": "2026-12-11T09:02:08+09:00",
   "windowDays": 30,
   "indices": [
     {
@@ -46,10 +46,6 @@
         {
           "date": "2026-11-30",
           "close": 736.55
-        },
-        {
-          "date": "2026-11-27",
-          "close": 708.99
         }
       ]
     },
@@ -96,10 +92,6 @@
         {
           "date": "2026-11-30",
           "close": 5221.17
-        },
-        {
-          "date": "2026-11-27",
-          "close": 4915.68
         }
       ]
     }
@@ -120,15 +112,15 @@
     },
     "d30": {
       "days": 30,
-      "n": 9,
-      "wins": 4,
+      "n": 8,
+      "wins": 3,
       "flat": 0,
-      "winRate": 44.4,
-      "medianOpen": -2.44,
-      "avgOpen": 34.79,
-      "closeN": 9,
-      "closeWins": 3,
-      "closeMedian": -24.32,
+      "winRate": 37.5,
+      "medianOpen": -3.59,
+      "avgOpen": 27.54,
+      "closeN": 8,
+      "closeWins": 2,
+      "closeMedian": -26.13,
       "spacExcluded": 1
     }
   },
@@ -137,6 +129,16 @@
   "temperature": "cold",
   "line": "상장 표본이 적어 최근 30일 흐름으로 봤어요. 공모가를 밑도는 상장이 더 많았던 구간이에요.",
   "listings": [
+    {
+      "name": "엔키화이트햇",
+      "date": "2026-12-11",
+      "ipoPrice": 16500,
+      "open": null,
+      "openChange": null,
+      "close": null,
+      "closeChange": null,
+      "spac": false
+    },
     {
       "name": "신영스팩12호",
       "date": "2026-12-03",
@@ -328,8 +330,13 @@
       "spac": true
     }
   ],
-  "pending": [],
-  "stale": true,
+  "pending": [
+    {
+      "name": "엔키화이트햇",
+      "date": "2026-12-11"
+    }
+  ],
+  "stale": false,
   "source": {
     "indices": "네이버 금융 모바일 지수 시세 (m.stock.naver.com)",
     "listings": "38커뮤니케이션 신규상장 일정 (38.co.kr/html/fund/index.htm?o=nw)"
