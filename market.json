@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-11",
-  "updatedAt": "2026-12-11T19:54:34+09:00",
+  "updatedAt": "2026-12-12T08:47:16+09:00",
   "windowDays": 30,
   "indices": [
     {
@@ -326,20 +326,10 @@
       "close": 21250,
       "closeChange": 38.89,
       "spac": false
-    },
-    {
-      "name": "SK증권스팩14호",
-      "date": "2026-10-27",
-      "ipoPrice": 2000,
-      "open": 4065,
-      "openChange": 103.25,
-      "close": 1905,
-      "closeChange": -4.75,
-      "spac": true
     }
   ],
   "pending": [],
-  "stale": false,
+  "stale": true,
   "source": {
     "indices": "네이버 금융 모바일 지수 시세 (m.stock.naver.com)",
     "listings": "38커뮤니케이션 신규상장 일정 (38.co.kr/html/fund/index.htm?o=nw)"
