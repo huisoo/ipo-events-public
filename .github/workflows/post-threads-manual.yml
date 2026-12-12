@@ -1,0 +1,54 @@
+name: 마이돈 스레드 수시 발행
+
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: '사전 승인된 게시물 본문 (최대 500자, 줄바꿈은 역슬래시+n)'
+        required: true
+        type: string
+      publish:
+        description: '실제 발행 (선택하지 않으면 미리보기)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipo-threads-manual
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 수시 발행 테스트
+        run: python3 -m unittest discover -s scripts -p test_publish_threads_manual.py
+      - name: 게시물 미리보기
+        if: ${{ !inputs.publish }}
+        env:
+          THREADS_POST_TEXT: ${{ inputs.text }}
+        run: python3 scripts/publish_threads_manual.py
+      - name: 승인된 게시물 발행
+        if: ${{ inputs.publish && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
+        env:
+          THREADS_POST_TEXT: ${{ inputs.text }}
+          THREADS_PUBLISH: 'true'
+          PUSH_WORKER_URL: ${{ vars.PUSH_WORKER_URL }}
+          PUSH_API_KEY: ${{ secrets.PUSH_API_KEY }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+        run: python3 scripts/publish_threads_manual.py
+      - name: 잘못된 발행 실행 차단
+        if: ${{ inputs.publish && (github.ref != 'refs/heads/main' || github.run_attempt != 1) }}
+        run: |
+          echo '실제 발행은 main의 최초 실행에서만 가능합니다.'
+          exit 2
