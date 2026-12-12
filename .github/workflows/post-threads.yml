@@ -1,0 +1,66 @@
+name: 마이돈 스레드 자동 포스팅
+
+# 평일 아침 08:30 KST — 오늘 청약·상장을 스레드에 한 건 올립니다.
+#   cron '30 23 * * 0-4' UTC = 일~목 23:30 UTC = 월~금 08:30 KST
+#
+# · data.json(오늘 청약·상장) + insights.json(오늘 한 줄)로 500자 이내 텍스트를 만들어
+#   Threads Graph API 두 단계(container → publish)로 발행합니다.
+# · 오늘 청약·상장이 0건이거나 주말이면 스크립트가 스스로 건너뜁니다(도배 방지).
+# · 토큰은 Worker(push.mydon.kr) D1 의 threads_config 에서 읽고, 7일마다 자동 갱신합니다.
+#   토큰이 아직 없으면 실패가 아니라 '건너뜀'으로 끝납니다.
+#
+# 필요한 설정 (한 번만, GitHub → Settings → Secrets and variables → Actions)
+#   Secret   PUSH_API_KEY     = Worker 의 PUSH_API_KEY (웹 푸시와 같은 값)
+#   Variable PUSH_WORKER_URL  = https://push.mydon.kr
+#   (선택) Secret THREADS_ACCESS_TOKEN · THREADS_USER_ID — Worker 없이 쓸 때만
+
+on:
+  schedule:
+    - cron: '30 23 * * 0-4'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '실제 발행 없이 만들어진 텍스트만 확인'
+        type: boolean
+        default: true
+      force:
+        description: '주말·0건이어도 강제로 발행'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipo-threads-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 단위 테스트
+        run: python3 scripts/test_post_threads.py
+
+      - name: 스레드 포스팅
+        env:
+          PUSH_WORKER_URL: ${{ vars.PUSH_WORKER_URL }}
+          PUSH_API_KEY: ${{ secrets.PUSH_API_KEY }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+            if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
+          fi
+          python3 scripts/post_threads.py $ARGS
