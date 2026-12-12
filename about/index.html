@@ -47,6 +47,20 @@ gtag('config', 'G-HEM23030KG');
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/styles.css?v=20261204-legal2">
+<style>
+.doc .about-hero{margin:0;padding:20px 18px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.doc .about-kicker{margin:0 0 7px;color:var(--blue-ink);font-size:12px;font-weight:700}
+.doc .about-hero h1{margin:0 0 9px;font-size:clamp(23px,6.4vw,28px);line-height:1.3}
+.doc .about-hero .lead{font-size:14px;margin:0}
+.doc .about-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.doc .about-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--line2);border-radius:10px;font-size:13px;font-weight:700;text-decoration:none}
+.doc .about-action--primary{border-color:#1757bd;background:#1757bd;color:#fff;flex:1 1 auto}
+.doc .about-action--primary:hover{background:#124797;color:#fff}
+.doc .about-action:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.doc .about-example{margin:14px 0 0}
+.doc .about-example img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+.doc .about-example figcaption{margin:7px 2px 0;color:var(--ink2);font-size:12px;line-height:1.6}
+</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -89,9 +103,20 @@ gtag('config', 'G-HEM23030KG');
   </nav>
 
   <article class="doc">
-    <h1>서비스 소개</h1>
-    <p class="lead">마이돈은 오늘 청약·상장하는 공모주와 이번 주 청약 일정, 균등 최소증거금을 매일 한 화면으로 정리해 보여 주는 무료 정보 서비스입니다. 증권사 앱을 여러 개 열어 보지 않아도 출근길 1분 안에 오늘 챙길 일을 확인할 수 있게 하는 것이 목표입니다.</p>
-    <p class="meta">주소 https://ipo.mydon.kr · 평일 06:13·16:13 자동 갱신</p>
+    <header class="about-hero">
+      <p class="about-kicker">마이돈 공모주</p>
+      <h1>오늘 챙길 공모주, 1분이면 충분해요</h1>
+      <p class="lead">청약·상장 일정과 균등 최소증거금을 한 화면에서 확인하세요. 청약 마감일과 상장일은 알림으로 챙길 수 있어요.</p>
+      <div class="about-actions">
+        <a class="about-action about-action--primary" href="/?tab=today" data-about-action="today">오늘 공모주 보기 <span aria-hidden="true">&nbsp;→</span></a>
+        <a class="about-action" href="https://blog.naver.com/huiwater/224513463617" data-about-action="alerts">알림 받는 법</a>
+      </div>
+    </header>
+
+    <figure class="about-example">
+      <img src="/about/ipo-detail-example.jpg" width="460" height="405" alt="마이돈 종목 상세 화면 예시. 청약 기간과 균등 최소증거금을 함께 보여 줍니다." decoding="async">
+      <figcaption>실제 종목 상세 화면 예시 · 2026년 12월 12일 캡처. 최신 일정과 금액은 서비스에서 확인하세요.</figcaption>
+    </figure>
 
     <section>
       <h2>무엇을 보여 주나요</h2>
@@ -157,5 +182,14 @@ gtag('config', 'G-HEM23030KG');
   </footer>
 
 </div>
+<script>
+document.querySelectorAll('[data-about-action]').forEach(function (link) {
+  link.addEventListener('click', function () {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'about_cta_click', { cta: link.dataset.aboutAction });
+    }
+  });
+});
+</script>
 </body>
 </html>
