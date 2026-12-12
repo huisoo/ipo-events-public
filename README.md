@@ -366,9 +366,30 @@ BROWSABLE 딥링크가 확인된 앱(2026-11-21 기준 — 근거는 `handoffs/�
 | `robots.txt` | 전체 허용 + `Sitemap: https://ipo.mydon.kr/sitemap.xml` |
 | `sitemap.xml` | 루트 1건 · `<lastmod>` 는 `fetch_ipo_feeds.py --sync-data` 가 data.json 이 바뀔 때 수집일로 갱신 |
 | `sw.js` | `robots.txt`·`sitemap.xml` 요청은 가로채지 않고 네트워크로 그대로 보냄 |
+| 정적 프리렌더 | 홈 첫 화면을 `scripts/prerender_index.py` 가 `data.json`·`insights.json` 으로 미리 채워 둡니다 — JS·구글봇이 오기 전에도 오늘 청약·상장(주말은 다음 주 일정)·인사이트 요약과 `/ipo/{slug}/` 링크가 HTML 에 있습니다(app.js 가 로드되면 같은 영역을 다시 그립니다). 수집기가 종목 페이지를 만들 때 함께 갱신합니다 |
 
 검색엔진 등록(구글 서치콘솔·네이버 서치어드바이저)은 사이트 소유 확인이 필요해 계정 주인이 직접 해야 합니다.
 `https://ipo.mydon.kr/sitemap.xml` 을 제출하면 됩니다.
+
+### 정적 프리렌더 (첫 화면이 빈 셸이 되지 않게)
+
+`index.html` 의 본문은 원래 `app.js` 가 `data.json`·`insights.json` 을 fetch 해 그리기 전까지
+`오늘의 공모주를 정리하고 있어요…` 한 줄이었습니다. 그래서 구글봇·느린 첫 로딩에서는 빈 셸로 보였습니다.
+`scripts/prerender_index.py` 가 같은 데이터로 아래 영역을 미리 채워 두고, `app.js` 는 지금처럼 로드되면
+그 영역을 자기 것으로 다시 그립니다(하이드레이션). 탭·웹 푸시·다크모드·`?date=` 테스트는 그대로입니다.
+
+| 영역 | 미리 채우는 내용 |
+| --- | --- |
+| `#ipo-body` | 오늘 청약 카드(종목명·공모가·균등 최소증거금·청약기간·환불·주관) / 오늘 상장 카드(시초가·종가·공모가) / **주말엔 다음 주 청약 미리보기**(기간·공모가·증거금·주관·환불일·피크) — 종목명은 `/ipo/{slug}/` 링크 |
+| `#today-insight` · `#weekly-insight` | `insights.json` 의 `today`·`weekly` 요약(개요·공통·상반) |
+| 날짜 줄 · 갱신 시각 · `#ben-count` | 기준일(주말이면 `· 주말 휴장`) · `09:26 업데이트` · 지금 챙길 혜택 건수 |
+
+- 표식(`<!-- PRERENDER:IPO-BODY:START -->` …) 사이만 다시 씁니다. 값이 같으면 파일을 쓰지 않아 커밋도 없습니다.
+- 부르는 곳: `scripts/fetch_ipo_feeds.py`(수집 마지막)와 `scripts/fetch_listing_price.py --pages` —
+  종목 페이지를 다시 만든 직후 같은 실행 안에서 돌고, Actions 에서는 `index.html` 을 직접 스테이징합니다
+  (`ipo/`·`sitemap.xml` 과 같은 방식). 그래서 워크플로 YAML 에 단계를 더하지 않아도 함께 커밋됩니다.
+- 단독 실행: `python3 scripts/prerender_index.py` (확인만 `--check`, 기준일 고정 `--date 2026-12-14`).
+- 검증: `python3 scripts/test_prerender_index.py` · `python3 tests/check_prerender.py`(Playwright).
 
 ## 헤더의 갱신 시각
 
@@ -384,7 +405,7 @@ BROWSABLE 딥링크가 확인된 앱(2026-11-21 기준 — 근거는 `handoffs/�
 
 | 파일 | 역할 |
 | --- | --- |
-| `index.html` | 화면 뼈대 (헤더 · 1레벨 히어로 컨테이너 · 2레벨 접힘 혜택 · 고지문) |
+| `index.html` | 화면 뼈대 (헤더 · 1레벨 히어로 컨테이너 · 2레벨 접힘 혜택 · 고지문). 본문은 `scripts/prerender_index.py` 가 미리 채운 정적 요약(JS 없이도 보임)이고, `app.js` 가 로드되면 그 영역을 다시 그립니다 |
 | `styles.css` | 모바일 390px 기준 스타일, 기본 라이트 고정 + 상단 토글 다크(`html[data-theme="dark"]`) |
 | `app.js` | `data.json` 렌더 — 히어로 요약과 접힘 혜택 행 (데이터에 코드가 있으면 복사 버튼도 동작) |
 | `data.json` | 표시할 모든 데이터 (공모주 + 이벤트 + 고지문) |
@@ -394,6 +415,8 @@ BROWSABLE 딥링크가 확인된 앱(2026-11-21 기준 — 근거는 `handoffs/�
 | `banner.png` | 블로그·티스토리에 붙이는 요약 배너 (800×280) — `scripts/generate_banner.py` 가 `data.json` 으로 매일 다시 만든다 |
 | `scripts/generate_banner.py` | 배너 생성기 (Pillow · 한글 폰트 동봉) — `--self-test` 로 네 가지 상황을 확인 |
 | `check_render.py` | 390×844 Playwright 검증 + 스크린샷 생성 (스크린샷은 `.gitignore`, 저장소에 올리지 않음) |
+| `scripts/prerender_index.py` | 홈(index.html) 정적 프리렌더 — 오늘 청약·상장(주말은 다음 주 일정)·인사이트 요약·내부 링크를 HTML 로 미리 채움. 표식(`<!-- PRERENDER:… -->`) 사이만 다시 쓰고 값이 같으면 파일을 건드리지 않음(멱등). 단독 실행 `python3 scripts/prerender_index.py [--check] [--date YYYY-MM-DD]` |
+| `tests/check_prerender.py` | 프리렌더 검증(390×844 Playwright) — JS 를 끈 화면에 본문·링크가 있는지, `app.js` 가 표식을 지우고 그리는지, 탭·내 청약이 그대로인지, 첫 페인트 → 하이드레이션 높이 차 |
 | `scripts/generate_icons.py` | 홈 화면 아이콘 생성기 (Pillow · 폰트 불필요, 블루 배경 + 흰 막대 3개) |
 | `scripts/fetch_ipo_feeds.py` | 공모주 유튜브 3채널 RSS + 38커뮤니케이션 청약·신규상장 일정 수집기. `--sync-data` 로 `data.json` 의 오늘 날짜·오늘 청약·오늘 상장 + 전체 일정까지 자동 병합 (API 키 불필요) |
 | `scripts/update_blog_posts.py` | 재테크의 여왕 슈엔슈 네이버 블로그 RSS → `insights.json` 의 `posts` (공모주·청약 글만). 단독 실행 `python3 scripts/update_blog_posts.py [--dry-run]` |
@@ -406,6 +429,7 @@ BROWSABLE 딥링크가 확인된 앱(2026-11-21 기준 — 근거는 `handoffs/�
 | `lockup.json` | 종목별 매각제한 물량·기간과 해제 일정(계산값)·기관 확약 신청수량. 전체 일정 탭 `[보호예수 해제]` 세그먼트·오늘 요약 D-7 한 줄·종목 페이지 카드가 읽는다 |
 | `scripts/test_lockup_calendar.py` | 보호예수 파서·해제일 계산 테스트 35개 — 38 실제 페이지 픽스처 4종(`tests/fixtures/*.html.gz`) |
 | `scripts/test_generate_ipo_pages.py` | 페이지 생성기 테스트 43개(`python3 -m unittest discover -s scripts -p "test_*.py"`) |
+| `scripts/test_prerender_index.py` | 홈 프리렌더 테스트 10개(평일·주말·인사이트·멱등·이스케이프·실패 시 보존) |
 | `tests/test_sync_today.py` | 오늘 카드 자동 갱신 테스트 29개(`python3 -m unittest`) — 오늘 청약·상장 생성과 정밀 필드 보존 규칙 |
 | `.github/workflows/update-ipo-feeds.yml` | 평일 06:13·16:13 KST 자동 수집·병합·커밋 |
 

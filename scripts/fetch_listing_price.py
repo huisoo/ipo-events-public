@@ -248,7 +248,10 @@ def regenerate_banner() -> bool:
 
 
 def regenerate_pages() -> bool:
-    """종목별 페이지(ipo/)·sitemap.xml 재생성 — 상장 카드의 시초가·종가가 페이지에도 반영되게."""
+    """종목별 페이지(ipo/)·sitemap.xml 재생성 — 상장 카드의 시초가·종가가 페이지에도 반영되게.
+
+    이어서 홈(index.html) 정적 프리렌더도 다시 채웁니다 — 시초가·종가가 홈 상장 카드에
+    바로 반영되게(JS 없이 보는 첫 화면도 같은 숫자)."""
     here = os.path.dirname(os.path.dirname(BANNER_SCRIPT))       # 저장소 루트(scripts 의 부모)
     scripts_dir = os.path.dirname(BANNER_SCRIPT)
     try:
@@ -262,10 +265,21 @@ def regenerate_pages() -> bool:
             os.path.join(here, "insights.json"),
         )
         print(f"종목 페이지 재생성: {json.dumps(stats, ensure_ascii=False)}")
-        return True
     except Exception as exc:  # noqa: BLE001 — 페이지 생성 실패가 가격 반영을 막지 않게
         print(f"종목 페이지 재생성 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
         return False
+
+    # 홈 프리렌더 — 실패해도 가격 반영 자체는 되돌리지 않습니다.
+    try:
+        from prerender_index import prerender
+
+        home = prerender(here)
+        if home.get("changed"):
+            print(f"홈 프리렌더: {home.get('date')} 기준 본문 {home.get('chars')}자 · 내부 링크 "
+                  f"{home.get('links')}개 (index.html 갱신)")
+    except Exception as exc:  # noqa: BLE001
+        print(f"홈 프리렌더 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
+    return True
 
 
 def main() -> int:

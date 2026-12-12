@@ -123,7 +123,7 @@ gtag('config', 'G-HEM23030KG');
         </svg>
         마이돈 · 공모주
       </span>
-      <span class="updated" id="updated"></span>
+      <span class="updated" id="updated">09:26 업데이트</span>
       <button type="button" class="theme-toggle" id="theme-toggle"
         aria-label="다크 모드로 전환" aria-pressed="false" title="다크 모드로 전환">
         <svg class="tt-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.4A8.5 8.5 0 1 1 9.6 3.5a6.9 6.9 0 0 0 10.9 10.9Z"/></svg>
@@ -132,7 +132,7 @@ gtag('config', 'G-HEM23030KG');
     </div>
     <h1>오늘의 공모주 1분 요약</h1>
     <div class="dateline">
-      <span id="dateline">—</span>
+      <span id="dateline">2026년 12월 12일 토요일 · 주말 휴장</span>
       <span class="draft" id="draft" hidden></span>
     </div>
     <!-- 갱신 시각 + 공지/문의 — 값(#sched-note)은 app.js 가 주말 문구로 바꾸므로
@@ -156,9 +156,12 @@ gtag('config', 'G-HEM23030KG');
       aria-controls="panel-benefits" data-tab="benefits">혜택</button>
   </div>
 
-  <div class="state" id="loading">오늘의 공모주를 정리하고 있어요…</div>
+  <!-- 정적 프리렌더(scripts/prerender_index.py) — JS 가 오기 전에도 오늘 요약·내부 링크가 보이게
+       #main 을 처음부터 열어 두고, 그 자리에 미리 채운 본문을 둡니다(app.js 가 로드되면 같은 영역을
+       자기 것으로 다시 그립니다). 첫 화면에 빈 셸이 남지 않습니다. -->
+  <div class="state" id="loading" hidden>오늘의 공모주를 정리하고 있어요…</div>
 
-  <main id="main" hidden>
+  <main id="main">
     <section class="panel" id="panel-today" role="tabpanel" aria-labelledby="tab-today">
       <!-- 웹 푸시 알림 띠 — app.js 가 상태(미구독·구독 중·iOS/인앱)에 따라 채웁니다.
            미구독: 남색 배너 [알림 켜기] / 구독 중: 옅은 파랑 [설정] /
@@ -168,7 +171,11 @@ gtag('config', 'G-HEM23030KG');
       <!-- 1레벨 · 오늘의 공모주 1분 요약 -->
       <section class="hero-sec" id="sec-ipo" aria-labelledby="h-ipo">
         <h2 class="sr-only" id="h-ipo">오늘의 공모주 1분 요약</h2>
-        <div id="ipo-body"></div>
+        <div id="ipo-body">
+        <!-- PRERENDER:IPO-BODY:START -->
+        <article class="hero is-weekend" id="hero-weekend"><div class="flags"><span class="flag is-week">주말 휴장</span><span class="flag is-next">다음 주 청약 미리보기</span></div><div class="hname sm">다음 주 청약 <b class="wk-cnt">3건</b></div><p class="hernote">12/14(월)~12/18(금) · 직전 영업일(12/12) 수집</p><ul class="wk-list" id="wk-list"><li class="wk-i"><div class="wk-top"><span class="wk-when">12/14(월)~12/15(화)</span><a class="wk-name nm-link nm-go" href="/ipo/emdieseukoria/" aria-label="엠디에스코리아 상세 페이지 — 청약 일정·최소증거금">엠디에스코리아</a></div><div class="wk-mid"><span class="wk-price">확정 11,500원</span><span class="wk-dep" title="확정가 · 증권신고서 최소 20주 · 증거금 50% 기준">균등 11.5만원 <span class="wk-shares">20주</span></span></div><div class="wk-sub">미래에셋증권 · 코스닥 · 환불 12/17(목)</div></li><li class="wk-i"><div class="wk-top"><span class="wk-when">12/14(월)~12/15(화)</span><a class="wk-name nm-link nm-go" href="/ipo/jenon/" aria-label="제논 상세 페이지 — 청약 일정·최소증거금">제논</a></div><div class="wk-mid"><span class="wk-price">확정 8,000원</span><span class="wk-dep" title="확정가 · 증권신고서 최소 20주 · 증거금 50% 기준">균등 8만원 <span class="wk-shares">20주</span></span></div><div class="wk-sub">삼성증권 · 코스닥 · 환불 12/17(목)</div></li><li class="wk-i"><div class="wk-top"><span class="wk-when">12/17(목)~12/18(금)</span><a class="wk-name nm-link nm-go" href="/ipo/pijiti/" aria-label="피지티 상세 페이지 — 청약 일정·최소증거금">피지티</a></div><div class="wk-mid"><span class="wk-price">희망 18,000~20,000원</span><span class="wk-dep" title="희망가 상단 · 증권신고서 최소 20주 · 증거금 50% 기준">균등 약 20만원 <span class="wk-shares">20주</span></span></div><div class="wk-sub">한국투자증권 · 유안타증권 · 코스닥 · 환불 12/22(화)</div></li></ul><div class="wk-cash" id="wk-cash"><span class="wk-k">다음 주 균등 최소증거금 피크</span><b class="wk-amt" id="wk-peak">약 20만원</b><span class="wk-day" id="wk-peak-when">12/17(목) <em>피지티</em></span></div><p class="wk-note">※ 최소 주수 확인 종목은 신고서 기준, 미확인은 10주 추정 · 희망가 상단 · 일반 50%·스팩 100% · 스팩 포함</p></article><div class="src">출처 <a href="https://www.38.co.kr/html/fund/index.htm?o=k" target="_blank" rel="noopener">38커뮤니케이션 공모주 일정</a></div>
+        <!-- PRERENDER:IPO-BODY:END -->
+        </div>
       </section>
 
       <!-- D-7 이내 보호예수 해제가 있을 때만 보이는 한 줄 띠 (없으면 hidden)
@@ -180,7 +187,7 @@ gtag('config', 'G-HEM23030KG');
       <!-- 정보 공유 — 카톡 단톡방에 붙여넣기 좋은 청약 정보 / 상장 정보
            버튼은 항상 2개 고정(2열). 없는 쪽은 이유를 적은 비활성 버튼으로 남깁니다.
            공유 시트가 있으면 공유, 없거나 실패하면 링크까지 클립보드로 복사 -->
-      <div class="share" id="share">
+      <div class="share" id="share" hidden>
         <span class="share-lab">단톡방에 <b>청약·상장 정보</b> 그대로 보내기</span>
         <div class="share-row">
           <button type="button" class="share-btn is-primary" id="share-sub" data-share="subscribe"
@@ -200,13 +207,13 @@ gtag('config', 'G-HEM23030KG');
           <h2 id="h-today-insight">오늘의 인사이트</h2>
           <button type="button" class="insight-more" data-tab="insights">인사이트 보기</button>
         </div>
-        <div id="today-insight" aria-live="polite">인사이트를 불러오고 있어요.</div>
+        <div id="today-insight" aria-live="polite"><!-- PRERENDER:TODAY-INSIGHT:START --><p class="insight-meta">작성 <time datetime="2026-12-12T10:31:53+09:00">2026. 12. 12. 오전 10:31</time> KST</p><p>12월 14~15일 동시 청약을 앞둔 엠디에스코리아와 제논의 수요예측 결과와 상장일 유통 물량을 비교·점검하는 분석이 집중됐습니다.</p><p><strong>공통 의견</strong> · 엠디에스코리아(879대 1·기존주주 물량 없음)는 상대적으로 우호적인 반면, 제논(65대 1·확약 0%대·기존주주 55%)은 수요예측 부진과 오버행 부담을 핵심 변수로 짚었습니다.</p><p><strong>상반된 의견</strong> · 제논에 대해 공모주 한잔은 상장일 리스크를 들어 패스를 권고한 반면, 주식애소리는 8,000원 할인과 AI 에이전트 흑자 실적을 근거로 소액 참여 의견을 냈습니다.</p><!-- PRERENDER:TODAY-INSIGHT:END --></div>
       </section>
 
       <!-- 2레벨 · 혜택 탭으로 가는 한 줄 배너 (혜택 상세는 혜택 탭에 모아 둡니다) -->
       <button type="button" class="ben-link" id="ben-link" data-tab="benefits"
         aria-label="증권사 개설·현금성 혜택 전체 보기 (혜택 탭)">
-        <span class="ben-link-txt">증권사 개설·현금성 혜택 <b><span id="ben-count">0</span>건</b> 보기</span>
+        <span class="ben-link-txt">증권사 개설·현금성 혜택 <b><span id="ben-count">4</span>건</b> 보기</span>
         <span class="ben-link-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
       </button>
 
@@ -278,7 +285,7 @@ gtag('config', 'G-HEM23030KG');
       </section>
       <section class="insight-card insight-weekly" aria-labelledby="h-weekly-insight">
         <div class="insight-heading"><h2 id="h-weekly-insight">최근 7일 한눈에 보기</h2></div>
-        <div id="weekly-insight" aria-live="polite">인사이트를 불러오고 있어요.</div>
+        <div id="weekly-insight" aria-live="polite"><!-- PRERENDER:WEEKLY-INSIGHT:START --><p class="insight-meta">최근 7일 요약 · 작성 <time datetime="2026-12-12T10:31:53+09:00">2026. 12. 12. 오전 10:31</time> KST</p><p>이번 주 공모주 시장은 12월 중순 동시 청약 종목(엠디에스코리아·제논·데스틴파워)의 수요예측 양극화와 최근 상장주 흐름을 가늠하는 분석이 주를 이뤘습니다.</p><p><strong>공통 의견</strong> · 수요예측 경쟁률·의무보유확약·상장일 유통가능금액이 가벼운 종목 위주로 선별 대응해야 한다는 점에는 대체로 의견이 모였습니다.</p><p><strong>상반된 의견</strong> · 제논과 데스틴파워 같은 비인기·저확약 종목에 대해 일부 채널은 전면 패스를, 일부는 할인된 공모가와 섹터 테마를 보고 선별 참여를 제시하며 시각이 갈렸습니다.</p><!-- PRERENDER:WEEKLY-INSIGHT:END --></div>
       </section>
       <div class="insight-heading"><h2 id="h-insight-feed">최근 7일 인사이트</h2></div>
       <p class="insight-meta">유튜브 영상과 블로그 글을 최신순으로 한 목록에 모았어요. 청약 경쟁률만 실시간으로 전달하는 중계 영상과 2시간 이상 이어지는 라이브 방송은 제외합니다.</p>

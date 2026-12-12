@@ -1353,6 +1353,31 @@ def regenerate_ipo_pages(here: str) -> dict:
     return stats
 
 
+def regenerate_home_prerender(here: str) -> dict:
+    """index.html 정적 프리렌더(scripts/prerender_index.py) — 종목 페이지를 다시 만든 다음 같은
+    data.json·insights.json 으로 홈 첫 화면도 채웁니다(빈 JS 셸 방지).
+
+    종목 페이지와 같은 이유로 워크플로 YAML 대신 이 실행 안에서 돌리고, Actions 에서는
+    바뀐 index.html 을 직접 스테이징합니다(커밋 단계의 git add 목록에 없어도 포함되게).
+    """
+    try:
+        from prerender_index import prerender
+
+        stats = prerender(here)
+    except Exception as exc:  # noqa: BLE001 - 프리렌더 실패가 피드·일정 갱신을 막지 않게
+        print(f"홈 프리렌더 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return {}
+    if stats.get("changed"):
+        print(f"홈 프리렌더: {stats.get('date')} 기준 본문 {stats.get('chars')}자 · 내부 링크 "
+              f"{stats.get('links')}개 (index.html 갱신)")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            subprocess.run(["git", "-C", here, "add", "--", "index.html"],
+                           check=False, capture_output=True)
+    elif not stats.get("ok"):
+        print("홈 프리렌더: index.html 표식을 찾지 못했습니다.", file=sys.stderr)
+    return stats
+
+
 def regenerate_banner(here: str) -> bool:
     """generate_banner.py 로 banner.png 를 다시 만듭니다 (성공하면 True)."""
     script = os.path.join(here, "scripts", "generate_banner.py")
@@ -1627,6 +1652,12 @@ def main() -> int:
     # data.json·insights.json 이 같으면 페이지도 그대로입니다(바이트 동일 — 커밋 없음).
     if not args.dry_run:
         regenerate_ipo_pages(here)
+
+    # ------------------------------------------------ 홈(index.html) 정적 프리렌더
+    # 위에서 갱신한 data.json·insights.json 으로 홈 첫 화면(오늘 청약·상장·다음 주 일정·인사이트
+    # 요약)을 정적 HTML 로 다시 채웁니다. 값이 같으면 파일을 쓰지 않습니다(커밋 없음).
+    if not args.dry_run:
+        regenerate_home_prerender(here)
 
     if args.dry_run:
         print("\n--dry-run: 파일을 쓰지 않았습니다.")
