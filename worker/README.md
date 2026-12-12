@@ -10,13 +10,15 @@ Cloudflare Workers + D1(서버리스 SQLite) 위에서 돌고, Node 전용 라�
 | `POST /subscribe` | 구독 등록/수정 (`subscription`, `prefs`, `watched`, `sendWelcome`) |
 | `POST /unsubscribe` | 구독 해지 (그 endpoint 행 삭제) |
 | `POST /send` | ⚠️ `Authorization: Bearer PUSH_API_KEY` — GitHub Actions 가 호출 |
+| `GET /threads/token` | ⚠️ Bearer — 스레드 토큰 읽기 (`scripts/post_threads.py`) |
+| `POST /threads/token` | ⚠️ Bearer — 스레드 토큰 저장·갱신 |
 
 ## 구조
 
 ```
 worker/
   wrangler.toml        배포 설정 (D1 바인딩 · VAPID 공개키 · push.mydon.kr 라우트)
-  schema.sql           D1 테이블 (subscriptions 1행 = 구독 1건)
+  schema.sql           D1 테이블 (subscriptions 1행 = 구독 1건 · threads_config 1행 = 스레드 토큰)
   src/index.js         라우팅 · CORS · D1 · 발송 대상 선택
   src/webpush.js       VAPID JWT + aes128gcm 암호화 + 푸시 서비스 호출
   scripts/gen-vapid.mjs  VAPID 키 쌍 생성
@@ -84,6 +86,30 @@ curl -s https://push.mydon.kr/health
 * **보안**: 공개된 `/subscribe` 가 임의 주소로 POST 를 쏘지 못하도록 endpoint 호스트를
   알려진 푸시 서비스(FCM·Mozilla·Apple·WNS)로 제한합니다(`PUSH_HOST_ALLOWLIST` 로 추가 가능).
   CORS 는 `ALLOWED_ORIGINS` 의 origin 만 반사합니다.
+
+## 스레드(Threads) 자동 포스팅 토큰
+
+평일 08:30 KST 에 `scripts/post_threads.py` 가 오늘 청약·상장을 스레드에 한 건 올립니다.
+스레드 long-lived 액세스 토큰(60일) 하나만 필요하고, 이 Worker 의 D1 `threads_config`
+(id = 1 인 한 행)에 보관합니다. 사이트(브라우저)에는 열지 않고 `PUSH_API_KEY` Bearer 로만
+읽고 씁니다.
+
+* **읽기** `GET /threads/token` → `{ok, configured, user_id, access_token, refreshed_at}`
+  (저장된 게 없으면 `configured: false`)
+* **저장/갱신** `POST /threads/token` `{user_id, access_token, refreshed_at?}`
+* 발행 스크립트가 `refreshed_at` 이 7일 이상 지났으면 `refresh_access_token` 으로 갱신한 뒤
+  새 토큰을 이 경로로 다시 저장합니다(60일 만료 전에 계속 연장).
+
+처음 한 번, 스레드 앱 대시보드에서 long-lived 토큰과 user id 를 받은 뒤:
+
+```bash
+curl -s -X POST https://push.mydon.kr/threads/token \
+  -H "Authorization: Bearer $PUSH_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id":"<THREADS_USER_ID>","access_token":"<LONG_LIVED_TOKEN>"}'
+```
+
+토큰을 넣기 전에도 워크플로는 초록으로 돌고, "건너뜀: 스레드 토큰이 아직 없습니다" 만 남깁니다.
 
 ## 테스트
 

@@ -4,6 +4,8 @@
  *   POST /subscribe       구독 등록/수정 (prefs · watched · sendWelcome)
  *   POST /unsubscribe     구독 해지
  *   POST /send            Bearer PUSH_API_KEY — GitHub Actions 가 호출
+ *   GET  /threads/token   Bearer PUSH_API_KEY — 스레드 토큰 읽기 (scripts/post_threads.py)
+ *   POST /threads/token   Bearer PUSH_API_KEY — 스레드 토큰 저장·갱신
  *
  * 설계 원칙
  *   · 로그인 없음: 브라우저가 만든 PushSubscription(endpoint·p256dh·auth)만 저장한다.
@@ -43,6 +45,7 @@ const PUSH_HOST_SUFFIXES = [
 
 const MAX_WATCHED = 200;
 const MAX_ENDPOINT = 2048;
+const MAX_THREADS_TOKEN = 2048;
 const SEND_CONCURRENCY = 8;
 const MAX_FAILS = 10;
 
@@ -326,6 +329,54 @@ function bearerOk(env, request) {
   return !!m && m[1].trim() === key;
 }
 
+/* ── 스레드(Threads) 토큰 — scripts/post_threads.py 가 읽고 갱신한다 ──
+ * 액세스 토큰은 60일짜리 long-lived 하나뿐이라 D1 한 행(id = 1)에만 둔다.
+ * 읽기·쓰기 모두 PUSH_API_KEY Bearer 가 있어야 한다(브라우저에는 열지 않는다). */
+async function handleGetThreadsToken(env, request) {
+  if (!bearerOk(env, request)) return json({ ok: false, error: 'unauthorized' }, 401);
+  var row = await env.DB.prepare('SELECT * FROM threads_config WHERE id = 1').first();
+  if (!row || !row.access_token) return json({ ok: true, configured: false });
+  return json({
+    ok: true,
+    configured: true,
+    user_id: row.user_id || '',
+    access_token: row.access_token,
+    refreshed_at: row.refreshed_at || ''
+  });
+}
+
+async function handleSetThreadsToken(env, request) {
+  if (!bearerOk(env, request)) return json({ ok: false, error: 'unauthorized' }, 401);
+  var body;
+  try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'JSON 본문이 필요합니다' }, 400); }
+
+  var rawToken = String((body && body.access_token) || '').trim();
+  var userId = cleanText(body && body.user_id, 40);
+  var refreshedAt = cleanText(body && body.refreshed_at, 40);
+  if (!/^\d{5,30}$/.test(userId)) {
+    return json({ ok: false, error: 'user_id 는 스레드 사용자 id(숫자 문자열)여야 합니다' }, 400);
+  }
+  if (rawToken.length < 20 || rawToken.length > MAX_THREADS_TOKEN) {
+    return json({ ok: false, error: 'access_token 이 없거나 너무 깁니다' }, 400);
+  }
+  if (refreshedAt && isNaN(Date.parse(refreshedAt))) {
+    return json({ ok: false, error: 'refreshed_at 은 ISO 8601 날짜여야 합니다' }, 400);
+  }
+  var stamp = refreshedAt || nowIso();
+
+  var existing = await env.DB.prepare('SELECT * FROM threads_config WHERE id = 1').first();
+  if (existing) {
+    await env.DB.prepare(
+      'UPDATE threads_config SET user_id = ?, access_token = ?, refreshed_at = ? WHERE id = 1'
+    ).bind(userId, rawToken, stamp).run();
+  } else {
+    await env.DB.prepare(
+      'INSERT INTO threads_config (id, user_id, access_token, refreshed_at) VALUES (1, ?, ?, ?)'
+    ).bind(userId, rawToken, stamp).run();
+  }
+  return json({ ok: true, configured: true, user_id: userId, refreshed_at: stamp });
+}
+
 async function handleSend(env, request) {
   if (!bearerOk(env, request)) return json({ ok: false, error: 'unauthorized' }, 401);
   var body;
@@ -450,6 +501,10 @@ export default {
         res = await handleUnsubscribe(env, request);
       } else if (url.pathname === '/send' && request.method === 'POST') {
         res = await handleSend(env, request);
+      } else if (url.pathname === '/threads/token' && request.method === 'GET') {
+        res = await handleGetThreadsToken(env, request);
+      } else if (url.pathname === '/threads/token' && request.method === 'POST') {
+        res = await handleSetThreadsToken(env, request);
       } else {
         res = json({ ok: false, error: 'not found' }, 404);
       }

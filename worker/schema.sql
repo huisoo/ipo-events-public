@@ -22,3 +22,14 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_subs_updated ON subscriptions (updated_at);
+
+-- 스레드(Threads) 자동 포스팅용 토큰 — 한 행(id = 1)만 씁니다.
+-- scripts/post_threads.py 가 GET /threads/token 으로 읽고, 7일 이상 지났으면 토큰을 갱신해
+-- POST /threads/token 으로 refreshed_at 과 함께 다시 저장합니다.
+-- 두 경로 모두 PUSH_API_KEY Bearer 가 필요하고, 브라우저(공개 페이지)에는 열지 않습니다.
+CREATE TABLE IF NOT EXISTS threads_config (
+  id           INTEGER PRIMARY KEY,             -- 항상 1
+  user_id      TEXT    NOT NULL DEFAULT '',      -- Threads user id (숫자 문자열)
+  access_token TEXT    NOT NULL DEFAULT '',      -- long-lived user access token (60일)
+  refreshed_at TEXT                             -- 마지막 갱신 시각(ISO 8601, KST)
+);

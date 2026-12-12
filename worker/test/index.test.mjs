@@ -8,6 +8,7 @@
  *   · /send: Bearer 인증, 대상 선택(내 청약 ∩ 종목 / 전체 종목 / 마감 리마인드),
  *            실제 본문이 브라우저 쪽에서 풀리는지, 410 구독 자동 삭제, dryRun
  *   · /unsubscribe
+ *   · /threads/token: Bearer 인증, 첫 저장 → 다시 읽기, 갱신(upsert), 잘못된 입력 거절
  */
 
 import test from 'node:test';
@@ -18,7 +19,7 @@ import { makeSubscriber, browserDecrypt, makeVapid } from './helpers.mjs';
 
 /* ── 가짜 D1 ─────────────────────────────── */
 class FakeDB {
-  constructor() { this.rows = new Map(); this.seq = 0; }
+  constructor() { this.rows = new Map(); this.seq = 0; this.threads = null; }
   prepare(sql) {
     const q = sql.replace(/\s+/g, ' ').trim();
     const db = this;
@@ -41,6 +42,9 @@ class FakeDB {
     }
     if (q.startsWith('SELECT COUNT(*) AS n FROM subscriptions')) {
       return { n: this.rows.size };
+    }
+    if (q.startsWith('SELECT * FROM threads_config WHERE id = 1')) {
+      return this.threads;
     }
     throw new Error('FakeDB.first: ' + q);
   }
@@ -77,6 +81,16 @@ class FakeDB {
     }
     if (q.startsWith('DELETE FROM subscriptions WHERE endpoint = ?')) {
       this.rows.delete(a[0]);
+      return { meta: {} };
+    }
+    if (q.startsWith('INSERT INTO threads_config')) {
+      this.threads = { id: 1, user_id: a[0], access_token: a[1], refreshed_at: a[2] };
+      return { meta: { last_row_id: 1 } };
+    }
+    if (q.startsWith('UPDATE threads_config SET user_id')) {
+      this.threads = Object.assign({}, this.threads, {
+        user_id: a[0], access_token: a[1], refreshed_at: a[2]
+      });
       return { meta: {} };
     }
     throw new Error('FakeDB.run: ' + q);
@@ -385,6 +399,82 @@ test('/unsubscribe — 그 endpoint 행만 지운다', async () => {
     assert.equal(env.DB.rows.has(subs[1].endpoint), true);
     const bad = await post('/unsubscribe', {});
     assert.equal(bad.status, 400);
+  } finally { fetchStub.restore(); }
+});
+
+/* ── 스레드 토큰 ─────────────────────────── */
+const AUTH = { 'Authorization': 'Bearer test-key' };
+const TOKEN = 'THQWxyzLongLivedAccessToken1234567890';
+
+test('/threads/token — Bearer 키가 없으면 401 (읽기·쓰기 모두)', async () => {
+  const { call, post, fetchStub } = await setup();
+  try {
+    const read = await call('/threads/token');
+    assert.equal(read.status, 401);
+    const write = await post('/threads/token', { user_id: '12345', access_token: TOKEN });
+    assert.equal(write.status, 401);
+  } finally { fetchStub.restore(); }
+});
+
+test('/threads/token — 토큰이 없으면 configured:false 로 답한다', async () => {
+  const { call, fetchStub } = await setup();
+  try {
+    const res = await call('/threads/token', { headers: AUTH });
+    const body = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.configured, false);
+  } finally { fetchStub.restore(); }
+});
+
+test('/threads/token — 저장한 토큰을 그대로 돌려주고, 다시 저장하면 갱신된다', async () => {
+  const { call, post, env, fetchStub } = await setup();
+  try {
+    const saved = await post('/threads/token', {
+      user_id: '17841400000', access_token: TOKEN, refreshed_at: '2026-12-12T08:30:00+09:00'
+    }, AUTH);
+    assert.equal(saved.status, 200);
+    assert.equal(env.DB.threads.access_token, TOKEN);
+
+    let body = await (await call('/threads/token', { headers: AUTH })).json();
+    assert.equal(body.configured, true);
+    assert.equal(body.user_id, '17841400000');
+    assert.equal(body.access_token, TOKEN);
+    assert.equal(body.refreshed_at, '2026-12-12T08:30:00+09:00');
+
+    const next = 'NEWTokenAfterRefresh0987654321abcd';
+    const again = await post('/threads/token', {
+      user_id: '17841400000', access_token: next, refreshed_at: '2026-12-19T08:30:00+09:00'
+    }, AUTH);
+    assert.equal(again.status, 200);
+    body = await (await call('/threads/token', { headers: AUTH })).json();
+    assert.equal(body.access_token, next, '한 행을 갱신한다(새 행을 만들지 않는다)');
+    assert.equal(body.refreshed_at, '2026-12-19T08:30:00+09:00');
+  } finally { fetchStub.restore(); }
+});
+
+test('/threads/token — 숫자가 아닌 user_id·짧은 토큰·잘못된 날짜는 400', async () => {
+  const { call, post, env, fetchStub } = await setup();
+  try {
+    const noUser = await post('/threads/token', { access_token: TOKEN }, AUTH);
+    assert.equal(noUser.status, 400);
+    const badUser = await post('/threads/token', { user_id: 'abc', access_token: TOKEN }, AUTH);
+    assert.equal(badUser.status, 400);
+    const shortToken = await post('/threads/token', { user_id: '12345', access_token: 'short' }, AUTH);
+    assert.equal(shortToken.status, 400);
+    const badDate = await post('/threads/token', {
+      user_id: '12345', access_token: TOKEN, refreshed_at: '어제'
+    }, AUTH);
+    assert.equal(badDate.status, 400);
+    assert.equal(env.DB.threads, null, '거절하면 아무것도 저장하지 않는다');
+  } finally { fetchStub.restore(); }
+});
+
+test('/threads/token — GET 은 원래 /health·/send 동작을 건드리지 않는다', async () => {
+  const { call, fetchStub } = await setup();
+  try {
+    assert.equal((await call('/health')).status, 200);
+    assert.equal((await call('/threads/token/extra', { headers: AUTH })).status, 404);
   } finally { fetchStub.restore(); }
 });
 
