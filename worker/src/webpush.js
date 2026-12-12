@@ -147,7 +147,7 @@ export async function encryptPayload(payloadBytes, uaPublicB64url, authB64url) {
   var cekKey = await crypto.subtle.importKey(
     'raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
   var cipher = new Uint8Array(await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv: nonce, additionalData: header, tagLength: 128 }, cekKey, record));
+    { name: 'AES-GCM', iv: nonce, tagLength: 128 }, cekKey, record));
 
   return concat(header, cipher);
 }

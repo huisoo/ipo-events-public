@@ -80,7 +80,7 @@ export async function browserDecrypt(subscriber, body) {
 
   var cekKey = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['decrypt']);
   var plain = new Uint8Array(await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: nonce, additionalData: header, tagLength: 128 }, cekKey, cipher));
+    { name: 'AES-GCM', iv: nonce, tagLength: 128 }, cekKey, cipher));
 
   /* 마지막 레코드 구분자 0x02 와 0 패딩 제거 */
   var end = plain.length;
