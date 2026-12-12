@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-11T14:59:56+09:00",
+ "updated_at": "2026-12-12T08:47:16+09:00",
  "channels": [
   {
    "name": "공모주한잔",
@@ -7,12 +7,18 @@
    "channelId": "UC8kMkLj4kAqMTeOeVQgxyUg",
    "channelUrl": "https://www.youtube.com/@공모주한잔",
    "latest": {
-    "videoId": "kbIjX-9yYz4",
-    "title": "[오늘의 공모주] 데스틴파워 (마운자로급 다이어트)",
-    "url": "https://www.youtube.com/watch?v=kbIjX-9yYz4",
-    "published": "2026-12-10T12:45:24+00:00"
+    "videoId": "L0IoySawRmw",
+    "title": "[오늘의 공모주] 엠디에스코리아 VS 제논 (샐러드에 밀린 AI)",
+    "url": "https://www.youtube.com/watch?v=L0IoySawRmw",
+    "published": "2026-12-11T13:37:46+00:00"
    },
    "videos": [
+    {
+     "videoId": "L0IoySawRmw",
+     "title": "[오늘의 공모주] 엠디에스코리아 VS 제논 (샐러드에 밀린 AI)",
+     "url": "https://www.youtube.com/watch?v=L0IoySawRmw",
+     "published": "2026-12-11T13:37:46+00:00"
+    },
     {
      "videoId": "kbIjX-9yYz4",
      "title": "[오늘의 공모주] 데스틴파워 (마운자로급 다이어트)",
@@ -36,12 +42,6 @@
      "title": "[오늘의 공모주] 유캐스트 (공모가 밴드 하단이 결정적 판단 기준)",
      "url": "https://www.youtube.com/watch?v=TM8NPtVp4WU",
      "published": "2026-11-17T12:02:19+00:00"
-    },
-    {
-     "videoId": "hKOPcwC6tOI",
-     "title": "[오늘의 공모주] 엠비디 (공모 철회 속 기회 발견)",
-     "url": "https://www.youtube.com/watch?v=hKOPcwC6tOI",
-     "published": "2026-11-11T13:09:17+00:00"
     }
    ]
   },
@@ -139,22 +139,6 @@
   "url": "http://www.38.co.kr/html/fund/index.htm?o=k",
   "items": [
    {
-    "name": "인터엑스",
-    "period": "2026.12.09~12.10",
-    "price_fixed": "8,000",
-    "price_band": "10,000~13,000",
-    "competition": "1.60:1",
-    "brokers": "한국투자증권,BNK투자증권"
-   },
-   {
-    "name": "다비오",
-    "period": "2026.12.09~12.10",
-    "price_fixed": "10,000",
-    "price_band": "12,300~16,600",
-    "competition": "5.22:1",
-    "brokers": "대신증권"
-   },
-   {
     "name": "데스틴파워",
     "period": "2026.12.11~12.14",
     "price_fixed": "6,000",
@@ -165,7 +149,7 @@
    {
     "name": "제논",
     "period": "2026.12.14~12.15",
-    "price_fixed": "-",
+    "price_fixed": "8,000",
     "price_band": "9,700~12,200",
     "competition": "",
     "brokers": "삼성증권"
@@ -173,7 +157,7 @@
    {
     "name": "엠디에스코리아",
     "period": "2026.12.14~12.15",
-    "price_fixed": "-",
+    "price_fixed": "11,500",
     "price_band": "9,500~11,500",
     "competition": "",
     "brokers": "미래에셋증권"
@@ -244,6 +228,10 @@
   {
    "date": "12/22",
    "name": "데스틴파워"
+  },
+  {
+   "date": "12/23",
+   "name": "엠디에스코리아"
   }
  ]
 }

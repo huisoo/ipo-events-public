@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-11",
-  "dateLabel": "2026년 12월 11일 금요일",
-  "updatedLabel": "16:09",
+  "date": "2026-12-12",
+  "dateLabel": "2026년 12월 12일 토요일",
+  "updatedLabel": "09:26",
   "draft": false,
-  "draftNote": "공모주 16:09 기준 · 증권사 혜택 11/21 확인",
+  "draftNote": "공모주 09:26 기준 · 증권사 혜택 11/21 확인",
   "benefitsAsOf": "2026-11-21",
   "ipo": {
-    "date": "2026-12-11",
-    "dateLabel": "2026년 12월 11일 금요일",
-    "updatedAt": "2026-12-11T16:09:40+09:00",
-    "updatedLabel": "16:09",
+    "date": "2026-12-12",
+    "dateLabel": "2026년 12월 12일 토요일",
+    "updatedAt": "2026-12-12T09:26:35+09:00",
+    "updatedLabel": "09:26",
     "subscribe": [
       {
         "name": "데스틴파워",
@@ -23,7 +23,7 @@
         "closeDate": "2026-12-14",
         "closeDateLabel": "12/14",
         "closeNote": "",
-        "dayBadge": "1일차",
+        "dayBadge": "2일차",
         "price": "6,000원",
         "ipoPrice": "6,000원",
         "priceNote": "하단 미만 확정",
@@ -39,8 +39,7 @@
           "deposit": "60,000원",
           "basis": "20주 · 증거금률 50%"
         },
-        "note": "수요예측 217.02:1 · 희망 8,000~11,000원 대비 25% 할인",
-        "opinion": "공모주한잔 패스 (수요예측 하위권·기존주주 물량 부담)"
+        "note": "수요예측 217.02:1 · 희망 8,000~11,000원 대비 25% 할인"
       }
     ],
     "cancelled": [
@@ -61,37 +60,15 @@
       }
     ],
     "listing": {
-      "hasListing": true,
-      "name": "엔키화이트햇",
-      "date": "2026-12-11",
-      "brokers": "신영증권",
-      "ipoPrice": "16,500원",
-      "openPrice": "40,150원",
-      "openChange": "+143.3%",
-      "closePrice": "56,000원",
-      "closeChange": "+239.4%",
-      "code": "0091L0",
-      "market": "코스닥",
-      "lockupRate": "72.53%",
-      "floatSummary": "29.36% (311.2만 주 · 약 513억)",
-      "priceBand": "9,900원 ~ 66,000원 (60~400%)",
-      "shareSummary": "코스닥 하락(-3.53%) 속 공모가 대비 +239.4% 고가 마감 · 15일/1개월 후 확약 해제 주의",
-      "points": [
-        "오늘 흐름: 시초 40,150원(+143.3%) · 최고 56,000원 · 종가 56,000원(+239.4%)",
-        "물량·확약: 첫날 유통 29.36%(약 513억) · 최종 확약 72.53%",
-        "주의할 점: 유통물량의 75%가 기존주주 · 15일/1개월 후 확약 해제 예정"
-      ]
+      "hasListing": false,
+      "body": "다음은 12/14(월) 우리투자스팩1호"
     },
     "hanjan": {
-      "equal": "패스",
-      "proportional": "패스",
-      "note": "데스틴파워: 수요예측 하위권·상반기 적자·기존주주 물량(25%) 부담으로 패스",
+      "equal": "",
+      "proportional": "",
+      "note": "",
       "channelUrl": "https://www.youtube.com/@공모주한잔",
-      "video": {
-        "title": "[오늘의 공모주] 데스틴파워 (마운자로급 다이어트)",
-        "url": "https://www.youtube.com/watch?v=kbIjX-9yYz4",
-        "date": "2026-12-10"
-      },
+      "video": "",
       "items": []
     },
     "gongmorin": {
@@ -105,15 +82,15 @@
     "next": {
       "name": "엠디에스코리아",
       "period": "12/14(월)~12/15(화)",
-      "price": "희망 9,500~11,500원",
+      "price": "확정 11,500원",
       "brokers": "미래에셋증권",
       "memo": "같은 날 제논도 청약",
       "closeDate": "2026-12-15",
       "closeDateLabel": "12/15",
       "closeNote": "예정",
-      "ipoPrice": "희망 9,500~11,500원",
+      "ipoPrice": "확정 11,500원",
       "minShares": 20,
-      "lockupRate": "",
+      "lockupRate": "1.07%",
       "marketCap": "",
       "minSubscription": "20주",
       "fee": "",
@@ -133,7 +110,7 @@
       "memo": "월요일 상장"
     },
     "upcoming": {
-      "asOf": "2026-12-11",
+      "asOf": "2026-12-12",
       "windowLabel": "12/11(금) ~ 1/26(화)",
       "source": {
         "label": "38커뮤니케이션 공모주 청약일정",
@@ -156,12 +133,13 @@
           "name": "엠디에스코리아",
           "start": "2026-12-14",
           "end": "2026-12-15",
-          "price": "희망 9,500~11,500원",
+          "price": "확정 11,500원",
           "minShares": 20,
           "brokers": "미래에셋증권",
           "market": "코스닥",
           "refund": "2026-12-17",
-          "code": "0159M0"
+          "code": "0159M0",
+          "lockupRate": "1.07%"
         },
         {
           "name": "제논",
@@ -272,7 +250,7 @@
         {
           "name": "엠디에스코리아",
           "date": "2026-12-23",
-          "price": "",
+          "price": "확정 11,500원",
           "brokers": "미래에셋증권",
           "market": ""
         }
@@ -486,5 +464,5 @@
     "이벤트의 혜택·마감일·보상 한도는 각 사 사정으로 예고 없이 바뀔 수 있으니 가입 전 공식 페이지에서 확인하세요.",
     "마감일이 지난 이벤트는 화면에서 자동으로 숨겨집니다."
   ],
-  "updatedAt": "2026-12-11T16:07:31+09:00"
+  "updatedAt": "2026-12-12T09:26:35+09:00"
 }
