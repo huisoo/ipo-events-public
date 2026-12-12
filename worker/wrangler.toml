@@ -15,7 +15,7 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "mydon-ipo-push"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "0f619c48-4165-46f6-a68d-a6a563daf3bb"
 
 [vars]
 VAPID_PUBLIC_KEY = "BEvGiKD2RbZbmNdSFkI3L8RpYQkrrML6NDaRk77Ikjn4qmoHgYNr80ioOhSdwqJw0Z0waBBlxTb14bjF9DHCMRk"
