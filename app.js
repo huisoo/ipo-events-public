@@ -3299,7 +3299,7 @@
       html = '<div class="push-bar">' +
           '<div class="push-bar-txt">' +
             '<b>🔔 상장일·청약 마감 놓치지 마세요</b>' +
-            '<span>체크한 종목 상장일 08:40 · 마감일 14:00 알림</span>' +
+            '<span>체크한 종목 상장일 08:40 · 마감일 14:00 (Android·PC 지원)</span>' +
           '</div>' +
           '<button type="button" class="push-btn" id="push-on">알림 켜기</button>' +
         '</div>';
