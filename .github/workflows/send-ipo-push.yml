@@ -1,0 +1,81 @@
+name: 공모주 웹 푸시 발송
+
+# 평일 두 번, 구독자에게 웹 푸시를 보냅니다.
+#   08:40 KST  내 청약 종목 상장일 아침 알림   ← 23:40 UTC (일~목) = 월~금 08:40 KST
+#   14:00 KST  내 청약 종목 청약 마감 리마인드 ← 05:00 UTC (월~금) = 월~금 14:00 KST
+#
+# 종목·날짜는 저장소의 data.json 에서 읽고, 대상(체크한 종목·설정)은 Worker 가 정합니다.
+# 필요한 설정 (배포 후 한 번만)
+#   GitHub → Settings → Secrets and variables → Actions
+#     Secret   PUSH_API_KEY    = Worker 의 PUSH_API_KEY 와 같은 값
+#     Variable PUSH_WORKER_URL = https://push.mydon.kr  (또는 workers.dev 주소)
+
+on:
+  schedule:
+    - cron: '40 23 * * 0-4'
+    - cron: '0 5 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: '발송 종류 (test = 모든 구독에 확인용 1건)'
+        type: choice
+        options: [listing, closing, test]
+        default: listing
+      dry_run:
+        description: '실제로 보내지 않고 대상 수·문구만 확인'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipo-push-send
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 발송 종류 결정
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "KIND=${{ inputs.kind }}" >> "$GITHUB_ENV"
+            if [ "${{ inputs.dry_run }}" = "true" ]; then
+              echo "DRY=--dry-run" >> "$GITHUB_ENV"
+            else
+              echo "DRY=" >> "$GITHUB_ENV"
+            fi
+          elif [ "${{ github.event.schedule }}" = "40 23 * * 0-4" ]; then
+            echo "KIND=listing" >> "$GITHUB_ENV"
+            echo "DRY=" >> "$GITHUB_ENV"
+          else
+            echo "KIND=closing" >> "$GITHUB_ENV"
+            echo "DRY=" >> "$GITHUB_ENV"
+          fi
+
+      - name: Worker 주소 확인
+        id: config
+        run: |
+          if [ -z "${{ vars.PUSH_WORKER_URL }}" ]; then
+            echo "::warning::PUSH_WORKER_URL 변수가 없어 발송을 건너뜁니다. Worker 배포 후 Variable 을 등록하세요."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 발송
+        if: steps.config.outputs.ready == 'true'
+        env:
+          PUSH_WORKER_URL: ${{ vars.PUSH_WORKER_URL }}
+          PUSH_API_KEY: ${{ secrets.PUSH_API_KEY }}
+        run: python3 scripts/send_push.py --kind "$KIND" $DRY
