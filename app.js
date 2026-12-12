@@ -2726,6 +2726,18 @@
     return /KAKAOTALK|Instagram|FBAN|FB_IAB|FBAV|NAVER\(inapp|Line\/|DaumApps/i.test(navigator.userAgent || '');
   }
 
+  /* 인앱 브라우저 이름 — 푸시 띠 안내에서 '카톡에선'처럼 어디서 열었는지 짚어 준다 */
+  function inAppLabel() {
+    var ua = navigator.userAgent || '';
+    if (/KAKAOTALK/i.test(ua)) return '카톡';
+    if (/NAVER\(inapp/i.test(ua)) return '네이버 앱';
+    if (/Instagram/i.test(ua)) return '인스타';
+    if (/FBAN|FB_IAB|FBAV/i.test(ua)) return '페이스북';
+    if (/Line\//i.test(ua)) return '라인';
+    if (/DaumApps/i.test(ua)) return '다음 앱';
+    return '인앱 브라우저';
+  }
+
   function installDismissed() {
     try { return localStorage.getItem(INSTALL_HIDE_KEY) === '1'; } catch (e) { return false; }
   }
@@ -3273,7 +3285,14 @@
       span = '캘린더 파일로 상장일 08:40 · 마감일 14:00 알림을 받아보세요';
     } else {
       b = 'iOS·인앱에서는 캘린더 파일로 알림 받기';
-      span = '상장일 08:40 · 마감일 14:00 일정을 .ics 로 저장';
+      if (isInAppBrowser()) {
+        /* 인앱은 푸시 구독도 '홈 화면에 추가'도 안 되니, 여기서 뭘 하고 어디로 가야 하는지까지 한 줄로 */
+        span = inAppLabel() + '에선 캘린더(.ics) · ' + (isIOS()
+          ? '사파리 홈 화면 추가 시 웹 푸시'
+          : '크롬 등 브라우저에서 열면 웹 푸시 가능');
+      } else {
+        span = '상장일 08:40 · 마감일 14:00 일정을 .ics 로 저장';
+      }
     }
     return '<div class="push-bar is-alt">' +
         '<div class="push-bar-txt"><b>' + esc(b) + '</b><span>' + esc(span) + '</span></div>' +

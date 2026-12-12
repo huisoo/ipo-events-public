@@ -41,6 +41,8 @@ DAY = "2026-12-11"
 UA_ANDROID = ("Mozilla/5.0 (Linux; Android 14; SM-S911N) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
 UA_KAKAO = UA_ANDROID + " KAKAOTALK/10.5.5"
+UA_IOS_KAKAO = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 "
+                "(KHTML, like Gecko) Mobile/15E148 KAKAOTALK/10.5.5")
 
 RESULTS: list[tuple[bool, str, str]] = []
 
@@ -205,6 +207,24 @@ async def main() -> int:
                   "320px: 버튼이 띠 안 한 줄", narrow)
             await ctx2.close()
 
+            # 320px 좁은 화면 — 인앱 안내 문구가 길어져도 넘치지 않는지
+            ctx3 = await browser.new_context(viewport={"width": 320, "height": 700}, is_mobile=True,
+                                             has_touch=True, user_agent=UA_KAKAO, locale="ko-KR")
+            p3 = await ctx3.new_page()
+            await p3.goto(f"{BASE}/?date={DAY}", wait_until="networkidle")
+            await p3.wait_for_selector("#pushbar:not([hidden])")
+            narrow_alt = await p3.evaluate("""() => {
+                const el = document.querySelector('.push-bar');
+                const r = el.getBoundingClientRect();
+                const b = el.querySelector('.push-btn').getBoundingClientRect();
+                return { scroll: document.documentElement.scrollWidth - window.innerWidth,
+                         btn_right: b.right, box_right: r.right };
+            }""")
+            check(narrow_alt["scroll"] <= 0, "320px 인앱: 가로 스크롤 없음", narrow_alt)
+            check(narrow_alt["btn_right"] <= narrow_alt["box_right"] + 1,
+                  "320px 인앱: 버튼이 띠 안", narrow_alt)
+            await ctx3.close()
+
             # ── 2. 구독 중 띠 + 설정 시트 ───────────────────
             ctx, page, errors, posts = await new_page(browser, sub=True, on_state=True)
 
@@ -297,6 +317,18 @@ async def main() -> int:
             alt = (await page.inner_text("#pushbar")).replace("\n", " ")
             check("iOS·인앱에서는 캘린더 파일로 알림 받기" in alt, "alt: 대체 띠 문구", alt)
             check("캘린더(.ics)" in alt, "alt: .ics 버튼")
+            check("카톡에선 캘린더(.ics) · 크롬 등 브라우저에서 열면 웹 푸시 가능" in alt,
+                  "alt: 인앱(안드로이드) 부제 — 크롬에서 열면 푸시", alt)
+            check("사파리 홈 화면 추가 시 웹 푸시" not in alt, "alt: 안드로이드에 iOS 안내 없음", alt)
+            alt_geom = await page.evaluate("""() => {
+                const el = document.querySelector('.push-bar');
+                const r = el.getBoundingClientRect();
+                const b = el.querySelector('.push-btn').getBoundingClientRect();
+                return { scroll: document.documentElement.scrollWidth - window.innerWidth,
+                         btn_right: b.right, box_right: r.right };
+            }""")
+            check(alt_geom["scroll"] <= 0, "alt: 가로 스크롤 없음", alt_geom)
+            check(alt_geom["btn_right"] <= alt_geom["box_right"] + 1, "alt: 버튼이 띠 밖으로 안 나감", alt_geom)
             await page.click("#push-ics")
             async with page.expect_download(timeout=8000) as dl:
                 await page.click("#push-ics")
@@ -339,6 +371,24 @@ async def main() -> int:
                   "ics: 체크한 종목만 담김", summaries2)
             check("다비오 상장일" in " ".join(summaries2), "ics: 상장일 일정 포함", summaries2)
             check(not errors, "alt: 콘솔 에러 없음", errors)
+            await ctx.close()
+
+            # ── 3b. iOS 인앱(카톡) — 사파리 홈 화면 추가 안내 ─────────
+            ctx, page, errors, _ = await new_page(browser, ua=UA_IOS_KAKAO, sub=False)
+            alt_ios = (await page.inner_text("#pushbar")).replace("\n", " ")
+            check("카톡에선 캘린더(.ics) · 사파리 홈 화면 추가 시 웹 푸시" in alt_ios,
+                  "alt: iOS 인앱 부제 — 사파리 홈 화면 추가", alt_ios)
+            check("크롬 등 브라우저에서 열면 웹 푸시 가능" not in alt_ios, "alt: iOS 에 안드로이드 안내 없음", alt_ios)
+            ios_geom = await page.evaluate("""() => {
+                const el = document.querySelector('.push-bar');
+                const r = el.getBoundingClientRect();
+                const b = el.querySelector('.push-btn').getBoundingClientRect();
+                return { scroll: document.documentElement.scrollWidth - window.innerWidth,
+                         btn_right: b.right, box_right: r.right };
+            }""")
+            check(ios_geom["scroll"] <= 0 and ios_geom["btn_right"] <= ios_geom["box_right"] + 1,
+                  "alt: iOS 인앱 띠 레이아웃", ios_geom)
+            check(not errors, "alt: iOS 인앱 콘솔 에러 없음", errors)
             await ctx.close()
 
             # ── 4. 다크 모드 ────────────────────────────────
