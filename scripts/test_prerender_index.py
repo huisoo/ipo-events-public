@@ -253,7 +253,7 @@ class PrerenderTest(unittest.TestCase):
     def test_broken_data_keeps_index(self):
         (self.root / "data.json").write_text("{ 깨진 json", encoding="utf-8")
         before = self.index()
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(RuntimeError):
             pre.prerender(self.root, dt.date(2026, 12, 14))
         self.assertEqual(before, self.index())
 

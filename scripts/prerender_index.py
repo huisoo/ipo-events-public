@@ -725,7 +725,8 @@ def load_json(path: Path, default):
 def build_blocks(root: Path, today: dt.date) -> tuple[dict[str, str], dict]:
     data = load_json(root / "data.json", None)
     if not isinstance(data, dict) or not isinstance(data.get("ipo"), dict):
-        raise SystemExit("data.json 을 읽을 수 없습니다 — index.html 을 건드리지 않습니다.")
+        # 라이브러리로 부를 때(수집기 안) 프로세스를 끝내지 않도록 RuntimeError 로 올립니다.
+        raise RuntimeError("data.json 을 읽을 수 없습니다 — index.html 을 건드리지 않습니다.")
     insights = load_json(root / "insights.json", {}) or {}
     slugs = load_json(root / "ipo" / "slugs.json", {}) or {}
 
@@ -756,7 +757,7 @@ def build_blocks(root: Path, today: dt.date) -> tuple[dict[str, str], dict]:
 
 def prerender(root: Path | str = ROOT, today: dt.date | None = None,
               dry_run: bool = False) -> dict:
-    """index.html 을 다시 채웁니다. (stats dict 반환 — 실패해도 예외를 던지지 않습니다)"""
+    """index.html 을 다시 채웁니다. (stats dict 반환 — data.json 이 망가졌을 때만 RuntimeError)"""
     root = Path(root)
     day = today or today_kst()
     index_path = root / INDEX_NAME
@@ -782,7 +783,11 @@ def main() -> int:
 
     root = Path(args.root).resolve()
     day = parse_date_arg(args.date)
-    stats = prerender(root, day, dry_run=args.check)
+    try:
+        stats = prerender(root, day, dry_run=args.check)
+    except RuntimeError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     if not args.quiet:
         print(json.dumps(stats, ensure_ascii=False, indent=1))
     if not stats.get("ok"):
