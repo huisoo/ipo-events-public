@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-12T08:47:16+09:00",
+ "updated_at": "2026-12-12T20:04:59+09:00",
  "channels": [
   {
    "name": "공모주한잔",
@@ -95,12 +95,18 @@
    "channelId": "UCkj9DORrXoTMdCeaWRj1Thg",
    "channelUrl": "https://www.youtube.com/@xuenxu",
    "latest": {
-    "videoId": "eESV8OyrlK4",
-    "title": "2026.12.6/ 12월 첫째주 추천 ELS",
-    "url": "https://www.youtube.com/watch?v=eESV8OyrlK4",
-    "published": "2026-12-06T08:46:17+00:00"
+    "videoId": "40dMlNXk4N8",
+    "title": "2026.12.12/ 12월 둘째주 추천 ELS",
+    "url": "https://www.youtube.com/watch?v=40dMlNXk4N8",
+    "published": "2026-12-12T07:01:43+00:00"
    },
    "videos": [
+    {
+     "videoId": "40dMlNXk4N8",
+     "title": "2026.12.12/ 12월 둘째주 추천 ELS",
+     "url": "https://www.youtube.com/watch?v=40dMlNXk4N8",
+     "published": "2026-12-12T07:01:43+00:00"
+    },
     {
      "videoId": "eESV8OyrlK4",
      "title": "2026.12.6/ 12월 첫째주 추천 ELS",
@@ -124,12 +130,6 @@
      "title": "2026.11.22/ 현재 주식시장 점검",
      "url": "https://www.youtube.com/watch?v=tXDGOqh7Msk",
      "published": "2026-11-22T11:28:53+00:00"
-    },
-    {
-     "videoId": "ad9aaISDUzg",
-     "title": "2026.11.15/ 2026년 11월 개인투자용 국채의 모든 것",
-     "url": "https://www.youtube.com/watch?v=ad9aaISDUzg",
-     "published": "2026-11-15T07:20:04+00:00"
     }
    ]
   }
