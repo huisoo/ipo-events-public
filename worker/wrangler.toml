@@ -20,7 +20,7 @@ database_id = "0f619c48-4165-46f6-a68d-a6a563daf3bb"
 [vars]
 VAPID_PUBLIC_KEY = "BEvGiKD2RbZbmNdSFkI3L8RpYQkrrML6NDaRk77Ikjn4qmoHgYNr80ioOhSdwqJw0Z0waBBlxTb14bjF9DHCMRk"
 VAPID_SUBJECT = "mailto:huiwater@gmail.com"
-ALLOWED_ORIGINS = "https://ipo.mydon.kr,https://ops.mydon.kr,http://localhost:8000,http://127.0.0.1:8000"
+ALLOWED_ORIGINS = "https://ipo.mydon.kr,https://ops.mydon.kr,https://mydon-ops.pages.dev,http://localhost:8000,http://127.0.0.1:8000"
 
 # 정식 주소 — mydon.kr 존의 서브도메인. 배포하면 DNS·인증서가 자동으로 붙습니다.
 # (존이 다른 계정에 있거나 서브도메인을 쓰지 않으려면 이 블록을 지우고
