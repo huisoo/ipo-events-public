@@ -3378,6 +3378,10 @@
           pushMode = 'on';
           rememberPushOn(true);
           renderPushBar();
+          // Only count an explicit activation acknowledged by the server.
+          try {
+            if (typeof gtag === 'function') gtag('event', 'push_subscribe_success');
+          } catch (e) { /* Analytics must not interrupt a successful subscription. */ }
           toast('알림을 켰어요 — 확인 푸시를 보냈어요', 'ok');
           return null;
         });
